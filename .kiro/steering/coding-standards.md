@@ -5,6 +5,16 @@ inclusion: always
 
 These are engineering conventions. Product behavior comes from `project.md` and `architecture.md`. Library choices not listed here are not decided; when you introduce one, state why and record it in the PR.
 
+## Toolchain in use (step A)
+
+- Next.js 16.4 (App Router, `cacheComponents`), React 19, Tailwind CSS 4, TypeScript 5, Node.js ≥ 22.12.
+- This Next.js version differs from older releases. Before using a Next.js API, read the matching guide in `node_modules/next/dist/docs/` and follow its deprecation notices. `agentRules: false` keeps `next dev` from rewriting `AGENTS.md`.
+- `postgres` (postgres.js 4) for SQL: tagged-template parameters, `sql.begin` transactions, works with the Supabase pooler using `prepare: false`.
+- `zod` 4 for runtime validation at trust boundaries.
+- `vitest` with two projects: `unit` (`src/**/*.test.ts`) and `integration` (`tests/integration/`, real PostgreSQL 17 in Docker). See `docs/database.md`.
+- Layout: `src/app` (routes, UI), `src/server/{config,db,domain,auth,repositories,services,http}`, `src/shared` (pure code usable on both sides), `db/` (migrations and runner).
+- Route Handlers start with `requestActor(request)` and Server Actions with `actionActor()` from `src/server/http/request-context.ts`. Nothing else reads the session cookie.
+
 ## TypeScript
 
 - `strict: true`. No `any`, no non-null assertions (`!`) to silence errors, no `@ts-ignore`. Use `unknown` and narrow.
