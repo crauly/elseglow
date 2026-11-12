@@ -37,10 +37,12 @@ const insertReview = (postId: string, fields: Record<string, unknown> = {}) => {
 };
 
 describe("moderation_rules", () => {
-  it("has exactly one active version (v1) readable by the runtime, which cannot change it", async () => {
+  it("has exactly one active version; a version is never rewritten and a retired one stays retired", async () => {
     const rows = await database.runtime<{ version: number }[]>`select version from app_private.moderation_rules where status = 'active'`;
     expect(rows.map((row) => row.version)).toEqual([1]);
-    await expect(database.runtime`update app_private.moderation_rules set status = 'retired'`).rejects.toMatchObject(DENIED);
+    await expect(database.runtime`update app_private.moderation_rules set policy = '{}'`).rejects.toMatchObject(DENIED);
+    await expect(database.owner`update app_private.moderation_rules set policy = '{}' where version = 1`).rejects.toMatchObject(CHECK);
+    await expect(database.runtime`delete from app_private.moderation_rules`).rejects.toMatchObject(DENIED);
     await expect(
       database.owner`insert into app_private.moderation_rules (version, status, policy) values (2, 'active', '{}')`,
     ).rejects.toMatchObject({ code: "23505" });
@@ -65,15 +67,15 @@ describe("post_reviews", () => {
     await expect(database.runtime`update app_private.post_reviews set reason = 'new' where post_id = ${id}`).rejects.toMatchObject(CHECK);
   });
 
-  it("does not let the runtime record an admin decision", async () => {
+  it("records an admin decision only with the deciding account (the admin check is in the admin service)", async () => {
     const id = await reviewingPost();
+    await expect(insertReview(id, { source: "admin", attempt_id: null })).rejects.toMatchObject(CHECK);
     await expect(
       database.runtime`
         insert into app_private.post_reviews (post_id, revision, source, decision, decided_by)
         values (${id}, 1, 'admin', 'publish', ${randomUUID()})
       `,
-    ).rejects.toMatchObject(DENIED);
-    await expect(insertReview(id, { source: "admin", attempt_id: null })).rejects.toMatchObject(CHECK);
+    ).rejects.toMatchObject({ code: "23503" });
   });
 
   it("requires a rule for a rejection, an attempt id for AI rows, and allows one appeal per revision", async () => {
