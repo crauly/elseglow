@@ -61,11 +61,11 @@ export function ReviewOutcome({
       return (
         <div role="status" className="flex flex-col items-center gap-3 text-sm text-stone-700">
           <p>{post.reviewInProgress ? messages.postReviewing : messages.postUnfinished}</p>
-          {post.reviewInProgress ? null : (
-            <button type="button" className={button} disabled={busy} onClick={() => act("retry")}>
-              {messages.postRetry}
-            </button>
-          )}
+          {/* While another attempt holds the lease, retry changes nothing and returns the current
+              state, so the same request doubles as "check the status" and never goes stale. */}
+          <button type="button" className={button} disabled={busy} onClick={() => act("retry")}>
+            {post.reviewInProgress ? messages.postCheckStatus : messages.postRetry}
+          </button>
           {error ? <p className="text-rose-700">{error}</p> : null}
         </div>
       );
