@@ -133,6 +133,24 @@ Recipe steps followed by hand (Workflows not enabled in the IDE). Spec: `.kiro/s
 | | `/post` | 10 Japanese characters → "残り 20 ポイント"; 32 → "2 ポイント多い…", Send disabled; background chosen; accepted message |
 | | `/me` | own posts with date and status ("確認中", "公開中"), delete buttons |
 
+## 2026-11-13: Implementation Plan step C merged; step D (pre-publication review)
+
+Step C: PR #6, Kiro review CHANGES_REQUESTED → fixed → APPROVED; CI caught a test type error (fixed); Codex raised 6 P2 findings on aa57515, all fixed in one commit and resolved; Codex clean on 92ab15a; merged by `merge-pr.mjs` under the standing merge policy (first automatic merge).
+
+Step D (recipe steps followed by hand; Workflows not enabled in the IDE). Spec: `.kiro/specs/step-d/tasks.md` (T1-T7).
+
+| Check | Command | Result |
+|---|---|---|
+| Types / lint | `npm run typecheck`, `npm run lint` | exit 0 / exit 0 |
+| Unit | `npm test` | 12 files, 167 tests passed |
+| Integration (PostgreSQL 17.11) | `npm run test:integration` | 11 files, 164 tests passed |
+| Build | `npm run build` | succeeded |
+| Mutation | drop `review_attempt_id` from the conditional apply | lease-takeover test fails |
+| Mutation | drop `review_revision` and `review_attempt_id` | old-revision and lease-takeover tests fail |
+| Screens (Playwright MCP, `MODERATION_PROVIDER=local-fake`) | `/post` | emoji/kaomoji/link notice with the rules, text kept; rejection shows the criterion and explanation, text kept; revision published; appeal → "運営の確認待ち" |
+
+No production AI provider is connected (Human Gate): without `MODERATION_PROVIDER` every review fails safe and posts stay `reviewing`.
+
 ### Not verified
 
 - Steering, skills and agents being loaded by the IDE after a reload.

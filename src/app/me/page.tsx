@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { db } from "@/server/db/client";
 import { viewer } from "@/server/http/viewer";
+import { ruleLabels } from "@/server/moderation/labels";
 import { ownPosts } from "@/server/services/posts";
 import { MESSAGES, t } from "@/shared/i18n/messages";
 import { BrandHeader, Shell } from "../_components/shell";
@@ -28,7 +29,7 @@ async function MineScreen() {
   return (
     <Shell locale={locale} signedIn current="mine">
       <h1 className="mb-4 text-center text-base font-medium">{t(locale, "mineTitle")}</h1>
-      <OwnPostList locale={locale} initial={page.value} messages={MESSAGES[locale]} />
+      <OwnPostList locale={locale} initial={page.value} messages={MESSAGES[locale]} ruleLabels={await ruleLabels(db(), locale)} />
     </Shell>
   );
 }

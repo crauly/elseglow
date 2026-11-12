@@ -3,7 +3,9 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { MESSAGES } from "@/shared/i18n/messages";
 import { ownPostsResponseSchema, type Language, type OwnPost, type OwnPostsResponse } from "@/shared/posts/api";
+import Link from "next/link";
 import { PostCard } from "../_components/post-card";
+import { ReviewOutcome, type RuleLabels } from "../_components/review-outcome";
 
 type Messages = (typeof MESSAGES)["ja"];
 
@@ -26,10 +28,12 @@ export function OwnPostList({
   locale,
   initial,
   messages,
+  ruleLabels,
 }: {
   locale: Language;
   initial: OwnPostsResponse;
   messages: Messages;
+  ruleLabels: RuleLabels;
 }) {
   const [items, setItems] = useState(initial.items);
   const [cursor, setCursor] = useState(initial.nextCursor);
@@ -95,6 +99,21 @@ export function OwnPostList({
                 {messages.mineDelete}
               </button>
             </div>
+            {post.status === "rejected" || post.status === "reviewing" ? (
+              <div className="flex flex-col items-start gap-2">
+                <ReviewOutcome
+                  post={post}
+                  messages={messages}
+                  ruleLabels={ruleLabels}
+                  onChange={(next) => setItems((current) => current.map((item) => (item.id === next.id ? next : item)))}
+                />
+                {post.status === "rejected" ? (
+                  <Link href={`/post?revise=${post.id}`} className="rounded-full border border-stone-300 px-4 py-2 text-sm text-stone-700">
+                    {messages.mineRevise}
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
           </li>
         ))}
       </ul>

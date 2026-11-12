@@ -13,6 +13,7 @@ export const APP_ERROR_CODES = [
 
 export type AppErrorCode = (typeof APP_ERROR_CODES)[number];
 
-export type AppError = { code: AppErrorCode };
+/** `rules`: ids of the format or policy rules a text breaks, safe to show to its author. */
+export type AppError = { code: AppErrorCode; rules?: string[] };
 
-export const appError = (code: AppErrorCode): AppError => ({ code });
+export const appError = (code: AppErrorCode, rules?: string[]): AppError => (rules ? { code, rules } : { code });
