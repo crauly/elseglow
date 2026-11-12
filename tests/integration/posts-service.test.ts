@@ -151,6 +151,30 @@ describe("ownPosts and deletePost", () => {
     expect(await ownPosts(database.runtime, owner, "not-a-cursor")).toEqual({ ok: false, error: { code: "validation_failed" } });
   });
 
+  it("does not skip posts that differ only in microseconds at a page boundary", async () => {
+    const owner = await newActor();
+    const ids: string[] = [];
+    for (let i = 0; i < 22; i += 1) ids.push((await create(owner, `same ms ${i}`)).id);
+    // All within one millisecond, each a microsecond apart. created_at is immutable for every
+    // caller, so the test setup briefly disables the guard in its own transaction.
+    await database.owner.begin(async (tx) => {
+      await tx.unsafe("alter table app_private.posts disable trigger posts_guard");
+      await tx.unsafe(
+        `update app_private.posts set created_at = timestamptz '2026-01-01 00:00:00.000000+00' + (numbered.n * interval '1 microsecond')
+         from (select id as pid, row_number() over (order by created_at) as n from app_private.posts where owner_id = $1) numbered
+         where id = numbered.pid`,
+        [owner.accountId],
+      );
+      await tx.unsafe("alter table app_private.posts enable trigger posts_guard");
+    });
+    const page1 = await ownPosts(database.runtime, owner, null);
+    if (!page1.ok || !page1.value.nextCursor) throw new Error("page1");
+    const page2 = await ownPosts(database.runtime, owner, page1.value.nextCursor);
+    if (!page2.ok) throw new Error("page2");
+    const seen = [...page1.value.items, ...page2.value.items].map((post) => post.id);
+    expect(new Set(seen)).toEqual(new Set(ids));
+  });
+
   it("deletes the owner's post: gone from history and feed, body erased", async () => {
     const owner = await newActor();
     const post = await create(owner, "消す投稿");

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { db } from "@/server/db/client";
 import { viewer } from "@/server/http/viewer";
 import { getPostPointLimit } from "@/server/repositories/settings";
-import { MESSAGES, t } from "@/shared/i18n/messages";
+import { backgroundLabelKey, MESSAGES, t } from "@/shared/i18n/messages";
 import { BACKGROUNDS } from "@/shared/posts/backgrounds";
 import { BrandHeader, Shell } from "../_components/shell";
 import { Composer } from "./composer";
@@ -33,7 +33,7 @@ async function PostScreen() {
         locale={locale}
         limitPoints={limit}
         messages={MESSAGES[locale]}
-        backgrounds={BACKGROUNDS.map(({ id, labelJa, src, position }) => ({ id, labelJa, src, position }))}
+        backgrounds={BACKGROUNDS.map(({ id, src, position }) => ({ id, label: t(locale, backgroundLabelKey(id)), src, position }))}
       />
     </Shell>
   );

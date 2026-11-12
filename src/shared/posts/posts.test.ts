@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { POST_STATUSES } from "./api";
 import { BACKGROUND_IDS, BACKGROUNDS } from "./backgrounds";
 import { countUnits, normalizePostBody, pointUsage } from "./points";
 
@@ -35,6 +36,24 @@ describe("point counting (step C decision)", () => {
 
   it("follows the configured limit", () => {
     expect(pointUsage("あ".repeat(31), 40).withinLimit).toBe(true);
+  });
+});
+
+describe("background labels", () => {
+  it("exist in both catalogs for every background", async () => {
+    const { MESSAGES, backgroundLabelKey } = await import("@/shared/i18n/messages");
+    for (const id of BACKGROUND_IDS) {
+      expect(MESSAGES.ja[backgroundLabelKey(id)], id).toBeTruthy();
+      expect(MESSAGES.en[backgroundLabelKey(id)], id).toBeTruthy();
+    }
+  });
+});
+
+describe("post statuses", () => {
+  it("are the same 6 states as the DB CHECK", () => {
+    const migration = readFileSync("db/migrations/0003_posts.sql", "utf8");
+    const checked = /status in \(\s*([^)]*)\)/.exec(migration)?.[1]?.match(/'[^']+'/g)?.map((value) => value.slice(1, -1));
+    expect(checked).toEqual([...POST_STATUSES]);
   });
 });
 

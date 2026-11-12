@@ -36,3 +36,13 @@ Format checks for emoji, kaomoji and links and AI review (step D); thank-yous an
 - Rate limiting of posts per account.
 
 ## Follow-ups
+
+From the Kiro review of step C (MINOR, not fixed here):
+
+- `.kiro/steering/architecture.md` lists owner deletion from published, rejected, held and unpublished; the code also allows it from `reviewing`, as TD v0.2 §3/§5 presume. The steering table is on the approval path: update it in a PR the user approves.
+- Feed randomness: a random start over fixed random keys favours posts after larger key gaps, and a batch is 10 neighbours. Bounded by design; consider re-rolling `random_key` periodically if the bias shows.
+- A post deleted or unpublished while it sits in a fetched client batch stays visible until the batch ends (at most 9 more posts). The server never serves it again.
+- `posts.body` is capped at 1000 characters; when admins can change the point limit (step E), bound the setting so the CHECK cannot be hit.
+- The post language is the UI locale at post time; the selector and the author's language come with step F.
+- Logged-out screens have no sign-in entry yet (step F screens). The brand text is a paragraph; the page h1 is visually hidden.
+- Evidence still missing: readability on each of the 6 backgrounds and a desktop-width check (step F).

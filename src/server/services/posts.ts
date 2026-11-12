@@ -1,6 +1,7 @@
 import "server-only";
 import { randomInt } from "node:crypto";
 import type { ISql, Sql } from "postgres";
+import { z } from "zod";
 import { appError, type AppError } from "@/server/errors";
 import { requireAccount, type Actor } from "@/server/services/authorization";
 import {
@@ -61,25 +62,23 @@ export async function createPost(
   return ok({ post: result.post, created: result.created });
 }
 
-function encodeCursor(post: OwnPost): string {
-  return Buffer.from(JSON.stringify({ createdAt: post.createdAt, id: post.id })).toString("base64url");
+const cursorSchema = z.strictObject({
+  // PostgreSQL timestamptz text, e.g. 2026-11-13 07:15:00.123456+00
+  createdAt: z.string().regex(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?([+-]\d{2}(:?\d{2})?|Z)$/),
+  id: z.uuid(),
+});
+
+function encodeCursor(cursor: OwnPostsCursor): string {
+  return Buffer.from(JSON.stringify(cursor)).toString("base64url");
 }
 
 function decodeCursor(cursor: string): OwnPostsCursor | null {
   try {
-    const value = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as unknown;
-    if (
-      value && typeof value === "object" &&
-      typeof (value as OwnPostsCursor).createdAt === "string" && !Number.isNaN(Date.parse((value as OwnPostsCursor).createdAt)) &&
-      typeof (value as OwnPostsCursor).id === "string" &&
-      /^[0-9a-f-]{36}$/i.test((value as OwnPostsCursor).id)
-    ) {
-      return { createdAt: (value as OwnPostsCursor).createdAt, id: (value as OwnPostsCursor).id };
-    }
+    const parsed = cursorSchema.safeParse(JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")));
+    return parsed.success ? parsed.data : null;
   } catch {
-    // fall through
+    return null;
   }
-  return null;
 }
 
 /** The owner's own history (AC09): body, time and status of each non-deleted post. */
@@ -93,10 +92,13 @@ export async function ownPosts(
   const after = cursor === null ? null : decodeCursor(cursor);
   if (cursor !== null && !after) return err(appError("validation_failed"));
 
-  const rows = await listOwnPosts(sql, account.value.accountId, OWN_POSTS_PAGE_SIZE + 1, after);
-  const items = rows.slice(0, OWN_POSTS_PAGE_SIZE);
-  const last = items.at(-1);
-  return ok({ items, nextCursor: rows.length > OWN_POSTS_PAGE_SIZE && last ? encodeCursor(last) : null });
+  // Fetch one extra row to know whether another page exists.
+  const page = await listOwnPosts(sql, account.value.accountId, OWN_POSTS_PAGE_SIZE, after);
+  const more = page.lastCursor ? await listOwnPosts(sql, account.value.accountId, 1, page.lastCursor) : null;
+  return ok({
+    items: page.posts,
+    nextCursor: more && more.posts.length && page.lastCursor ? encodeCursor(page.lastCursor) : null,
+  });
 }
 
 /** Owner deletion: final, erases the body. Someone else's post looks the same as no post. */

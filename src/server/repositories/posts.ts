@@ -56,7 +56,10 @@ export async function insertPostOnce(
   };
 }
 
+/** `createdAt` is the exact database timestamp as text (microseconds), not the ISO form shown. */
 export type OwnPostsCursor = { createdAt: string; id: string };
+
+export type OwnPostPage = { posts: OwnPost[]; lastCursor: OwnPostsCursor | null };
 
 /** The owner's non-deleted posts, newest first, keyset-paginated and bounded. */
 export async function listOwnPosts(
@@ -64,9 +67,10 @@ export async function listOwnPosts(
   ownerId: AccountId,
   limit: number,
   after: OwnPostsCursor | null,
-): Promise<OwnPost[]> {
-  const rows = await sql<OwnPostRow[]>`
-    select id, body, language, background_id as "backgroundId", status, created_at as "createdAt"
+): Promise<OwnPostPage> {
+  const rows = await sql<(OwnPostRow & { exactTime: string })[]>`
+    select id, body, language, background_id as "backgroundId", status, created_at as "createdAt",
+           created_at::text as "exactTime"
     from app_private.posts
     where owner_id = ${ownerId}
       and status <> 'deleted'
@@ -74,7 +78,11 @@ export async function listOwnPosts(
     order by created_at desc, id desc
     limit ${limit}
   `;
-  return rows.map(toOwnPost);
+  const last = rows.at(-1);
+  return {
+    posts: rows.map((row) => toOwnPost({ id: row.id, body: row.body, language: row.language, backgroundId: row.backgroundId, status: row.status, createdAt: row.createdAt })),
+    lastCursor: last ? { createdAt: last.exactTime, id: last.id } : null,
+  };
 }
 
 /**

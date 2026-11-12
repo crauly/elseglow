@@ -24,7 +24,7 @@ const ja = {
   postSignInRequired: "投稿するにはログインが必要です。",
   postErrorNetwork: "送信できたか確かめられませんでした。文はそのまま残しています。もう一度「送る」を押しても、同じ投稿が二つになることはありません。",
   postErrorInvalid: "この文はまだ送れません。長さや内容を見直してから、もう一度お試しください。",
-  postErrorConflict: "この下書きはすでに別の内容で送られています。新しく書き直してください。",
+  postErrorConflict: "前の送信と内容が変わっていました。文はそのまま残しています。もう一度「送る」を押すと、新しい投稿として送ります。",
   postErrorSession: "ログインの期限が切れたようです。文はそのまま残しています。",
   postNew: "新しく書く",
   mineTitle: "わたしの投稿",
@@ -42,6 +42,12 @@ const ja = {
   status_deleted: "削除済み",
   languageLabel_ja: "日本語",
   languageLabel_en: "English",
+  "background_bg-sakura": "桜の枝と花",
+  "background_bg-morning": "朝の柔らかい山並み",
+  "background_bg-sunlight": "木漏れ日",
+  "background_bg-fresh-green": "新緑",
+  "background_bg-blue-sky": "青い空と雲",
+  "background_bg-evening": "静かな夕空",
 };
 
 type Messages = typeof ja;
@@ -66,7 +72,7 @@ const en: Messages = {
   postSignInRequired: "Please sign in to post.",
   postErrorNetwork: "We could not confirm that it was sent. Your text is still here. Pressing Send again will not create a second post.",
   postErrorInvalid: "This text cannot be sent yet. Please review its length and content and try again.",
-  postErrorConflict: "This draft was already sent with different text. Please start a new one.",
+  postErrorConflict: "The text changed since the earlier send. Your text is still here. Press Send again to send it as a new post.",
   postErrorSession: "Your sign-in seems to have expired. Your text is still here.",
   postNew: "Write another",
   mineTitle: "My posts",
@@ -84,10 +90,19 @@ const en: Messages = {
   status_deleted: "Deleted",
   languageLabel_ja: "日本語",
   languageLabel_en: "English",
+  "background_bg-sakura": "Cherry blossoms on a branch",
+  "background_bg-morning": "Soft morning hills",
+  "background_bg-sunlight": "Sunlight through leaves",
+  "background_bg-fresh-green": "Fresh green",
+  "background_bg-blue-sky": "Blue sky and clouds",
+  "background_bg-evening": "Quiet evening sky",
 };
 
 export type MessageKey = keyof Messages;
 export const MESSAGES: Record<Language, Messages> = { ja, en };
+
+/** Catalog key of a background label; a key exists for each of the 6 ids. */
+export const backgroundLabelKey = (id: string) => `background_${id}` as MessageKey;
 
 export function t(locale: Language, key: MessageKey, values: Record<string, string | number> = {}): string {
   return MESSAGES[locale][key].replace(/\{(\w+)\}/g, (_all, name: string) => String(values[name] ?? ""));

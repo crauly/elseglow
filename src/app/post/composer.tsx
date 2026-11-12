@@ -4,9 +4,10 @@ import { useId, useState } from "react";
 import type { MESSAGES } from "@/shared/i18n/messages";
 import { createPostResponseSchema, type Language, type OwnPost } from "@/shared/posts/api";
 import { pointUsage } from "@/shared/posts/points";
+import { afterConflict, keyForSend, type DraftKeyState } from "@/client/posts/draft-key";
 
 type Messages = (typeof MESSAGES)["ja"];
-type BackgroundOption = { id: string; labelJa: string; src: string; position: string };
+type BackgroundOption = { id: string; label: string; src: string; position: string };
 
 const format = (text: string, n: number) => text.replace("{n}", String(n));
 
@@ -28,7 +29,7 @@ export function Composer({
 }) {
   const [body, setBody] = useState("");
   const [backgroundId, setBackgroundId] = useState<string | null>(null);
-  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
+  const [draftKey, setDraftKey] = useState<DraftKeyState>(() => ({ key: crypto.randomUUID(), sentPayload: null }));
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
   const [accepted, setAccepted] = useState<OwnPost | null>(null);
@@ -41,12 +42,15 @@ export function Composer({
     if (empty || !usage.withinLimit || state === "sending") return;
     setState("sending");
     setError(null);
+    const next = keyForSend(draftKey, JSON.stringify({ body, backgroundId }), () => crypto.randomUUID());
+    setDraftKey(next);
+    const key = next.key;
     try {
       const response = await fetch("/api/posts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ body, language: locale, requestKey, ...(backgroundId ? { backgroundId } : {}) }),
+        body: JSON.stringify({ body, language: locale, requestKey: key, ...(backgroundId ? { backgroundId } : {}) }),
       });
       if (response.ok) {
         const parsed = createPostResponseSchema.safeParse(await response.json());
@@ -55,12 +59,18 @@ export function Composer({
         setState("done");
         return;
       }
+      if (response.status === 409) {
+        // The key belongs to an earlier send; the next press sends this text with a new key.
+        setDraftKey(afterConflict(() => crypto.randomUUID()));
+      }
       setError(
         response.status === 401
           ? messages.postErrorSession
           : response.status === 409
             ? messages.postErrorConflict
-            : messages.postErrorInvalid,
+            : response.status === 422
+              ? messages.postErrorInvalid
+              : messages.postErrorNetwork,
       );
     } catch {
       setError(messages.postErrorNetwork);
@@ -71,7 +81,7 @@ export function Composer({
   function startOver() {
     setBody("");
     setBackgroundId(null);
-    setRequestKey(crypto.randomUUID());
+    setDraftKey({ key: crypto.randomUUID(), sentPayload: null });
     setAccepted(null);
     setState("idle");
   }
@@ -116,7 +126,7 @@ export function Composer({
           {backgrounds.map((background) => (
             <label
               key={background.id}
-              title={background.labelJa}
+              title={background.label}
               className={`aspect-[3/4] cursor-pointer rounded-xl border bg-cover ${backgroundId === background.id ? "border-emerald-700 ring-2 ring-emerald-700" : "border-stone-300"}`}
               style={{ backgroundImage: `url(${background.src})`, backgroundPosition: background.position }}
             >
@@ -124,7 +134,7 @@ export function Composer({
                 type="radio"
                 name="background"
                 className="sr-only"
-                aria-label={background.labelJa}
+                aria-label={background.label}
                 checked={backgroundId === background.id}
                 onChange={() => setBackgroundId(background.id)}
               />
