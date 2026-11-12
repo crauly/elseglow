@@ -70,6 +70,28 @@ Review: `elseglow-reviewer` is loaded only at session start and was not availabl
 
 Not done (operator Human Gate, documented in `docs/database.md`): Supabase Data API disablement, migrations on the real project, runtime role password, Vercel environment variables.
 
+## 2026-11-12: Delivery cycle (Kiro Workflows + Codex Code Review)
+
+Kiro features used: Workflows (recipe `.kiro/workflows/elseglow-delivery.workflow.json`), custom agents `elseglow-builder` / `elseglow-reviewer` as workflow step agents, skills `auth-boundary-review` and `acceptance-review` (activated by the reviewer), `command` watch handler.
+
+Design of the recipe, from the official docs (kiro.dev/docs/workflows, authoring, patterns):
+- Shapes adapted from the bundled `feature-pipeline` (task loop + review loop with capped iterations) and `publish-pr` (watch + responder in a capped repeat). The bundled agents are not used: `wf-pr-responder` merges the base into the branch and resolves threads on its own, and `wf-coder` does not load the project's steering, permissions and asset protections.
+- `github-pr` watch was evaluated and not used for the Codex wait: Codex records completion by editing its single summary comment and adding a reaction, and the docs state edits do not wake `github-pr`. With no CI checks, a clean Codex review would never wake it. `scripts/workflow/codex-watch.mjs` (a `command` watch) reads Codex's `codex-review-state:v1` marker for the current head, plus failed checks, conflicts and closure, through `gh`.
+
+PR #2 through the cycle (actual results):
+
+| Stage | Evidence |
+|---|---|
+| Kiro independent review | `elseglow-reviewer` (now loadable) reviewed head f4e8808: both earlier MAJOR findings fixed, VERDICT APPROVED, one MINOR recommended before merge (default privileges for Supabase API roles on future tables). |
+| Fix + validation | 76b88cc; `npm run test:integration` 2 files, 17 tests passed. |
+| Kiro delta review | Delta 76b88cc only: VERDICT APPROVED (MINOR: add `pg_default_acl` to the operator check, done in the harness PR). |
+| Verdict on PR | Comment with `kiro-review:v1 sha=76b88cc… verdict=APPROVED`. |
+| Codex Code Review | `@codex review` requested once; watch handler woke with `codex-clean` on 76b88cc, no threads. |
+| Merge gate | `merge-gate.mjs`: pass, no failures. |
+| Merge | `gh pr merge 2 --merge` → bc382f0. |
+
+Script checks: watch handler on PR #2 returned `new-activity` (`codex-clean`) on the first poll and `idle` with the same cursor on the second; it runs under PowerShell (`'…' | node scripts/workflow/codex-watch.mjs`). Merge gate returned `Kiro review on head is missing` before the verdict was recorded and passed afterwards. Recipe structure checked with a script (unique ids, 10 steps, all repeats capped, watch idle timeout, template references resolve to earlier producers); Kiro's `validate_workflow` tool was not available to this session.
+
 ### Not verified
 
 - Steering, skills and agents being loaded by the IDE after a reload.

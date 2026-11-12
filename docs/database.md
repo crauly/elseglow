@@ -34,6 +34,12 @@ These change an external service and are done by the operator, not by the agents
           has_table_privilege(r, 'app_private.sessions', 'SELECT,INSERT,UPDATE,DELETE')
    from unnest(array['anon', 'authenticated', 'service_role']) r;
    ```
+   Default privileges held by other roles (for example `supabase_admin`) or set globally are not removed by the migration. Confirm none mention the API roles for `app_private` or for the global scope (`defaclnamespace` = 0):
+   ```sql
+   select defaclrole::regrole, defaclnamespace::regnamespace, defaclobjtype, defaclacl
+   from pg_default_acl
+   where defaclnamespace in (0, 'app_private'::regnamespace);
+   ```
 3. **Enable the runtime login** with a generated password that is stored only in the Vercel server environment:
    ```sql
    alter role app_runtime with login password '<generated secret>';

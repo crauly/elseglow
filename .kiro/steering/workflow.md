@@ -43,6 +43,21 @@ PR description contains:
 - Findings are fixed by the builder, then re-reviewed only for the changed parts.
 - Reviewer approval is not user approval. Merging needs the user.
 
+## Delivery cycle (`.kiro/workflows/elseglow-delivery.workflow.json`)
+
+Per Implementation Plan step, in order A→F: spec (`.kiro/specs/step-<x>/tasks.md`) → implement task by task → Kiro independent review (`elseglow-reviewer`) → PR titled `Step <X>: …` → Codex Code Review → fixes with delta re-review → merge gate → merge → next step.
+
+- **Progress source of truth:** GitHub. A step is done when its `Step <X>:` PR is merged into `main`. An open PR is continued, never duplicated.
+- **Kiro verdict on the PR:** recorded only by `scripts/workflow/pr-thread.mjs kiro-verdict <url> <reviewed-sha> <report>`, which takes the verdict from the reviewer's last line and refuses unless the reviewed commit is both local HEAD and PR head. The comment starts with `<!-- kiro-review:v1 sha=<head> verdict=… -->`; the merge gate counts it only when posted by the workflow's own `gh` identity and only for that head.
+- **Codex:** connected through the ChatGPT Codex GitHub app (`chatgpt-codex-connector`). It reviews when a PR is opened and when someone comments `@codex review`; the builder requests it (`pr-thread.mjs codex-review`) once per pushed fix round, after the Kiro delta review approves, never for a head Codex already reviewed. Codex keeps one summary comment whose `codex-review-state:v1` marker names the reviewed commit; findings arrive as review threads.
+- **Waiting costs no model turns:** `scripts/workflow/codex-watch.mjs` is a `command` watch that polls every 60 s and wakes the responder only when Codex finished on the current head, a check failed, the PR conflicts, or it closed. Idle timeout: 60 minutes, then the user decides.
+- **Loop limits:** steps 7, tasks per step 12, Kiro review 4, Codex rounds 4, delta review 2; every cap pauses for the user. A finding that returns after a fix, one that would change product behavior, or a round with only declined findings pauses for the user instead of another round.
+- **Pushes:** only `scripts/workflow/push-branch.mjs` (current `feat/`, `fix/` or `chore/` branch, same name on origin, no force). Builder rules deny pushes naming `main`, `+` refspecs, force, delete and mirror; other pushes ask.
+- **CI:** each round makes one commit and one push; the builder never reruns checks it did not fix. There is no GitHub Actions workflow yet; local validation is the check.
+- **Merge gate:** `scripts/workflow/merge-gate.mjs` must pass for the current head (open and CLEAN, Kiro APPROVED recorded for the head, Codex completed on the head, no unresolved Codex thread including outdated ones, no failed or pending checks). Then `gh pr merge --merge --match-head-commit <head>`, which asks the user through the permission prompt. No branch deletion.
+- **Recommended (repository setting, user action):** branch protection on `main` that blocks direct and force pushes. Agent rules are a second layer, not a replacement.
+- **Run artifacts** live in `.kiro/workflow-output/` (gitignored); the step's spec, evidence summary and PR comments are the durable record.
+
 ## Tests: necessary and sufficient
 
 - Test what the change affects. Pick the cheapest level that proves the behavior (see `coding-standards.md`).
