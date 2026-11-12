@@ -36,3 +36,11 @@ Admin decisions on held posts, appeals and reports, admin retry, rule activation
 - AI provider, model and cost limit (project.md "Open items"): needs the user before any production connection.
 
 ## Follow-ups
+
+From the Kiro review of step D (MINOR, not fixed here):
+
+- Admin rejections (step E) have no certainty; the owner outcome currently shows the "certain" wording when certainty is not "presumed". Step E decides the wording for admin decisions.
+- `/retry` and `/revise` each make one AI call with no per-owner limit (no automatic retries). Include this in the cost limit when a provider is chosen.
+- The synchronous review (8 s timeout, 30 s lease) runs inside a Route Handler: check the Vercel function duration limit before publishing.
+- Owner deletion from `reviewing` is allowed (TD v0.2 §3/§5 presume it); `architecture.md` still lists four source states (see step C follow-ups).
+- For the user: appeal and revision are exclusive (TD v0.5 candidate A) and the kaomoji heuristic is a proposal; both are listed under "Decisions taken here".
