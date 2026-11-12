@@ -8,6 +8,7 @@ export const APP_ERROR_CODES = [
   "not_found",
   "conflict",
   "validation_failed",
+  "rate_limited",
 ] as const;
 
 export type AppErrorCode = (typeof APP_ERROR_CODES)[number];

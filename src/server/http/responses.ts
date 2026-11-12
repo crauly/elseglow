@@ -8,6 +8,7 @@ const STATUS_BY_CODE: Record<AppErrorCode, number> = {
   not_found: 404,
   conflict: 409,
   validation_failed: 422,
+  rate_limited: 429,
 };
 
 /** Error responses carry only the code. No internal ids, SQL or stack traces. */
