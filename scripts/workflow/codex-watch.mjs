@@ -1,0 +1,83 @@
+// Kiro workflow `command` watch handler: waits for Codex Code Review on the PR's current head
+// without spending model turns. Protocol: https://kiro.dev/docs/workflows/authoring.md
+//
+// stdin:  { cursor, config: { prUrl | prRefFile, ... }, workspacePath }
+// stdout: exactly one JSON result { outcome, cursor, payload? }
+//
+// new-activity when, for the current head commit (each reported once):
+//   - Codex finished its code review (clean or with findings)
+//   - a CI check failed
+//   - the PR conflicts with its base
+// terminal-state when the PR is merged or closed. Otherwise idle.
+// Transient gh/network errors exit non-zero, which Kiro treats as an idle poll.
+import { loadPr, resolvePrUrl } from "./github.mjs";
+
+async function readStdin() {
+  let input = "";
+  for await (const chunk of process.stdin) input += chunk;
+  return JSON.parse(input);
+}
+
+function emit(result) {
+  process.stdout.write(`${JSON.stringify(result)}\n`);
+}
+
+let request;
+try {
+  request = await readStdin();
+} catch {
+  process.stderr.write("Invalid watch input\n");
+  process.exit(2);
+}
+
+const cursor = request.cursor ?? {};
+let pr;
+try {
+  const url = await resolvePrUrl(request.config ?? {}, request.workspacePath ?? process.cwd());
+  pr = await loadPr(url);
+} catch (error) {
+  process.stderr.write(`Poll failed: ${error instanceof Error ? error.message : String(error)}\n`);
+  process.exit(1);
+}
+
+const summary = {
+  url: pr.url,
+  state: pr.state,
+  headSha: pr.headSha,
+  mergeable: pr.mergeable,
+  mergeStateStatus: pr.mergeStateStatus,
+  codex: pr.codex,
+  codexFindings: pr.codexFindings,
+  kiroReviewOnHead: pr.kiroReview,
+  failedChecks: pr.failedChecks,
+  pendingChecks: pr.pendingChecks,
+};
+
+if (pr.state !== "OPEN") {
+  emit({ outcome: "terminal-state", cursor, payload: JSON.stringify({ event: "pr-closed", ...summary }) });
+  process.exit(0);
+}
+
+const events = [];
+const next = { ...cursor };
+
+const codexDoneOnHead =
+  pr.codex.parsed && pr.codex.commitSha === pr.headSha && pr.codex.status === "completed";
+if (codexDoneOnHead && cursor.codexReportedHead !== pr.headSha) {
+  events.push(pr.codexFindings.threads.length || pr.codexFindings.reviewBodies.length ? "codex-findings" : "codex-clean");
+  next.codexReportedHead = pr.headSha;
+}
+if (pr.failedChecks.length && cursor.checksReportedHead !== pr.headSha) {
+  events.push("checks-failed");
+  next.checksReportedHead = pr.headSha;
+}
+if (pr.mergeable === "CONFLICTING" && cursor.conflictReportedHead !== pr.headSha) {
+  events.push("merge-conflict");
+  next.conflictReportedHead = pr.headSha;
+}
+
+if (events.length) {
+  emit({ outcome: "new-activity", cursor: next, payload: JSON.stringify({ events, ...summary }), targetId: pr.url });
+} else {
+  emit({ outcome: "idle", cursor: next });
+}

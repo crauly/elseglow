@@ -49,3 +49,6 @@ desktop.ini
 
 # Handoff archive (contents are in kiroween_kiro_handoff_v1/)
 kiroween_kiro_handoff_v1.zip
+
+# Kiro workflow run artifacts (summaries go to docs/kiro-harness-evidence.md)
+.kiro/workflow-output/
