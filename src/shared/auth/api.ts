@@ -29,5 +29,24 @@ export const verifyRequestSchema = z.strictObject({
 });
 export type VerifyRequest = z.infer<typeof verifyRequestSchema>;
 
-export type ChallengeResponse = { challengeId: string; nonce: string; expiresAtMs: number };
-export type VerifyResponse = { purpose: (typeof AUTH_PURPOSES)[number] };
+export const challengeResponseSchema = z.strictObject({
+  challengeId: z.uuid(),
+  nonce: z.string().max(64),
+  expiresAtMs: z.number().int().nonnegative(),
+});
+export type ChallengeResponse = z.infer<typeof challengeResponseSchema>;
+
+export const verifyResponseSchema = z.strictObject({ purpose: z.enum(AUTH_PURPOSES) });
+export type VerifyResponse = z.infer<typeof verifyResponseSchema>;
+
+/** Error codes the auth endpoints can answer with (a subset of the server error codes). */
+export const AUTH_ERROR_CODES = [
+  "unauthenticated",
+  "forbidden",
+  "origin_rejected",
+  "not_found",
+  "conflict",
+  "validation_failed",
+  "rate_limited",
+] as const;
+export const errorResponseSchema = z.strictObject({ error: z.enum(AUTH_ERROR_CODES) });

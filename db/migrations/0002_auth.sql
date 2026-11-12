@@ -38,7 +38,8 @@ create trigger auth_challenges_keep_consumed
   for each row execute function app_private.forbid_clearing('consumed_at');
 
 alter table app_private.sessions
-  add constraint sessions_max_age check (expires_at <= created_at + interval '7 days');
+  -- 168 hours, not '7 days': day intervals follow the session time zone and shift by an hour across DST.
+  add constraint sessions_max_age check (expires_at <= created_at + interval '168 hours');
 
 create trigger sessions_keep_revoked
   before update on app_private.sessions

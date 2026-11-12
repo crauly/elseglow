@@ -138,6 +138,21 @@ describe("runtime role app_runtime", () => {
     ).rejects.toMatchObject({ code: "23514" });
   });
 
+  it("measures the 7-day session cap in hours, so a DST time zone cannot make a full-length session fail", async () => {
+    const accountId = await ownerCreatesAccount();
+    await database.owner.begin(async (tx) => {
+      await tx.unsafe("set local timezone = 'America/New_York'");
+      // Created before the 2026-03-08 spring-forward: 168 hours later is 167 "calendar" hours of wall clock.
+      const [row] = await tx<[{ id: string }]>`
+        insert into app_private.sessions (account_id, token_hash, created_at, expires_at)
+        values (${accountId}, ${randomBytes(32)}, '2026-03-04 12:00:00-05'::timestamptz,
+                '2026-03-04 12:00:00-05'::timestamptz + interval '168 hours')
+        returning id
+      `;
+      expect(row.id).toBeTruthy();
+    });
+  });
+
   it("can consume a challenge but never un-consume it, and cannot rewrite other challenge columns", async () => {
     const [row] = await database.runtime<[{ id: string }]>`
       insert into app_private.auth_challenges (public_key_fingerprint, nonce_hash, purpose, expires_at)

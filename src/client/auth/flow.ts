@@ -1,4 +1,9 @@
-import type { ChallengeResponse, VerifyResponse } from "@/shared/auth/api";
+import {
+  challengeResponseSchema,
+  errorResponseSchema,
+  verifyResponseSchema,
+  type VerifyResponse,
+} from "@/shared/auth/api";
 import { toBase64Url } from "@/shared/auth/encoding";
 import type { KeyPair } from "@/shared/auth/keys";
 import { signAuthMessage, type AuthPurpose } from "@/shared/auth/signing";
@@ -17,6 +22,14 @@ export type AuthClientError =
   | "forbidden"
   | "not_found"
   | "unexpected_response";
+
+async function readJson(response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
 
 export type AuthDeps = {
   fetch: typeof fetch;
@@ -43,12 +56,8 @@ async function postJson(deps: AuthDeps, path: string, body: unknown): Promise<Re
 }
 
 async function errorCode(response: Response): Promise<AuthClientError> {
-  try {
-    const { error } = (await response.json()) as { error?: unknown };
-    return typeof error === "string" ? (error as AuthClientError) : "unexpected_response";
-  } catch {
-    return "unexpected_response";
-  }
+  const parsed = errorResponseSchema.safeParse(await readJson(response));
+  return parsed.success ? parsed.data.error : "unexpected_response";
 }
 
 /** Challenge, sign with the local key, verify. Sets the session cookie on success. */
@@ -62,7 +71,9 @@ async function authenticate(
   const challengeResponse = await postJson(deps, "/api/auth/challenge", { purpose, publicKey });
   if (!challengeResponse.ok) return challengeResponse;
   if (!challengeResponse.value.ok) return err(await errorCode(challengeResponse.value));
-  const challenge = (await challengeResponse.value.json()) as ChallengeResponse;
+  const challengeBody = challengeResponseSchema.safeParse(await readJson(challengeResponse.value));
+  if (!challengeBody.success) return err("unexpected_response");
+  const challenge = challengeBody.data;
 
   const signature = signAuthMessage(keys.secretKey, {
     origin: deps.origin,
@@ -80,7 +91,8 @@ async function authenticate(
   });
   if (!verifyResponse.ok) return verifyResponse;
   if (!verifyResponse.value.ok) return err(await errorCode(verifyResponse.value));
-  return ok((await verifyResponse.value.json()) as VerifyResponse);
+  const verified = verifyResponseSchema.safeParse(await readJson(verifyResponse.value));
+  return verified.success ? ok(verified.data) : err("unexpected_response");
 }
 
 export const registerWithKey = (keys: KeyPair, deps: AuthDeps) => authenticate(keys, "register", deps);

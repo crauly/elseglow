@@ -101,9 +101,10 @@ Run mode: the session had no way to start `/workflow-run`, so the recipe steps w
 | Types | `npm run typecheck` | exit 0 |
 | Lint | `npm run lint` | exit 0, no warnings |
 | Unit tests | `npm test` | 6 files, 67 tests passed |
-| Integration tests (PostgreSQL 17.11 in Docker) | `npm run test:integration` | 5 files, 59 tests passed |
+| Integration tests (PostgreSQL 17.11 in Docker) | `npm run test:integration` | 5 files, 60 tests passed (after the Kiro review fixes) |
 | Build | `npm run build` | succeeded; `/api/auth/challenge`, `/verify`, `/logout` dynamic |
 | Mutation check | removed `consumed_at is null` from the challenge consume statement | 2 reuse tests failed (restored afterwards) |
+| Mutation check 2 | session cap changed back from `168 hours` to `7 days` | the DST test failed (restored afterwards) |
 | Admin CLI | `npm run db:promote-admin` on a scratch DB | unknown key: exit 1, nothing changed; registered key: promoted, role `admin` |
 
 Acceptance (Implementation Plan v1.0 §2 B): used, expired, wrong-purpose, wrong-key, wrong-origin and failed challenges cannot be reused (`auth-service.test.ts`); restoring the backup on a second device gives the same account id (`auth-api.test.ts`); no API creates an admin and `app_runtime` cannot promote (`promote-admin.test.ts`, `db-permissions.test.ts`); signature and backup tests pass (`signing.test.ts`, `backup.test.ts`).
