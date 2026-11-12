@@ -28,10 +28,10 @@ async function reviewingPost(): Promise<string> {
 }
 
 const insertReview = (postId: string, fields: Record<string, unknown> = {}) => {
-  const row = { source: "ai", decision: "publish", rule_ids: [] as string[], attempt_id: randomUUID(), ...fields };
+  const row = { source: "ai", decision: "publish", rule_ids: [] as string[], attempt_id: randomUUID(), certainty: null, ...fields };
   return database.runtime`
-    insert into app_private.post_reviews (post_id, revision, source, decision, rule_ids, reason, user_message, policy_version, attempt_id)
-    values (${postId}, 1, ${row.source as string}, ${row.decision as string}, ${row.rule_ids as string[]}::text[], 'r', 'm', 1, ${row.attempt_id as string | null})
+    insert into app_private.post_reviews (post_id, revision, source, decision, rule_ids, reason, user_message, certainty, policy_version, attempt_id)
+    values (${postId}, 1, ${row.source as string}, ${row.decision as string}, ${row.rule_ids as string[]}::text[], 'r', 'm', ${row.certainty as string | null}, 1, ${row.attempt_id as string | null})
     returning id
   `;
 };
@@ -78,7 +78,10 @@ describe("post_reviews", () => {
 
   it("requires a rule for a rejection, an attempt id for AI rows, and allows one appeal per revision", async () => {
     const id = await reviewingPost();
-    await expect(insertReview(id, { decision: "reject" })).rejects.toMatchObject(CHECK);
+    await expect(insertReview(id, { decision: "reject", certainty: "certain" })).rejects.toMatchObject(CHECK);
+    await expect(insertReview(id, { decision: "reject", rule_ids: ["attack"] })).rejects.toMatchObject(CHECK);
+    await expect(insertReview(id, { decision: "publish", certainty: "certain" })).rejects.toMatchObject(CHECK);
+    await insertReview(id, { decision: "reject", rule_ids: ["attack"], certainty: "presumed" });
     await expect(insertReview(id, { attempt_id: null })).rejects.toMatchObject(CHECK);
     const appeal = () => database.runtime`
       insert into app_private.post_reviews (post_id, revision, source, decision) values (${id}, 1, 'appeal', 'appeal')

@@ -69,6 +69,7 @@ export async function runReview(sql: Sql, postId: string, options: ReviewOptions
     policyVersion: lease.policyVersion,
     decision: decision.value.decision,
     ruleIds: decision.value.rule_ids,
+    certainty: decision.value.certainty,
     reason: decision.value.reason,
     userMessage: decision.value.user_message,
   });
@@ -87,7 +88,7 @@ export async function withLatestReview(sql: ISql, posts: OwnPostBase[]): Promise
       ...post,
       review:
         review && (review.source === "ai" || review.source === "admin")
-          ? { source: review.source, decision: review.decision, ruleIds: review.ruleIds, message: review.message }
+          ? { source: review.source, decision: review.decision, ruleIds: review.ruleIds, certainty: review.certainty, message: review.message }
           : null,
     };
   });

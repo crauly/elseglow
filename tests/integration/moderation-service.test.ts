@@ -32,9 +32,10 @@ async function newActor(): Promise<Actor> {
 
 const input = (body: string) => ({ body, language: "ja" as const, requestKey: randomUUID() });
 
-const answer = (decision: "publish" | "reject" | "hold", rule_ids: string[] = []) => ({
+const answer = (decision: "publish" | "reject" | "hold", rule_ids: string[] = [], certainty: "certain" | "presumed" | null = decision === "reject" ? "certain" : null) => ({
   decision,
   rule_ids,
+  certainty,
   reason: `${decision} reason`,
   user_message: `${decision} message`,
 });
@@ -100,11 +101,11 @@ describe("review outcomes", () => {
 
   it("rejects with the criteria and the explanation for the owner", async () => {
     const actor = await newActor();
-    const post = await create(actor, "相談に乗って", fixed(answer("reject", ["off_purpose"])));
+    const post = await create(actor, "相談に乗って", fixed(answer("reject", ["off_purpose"], "presumed")));
     expect(post).toMatchObject({
       status: "rejected",
       body: "相談に乗って",
-      review: { decision: "reject", ruleIds: ["off_purpose"], message: "reject message" },
+      review: { decision: "reject", ruleIds: ["off_purpose"], certainty: "presumed", message: "reject message" },
     });
   });
 
@@ -119,6 +120,7 @@ describe("review outcomes", () => {
     ["an unknown decision", fixed({ ...answer("publish"), decision: "approve" })],
     ["an unknown rule id", fixed(answer("reject", ["spam"]))],
     ["a rejection without a rule", fixed(answer("reject"))],
+    ["a rejection without certainty", fixed(answer("reject", ["attack"], null))],
     ["extra fields such as a status", fixed({ ...answer("publish"), status: "published" })],
     ["a timeout", { review: () => new Promise(() => {}) } satisfies ModerationProvider],
   ])("keeps the post reviewing, unpublished and unrecorded on %s", async (_label, provider) => {
@@ -289,6 +291,16 @@ describe("retry, revision and appeal", () => {
     expect(await appealPost(database.runtime, owner, post.id)).toEqual({ ok: false, error: { code: "conflict" } });
     expect(await revisePost(database.runtime, owner, post.id, { body: "書き直し" })).toEqual({ ok: false, error: { code: "conflict" } });
     expect((await reviewsOf(post.id)).map((row) => row.source)).toEqual(["ai", "appeal"]);
+  });
+
+  it("answers a second appeal on the same revision as a conflict, not a server error", async () => {
+    const owner = await newActor();
+    const post = await create(owner, "相談したい", fixed(answer("reject", ["off_purpose"])));
+    expect((await appealPost(database.runtime, owner, post.id)).ok).toBe(true);
+    // A moderator could put it back to rejected at the same revision (step E).
+    await database.owner`update app_private.posts set status = 'rejected' where id = ${post.id}`;
+    expect(await appealPost(database.runtime, owner, post.id)).toEqual({ ok: false, error: { code: "conflict" } });
+    expect(await statusOf(post.id)).toBe("rejected");
   });
 
   it("cannot appeal anything but a rejection", async () => {

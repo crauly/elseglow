@@ -75,7 +75,9 @@ export function ReviewOutcome({
           <p className="font-medium">{messages.postRejectedTitle}</p>
           {post.review?.ruleIds.length ? (
             <div>
-              <p className="text-stone-600">{messages.postRejectedCriteria}</p>
+              <p className="text-stone-600">
+                {post.review.certainty === "presumed" ? messages.postRejectedPresumed : messages.postRejectedCertain}
+              </p>
               <ul className="list-disc pl-5">
                 {post.review.ruleIds.map((rule) => (
                   <li key={rule}>{ruleLabels[rule] ?? rule}</li>

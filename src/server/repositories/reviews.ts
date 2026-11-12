@@ -24,6 +24,14 @@ export async function getPolicy(sql: ISql, version: number): Promise<PinnedPolic
   return parsePolicy(row);
 }
 
+/** Every rule version, oldest first (bounded: versions are added by admins only). */
+export async function allPolicies(sql: ISql): Promise<PinnedPolicy[]> {
+  const rows = await sql<{ version: number; policy: unknown; examples: unknown }[]>`
+    select version, policy, examples from app_private.moderation_rules order by version limit 1000
+  `;
+  return rows.map(parsePolicy);
+}
+
 export type Lease = {
   attemptId: string;
   revision: number;
@@ -64,6 +72,7 @@ export type AiResult = {
   policyVersion: number;
   decision: "publish" | "reject" | "hold";
   ruleIds: string[];
+  certainty: "certain" | "presumed" | null;
   reason: string;
   userMessage: string;
 };
@@ -89,9 +98,9 @@ export async function applyAiResult(sql: Sql, result: AiResult): Promise<boolean
     if (updated.length !== 1) return false;
     await tx`
       insert into app_private.post_reviews
-        (post_id, revision, source, decision, rule_ids, reason, user_message, policy_version, attempt_id)
+        (post_id, revision, source, decision, rule_ids, reason, user_message, certainty, policy_version, attempt_id)
       values (${result.postId}, ${result.revision}, 'ai', ${result.decision}, ${result.ruleIds}::text[],
-              ${result.reason}, ${result.userMessage}, ${result.policyVersion}, ${result.attemptId})
+              ${result.reason}, ${result.userMessage}, ${result.certainty}, ${result.policyVersion}, ${result.attemptId})
     `;
     return true;
   });
@@ -114,6 +123,8 @@ export async function reviseRejected(
   return rows.length === 1;
 }
 
+class AppealExistsError extends Error {}
+
 /**
  * Owner appeal of a rejection: rejected -> held with an appeal record, in one transaction.
  * Returns false when the post is not the owner's rejected post (e.g. already appealed).
@@ -126,11 +137,18 @@ export async function appealRejected(sql: Sql, ownerId: AccountId, postId: strin
       returning review_revision as revision, policy_version as "policyVersion"
     `;
     if (!row) return false;
-    await tx`
+    // One appeal per revision (unique index): a repeat is a conflict, not a server error.
+    const inserted = await tx`
       insert into app_private.post_reviews (post_id, revision, source, decision, policy_version)
       values (${postId}, ${row.revision}, 'appeal', 'appeal', ${row.policyVersion})
+      on conflict do nothing
+      returning id
     `;
+    if (inserted.length !== 1) throw new AppealExistsError();
     return true;
+  }).catch((error: unknown) => {
+    if (error instanceof AppealExistsError) return false;
+    throw error;
   });
 }
 
@@ -139,6 +157,7 @@ export type LatestReview = {
   source: "ai" | "appeal" | "admin";
   decision: string;
   ruleIds: string[];
+  certainty: "certain" | "presumed" | null;
   message: string | null;
 };
 
@@ -146,7 +165,7 @@ export type LatestReview = {
 export async function latestDecisions(sql: ISql, postIds: string[]): Promise<Map<string, LatestReview>> {
   if (!postIds.length) return new Map();
   const rows = await sql<LatestReview[]>`
-    select distinct on (post_id) post_id as "postId", source, decision, rule_ids as "ruleIds", user_message as message
+    select distinct on (post_id) post_id as "postId", source, decision, rule_ids as "ruleIds", certainty, user_message as message
     from app_private.post_reviews
     where post_id = any(${postIds}::uuid[]) and source in ('ai', 'admin')
     order by post_id, created_at desc

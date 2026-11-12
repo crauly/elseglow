@@ -33,6 +33,8 @@ export const ownReviewSchema = z.strictObject({
   source: z.enum(["ai", "admin"]),
   decision: z.string(),
   ruleIds: z.array(z.string()),
+  /** AC07: certain or presumed, for rejections. */
+  certainty: z.enum(["certain", "presumed"]).nullable(),
   message: z.string().nullable(),
 });
 

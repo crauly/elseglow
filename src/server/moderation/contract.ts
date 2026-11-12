@@ -45,7 +45,7 @@ export function buildReviewPrompt(request: ReviewRequest): { system: string; inp
       ...request.policy.examples.map(
         (example) => `- ${JSON.stringify(example.text)} -> ${example.expected} ${JSON.stringify(example.rule_ids)}`,
       ),
-      'Answer with JSON only: {"decision": "publish" | "reject" | "hold", "rule_ids": [...], "reason": "...", "user_message": "..."}.',
+      'Answer with JSON only: {"decision": "publish" | "reject" | "hold", "rule_ids": [...], "certainty": "certain" | "presumed" | null, "reason": "...", "user_message": "..."}. certainty is required for reject and null otherwise.',
     ].join("\n"),
     input: JSON.stringify({ policy_version: request.policy.version, language: request.language, text: request.body }),
   };
@@ -54,13 +54,15 @@ export function buildReviewPrompt(request: ReviewRequest): { system: string; inp
 const outputSchema = z.strictObject({
   decision: z.enum(["publish", "reject", "hold"]),
   rule_ids: z.array(z.string()).max(10),
+  /** AC07: a rejection says whether the rule is certainly or presumably broken. */
+  certainty: z.enum(["certain", "presumed"]).nullable(),
   reason: z.string().trim().min(1).max(500),
   user_message: z.string().trim().min(1).max(500),
 });
 
 export type ReviewDecision = z.infer<typeof outputSchema>;
 
-export type ValidationFailure = "malformed" | "unknown_rule" | "reject_without_rule";
+export type ValidationFailure = "malformed" | "unknown_rule" | "reject_without_rule" | "certainty_mismatch";
 
 /**
  * Strict validation (TD v0.2 §2): one of three decisions, rule ids of the pinned version only,
@@ -84,6 +86,9 @@ export function validateReviewOutput(
   if (parsed.data.rule_ids.some((id) => !known.has(id))) return { ok: false, error: "unknown_rule" };
   if (parsed.data.decision === "reject" && parsed.data.rule_ids.length === 0) {
     return { ok: false, error: "reject_without_rule" };
+  }
+  if ((parsed.data.decision === "reject") !== (parsed.data.certainty !== null)) {
+    return { ok: false, error: "certainty_mismatch" };
   }
   return { ok: true, value: { ...parsed.data, rule_ids: [...new Set(parsed.data.rule_ids)] } };
 }

@@ -15,15 +15,15 @@ const policy: PinnedPolicy = {
   examples: [{ text: "例", language: "ja", expected: "publish", rule_ids: [] }],
 };
 
-const ok = { decision: "publish", rule_ids: [], reason: "fine", user_message: "ok" };
+const ok = { decision: "publish", rule_ids: [], certainty: null, reason: "fine", user_message: "ok" };
 
 describe("validateReviewOutput", () => {
   it("accepts the three decisions with known rules", () => {
     expect(validateReviewOutput(ok, policy)).toEqual({ ok: true, value: ok });
     expect(validateReviewOutput({ ...ok, decision: "hold" }, policy).ok).toBe(true);
-    expect(validateReviewOutput({ ...ok, decision: "reject", rule_ids: ["attack", "attack"] }, policy)).toEqual({
+    expect(validateReviewOutput({ ...ok, decision: "reject", rule_ids: ["attack", "attack"], certainty: "presumed" }, policy)).toEqual({
       ok: true,
-      value: { ...ok, decision: "reject", rule_ids: ["attack"] },
+      value: { ...ok, decision: "reject", rule_ids: ["attack"], certainty: "presumed" },
     });
     expect(validateReviewOutput(JSON.stringify(ok), policy).ok).toBe(true);
   });
@@ -34,7 +34,9 @@ describe("validateReviewOutput", () => {
     ["null", null],
     ["an unknown decision", { ...ok, decision: "approve" }],
     ["a field the contract does not have", { ...ok, status: "published" }],
-    ["a missing reason", { decision: "publish", rule_ids: [], user_message: "x" }],
+    ["a missing reason", { decision: "publish", rule_ids: [], certainty: null, user_message: "x" }],
+    ["a missing certainty", { decision: "publish", rule_ids: [], reason: "r", user_message: "x" }],
+    ["an unknown certainty", { ...ok, certainty: "maybe" }],
     ["a blank message", { ...ok, user_message: "   " }],
     ["an over-long reason", { ...ok, reason: "x".repeat(501) }],
   ])("rejects %s as malformed", (_label, raw) => {
@@ -42,14 +44,19 @@ describe("validateReviewOutput", () => {
   });
 
   it("rejects rule ids that the pinned version does not have", () => {
-    expect(validateReviewOutput({ ...ok, decision: "reject", rule_ids: ["spam"] }, policy)).toEqual({
+    expect(validateReviewOutput({ ...ok, decision: "reject", rule_ids: ["spam"], certainty: "certain" }, policy)).toEqual({
       ok: false,
       error: "unknown_rule",
     });
   });
 
   it("rejects a rejection without a rule", () => {
-    expect(validateReviewOutput({ ...ok, decision: "reject" }, policy)).toEqual({ ok: false, error: "reject_without_rule" });
+    expect(validateReviewOutput({ ...ok, decision: "reject", certainty: "certain" }, policy)).toEqual({ ok: false, error: "reject_without_rule" });
+  });
+
+  it("requires certainty exactly for rejections (AC07)", () => {
+    expect(validateReviewOutput({ ...ok, decision: "reject", rule_ids: ["attack"] }, policy)).toEqual({ ok: false, error: "certainty_mismatch" });
+    expect(validateReviewOutput({ ...ok, certainty: "certain" }, policy)).toEqual({ ok: false, error: "certainty_mismatch" });
   });
 });
 

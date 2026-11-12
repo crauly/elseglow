@@ -19,7 +19,7 @@ insert into app_private.moderation_rules (version, status, policy, examples) val
     "ja": "小さな喜び・発見・気付き・感謝を短く分かち合う場所。相談や悩みの解決を求める場ではない。",
     "en": "A place to briefly share small joys, discoveries, realizations and gratitude. It is not a place to ask for advice or help with problems."
   },
-  "instructions": "Judge only by the rules and the purpose below, in context. Sad or anxious words alone are not a reason to reject. If you are not sure, answer hold. Never rewrite the text. Write user_message in the language of the text, politely, about the content and never about the person.",
+  "instructions": "Judge only by the rules and the purpose below, in context. Sad or anxious words alone are not a reason to reject. If you are not sure, answer hold. Never rewrite the text. Write user_message in the language of the text, politely, about the content and never about the person. For a rejection, set certainty to certain when the text clearly breaks the rule and to presumed when it probably does.",
   "rules": [
     { "id": "attack", "ja": "他者への攻撃・誹謗中傷", "en": "Attacks on or insults to others" },
     { "id": "discrimination", "ja": "差別的な表現", "en": "Discrimination" },
@@ -57,13 +57,16 @@ create table app_private.post_reviews (
   -- Short reason and the explanation shown to the owner. Erased when the post is deleted.
   reason text check (reason is null or char_length(reason) <= 1000),
   user_message text check (user_message is null or char_length(user_message) <= 1000),
+  -- AC07: whether a rejection is certain or presumed, shown to the owner.
+  certainty text check (certainty in ('certain', 'presumed')),
   policy_version integer references app_private.moderation_rules (version),
   attempt_id uuid,
   decided_by uuid references app_private.accounts (id),
   created_at timestamptz not null default now(),
   check ((source = 'ai') = (attempt_id is not null)),
   check ((source = 'admin') = (decided_by is not null)),
-  check (decision <> 'reject' or cardinality(rule_ids) > 0)
+  check (decision <> 'reject' or cardinality(rule_ids) > 0),
+  check ((source = 'ai' and decision = 'reject') = (certainty is not null))
 );
 create index post_reviews_post_idx on app_private.post_reviews (post_id, created_at desc);
 create index post_reviews_decided_by_idx on app_private.post_reviews (decided_by);
@@ -79,6 +82,7 @@ begin
      or NEW.decision <> OLD.decision or NEW.rule_ids <> OLD.rule_ids
      or NEW.policy_version is distinct from OLD.policy_version or NEW.attempt_id is distinct from OLD.attempt_id
      or NEW.decided_by is distinct from OLD.decided_by or NEW.created_at <> OLD.created_at
+     or NEW.certainty is distinct from OLD.certainty
      or (NEW.reason is not null and NEW.reason is distinct from OLD.reason)
      or (NEW.user_message is not null and NEW.user_message is distinct from OLD.user_message) then
     raise exception 'post_reviews is append-only' using errcode = '23514';
@@ -137,6 +141,6 @@ grant select on app_private.moderation_rules to app_runtime;
 grant insert (policy_version) on app_private.posts to app_runtime;
 grant update (review_revision, policy_version, review_attempt_id, review_lease_until) on app_private.posts to app_runtime;
 grant select on app_private.post_reviews to app_runtime;
-grant insert (post_id, revision, source, decision, rule_ids, reason, user_message, policy_version, attempt_id)
+grant insert (post_id, revision, source, decision, rule_ids, reason, user_message, certainty, policy_version, attempt_id)
   on app_private.post_reviews to app_runtime;
 grant update (reason, user_message) on app_private.post_reviews to app_runtime;

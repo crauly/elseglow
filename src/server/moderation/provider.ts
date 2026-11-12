@@ -33,6 +33,7 @@ export const localFakeProvider: ModerationProvider = {
       return {
         decision: "reject",
         rule_ids: ["off_purpose"],
+        certainty: "certain",
         reason: "asks for advice",
         user_message:
           request.language === "ja"
@@ -41,9 +42,9 @@ export const localFakeProvider: ModerationProvider = {
       };
     }
     if (text.includes("?") || text.includes("？")) {
-      return { decision: "hold", rule_ids: [], reason: "unclear", user_message: request.language === "ja" ? "運営が確認します。" : "A moderator will check it." };
+      return { decision: "hold", rule_ids: [], certainty: null, reason: "unclear", user_message: request.language === "ja" ? "運営が確認します。" : "A moderator will check it." };
     }
-    return { decision: "publish", rule_ids: [], reason: "fits the purpose", user_message: request.language === "ja" ? "公開しました。" : "Published." };
+    return { decision: "publish", rule_ids: [], certainty: null, reason: "fits the purpose", user_message: request.language === "ja" ? "公開しました。" : "Published." };
   },
 };
 
