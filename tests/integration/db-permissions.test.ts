@@ -149,6 +149,19 @@ describe("Supabase API roles (pre-granted before migrating)", () => {
       }),
     ).rejects.toMatchObject(denied);
   });
+
+  it("tables created by later migrations do not inherit grants for the API roles", async () => {
+    await database.owner.unsafe("create table app_private.later_feature (id int)");
+    try {
+      const rows = await database.owner<{ role: string; granted: boolean }[]>`
+        select r as role, has_table_privilege(r, 'app_private.later_feature', 'SELECT,INSERT,UPDATE,DELETE') as granted
+        from unnest(array['anon', 'authenticated', 'service_role']) r
+      `;
+      expect(rows.filter((row) => row.granted)).toEqual([]);
+    } finally {
+      await database.owner.unsafe("drop table app_private.later_feature");
+    }
+  });
 });
 
 describe("constraints", () => {

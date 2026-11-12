@@ -8,7 +8,7 @@ Design basis: TD v0.4 §1–2 and TD v0.6 A–B in `docs/Elseglow_設計正本.m
 |---|---|---|---|
 | Migration (owner) role, e.g. Supabase `postgres` | `npm run db:migrate`, operator steps | `MIGRATION_DATABASE_URL` | Creates schema, tables, roles and grants |
 | `app_runtime` | Next.js server at runtime | `DATABASE_URL` | `USAGE` on `app_private` and only the grants for operations the code performs |
-| Supabase `anon`, `authenticated`, `service_role` | Supabase Data API | none | No access to `app_private`: schema, table, sequence and function privileges are revoked by the migration |
+| Supabase `anon`, `authenticated`, `service_role` | Supabase Data API | none | No access to `app_private`: schema, table, sequence and function privileges, and the migration role's default privileges for future objects, are revoked by the migration |
 
 `app_runtime` is created `NOLOGIN NOINHERIT` without superuser, CREATEROLE, CREATEDB, REPLICATION or BYPASSRLS. After step A it can only `SELECT` from `accounts` and `sessions`. It cannot run DDL, insert accounts, set or change `accounts.role`, create or alter sessions, delete accounts, or read `app_settings` and `schema_migrations`. Each later step adds the grants for the operations it introduces (TD v0.6 A); account creation in step B must grant `INSERT (public_key)` only, never the `role` column. The integration tests in `tests/integration/db-permissions.test.ts` check each of these, including Supabase API roles that held privileges before the migration ran.
 
@@ -27,7 +27,13 @@ MIGRATION_DATABASE_URL=... npm run db:migrate
 These change an external service and are done by the operator, not by the agents:
 
 1. **Supabase project**: disable the Data API in the project settings (TD v0.6 A). Do not create a browser Supabase client.
-2. **Run migrations** against the project with the owner connection.
+2. **Run migrations** against the project with the owner connection, then confirm every value is `f` (PostgreSQL only warns when a revoke had no effect, so check the result):
+   ```sql
+   select r, has_schema_privilege(r, 'app_private', 'USAGE'),
+          has_table_privilege(r, 'app_private.accounts', 'SELECT,INSERT,UPDATE,DELETE'),
+          has_table_privilege(r, 'app_private.sessions', 'SELECT,INSERT,UPDATE,DELETE')
+   from unnest(array['anon', 'authenticated', 'service_role']) r;
+   ```
 3. **Enable the runtime login** with a generated password that is stored only in the Vercel server environment:
    ```sql
    alter role app_runtime with login password '<generated secret>';
