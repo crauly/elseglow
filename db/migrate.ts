@@ -26,9 +26,11 @@ async function loadMigrations(dir: string): Promise<MigrationFile[]> {
 }
 
 /**
- * Applies pending migrations in order, each in its own transaction.
+ * Applies pending migrations in name order inside one transaction (one savepoint per file),
+ * so a failure leaves the database unchanged. Statements that cannot run in a transaction
+ * (for example CREATE INDEX CONCURRENTLY) are therefore not supported.
  * Must be called with the migration (owner) role connection, never app_runtime.
- * Fails if an applied migration file was changed afterwards.
+ * Fails if an applied migration file was changed, renamed or removed afterwards.
  */
 export async function migrate(sql: Sql, dir: string = MIGRATIONS_DIR): Promise<string[]> {
   const migrations = await loadMigrations(dir);
@@ -49,6 +51,11 @@ export async function migrate(sql: Sql, dir: string = MIGRATIONS_DIR): Promise<s
       select version, checksum from app_private.schema_migrations
     `;
     const done = new Map(rows.map((row) => [row.version, row.checksum]));
+    const onDisk = new Set(migrations.map((migration) => migration.version));
+    const missing = [...done.keys()].filter((version) => !onDisk.has(version));
+    if (missing.length > 0) {
+      throw new Error(`Applied migrations are missing from ${dir}: ${missing.join(", ")}`);
+    }
 
     for (const migration of migrations) {
       const recorded = done.get(migration.version);

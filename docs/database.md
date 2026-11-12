@@ -7,16 +7,16 @@ Design basis: TD v0.4 §1–2 and TD v0.6 A–B in `docs/Elseglow_設計正本.m
 | Role | Used by | Connection variable | Rights |
 |---|---|---|---|
 | Migration (owner) role, e.g. Supabase `postgres` | `npm run db:migrate`, operator steps | `MIGRATION_DATABASE_URL` | Creates schema, tables, roles and grants |
-| `app_runtime` | Next.js server at runtime | `DATABASE_URL` | `USAGE` on `app_private` and only the table and column grants in the migrations |
-| Supabase `anon`, `authenticated` | Supabase Data API | none | No access to `app_private` (revoked by migration) |
+| `app_runtime` | Next.js server at runtime | `DATABASE_URL` | `USAGE` on `app_private` and only the grants for operations the code performs |
+| Supabase `anon`, `authenticated`, `service_role` | Supabase Data API | none | No access to `app_private`: schema, table, sequence and function privileges are revoked by the migration |
 
-`app_runtime` is created `NOLOGIN` without superuser, CREATEROLE, CREATEDB or BYPASSRLS. It cannot run DDL, change `accounts.role`, delete accounts or read `schema_migrations`. The integration tests in `tests/integration/db-permissions.test.ts` check each of these.
+`app_runtime` is created `NOLOGIN NOINHERIT` without superuser, CREATEROLE, CREATEDB, REPLICATION or BYPASSRLS. After step A it can only `SELECT` from `accounts` and `sessions`. It cannot run DDL, insert accounts, set or change `accounts.role`, create or alter sessions, delete accounts, or read `app_settings` and `schema_migrations`. Each later step adds the grants for the operations it introduces (TD v0.6 A); account creation in step B must grant `INSERT (public_key)` only, never the `role` column. The integration tests in `tests/integration/db-permissions.test.ts` check each of these, including Supabase API roles that held privileges before the migration ran.
 
 The browser never connects to the database. All business tables are in the `app_private` schema.
 
 ## Migrations
 
-SQL files in `db/migrations/` are applied in name order by `db/migrate.ts`, each recorded with a SHA-256 checksum in `app_private.schema_migrations`. A changed file that was already applied stops the run. Add a new file instead of editing an applied one.
+SQL files in `db/migrations/` are applied in name order by `db/migrate.ts`, each recorded with a SHA-256 checksum in `app_private.schema_migrations`. All pending files run in one transaction under an advisory lock, so a failure leaves the database unchanged; statements that cannot run in a transaction are not supported. An applied file that was changed, renamed or removed stops the run. Add a new file instead of editing an applied one.
 
 ```
 MIGRATION_DATABASE_URL=... npm run db:migrate

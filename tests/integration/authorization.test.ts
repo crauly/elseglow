@@ -4,7 +4,8 @@ import { generateSessionToken, hashSessionToken } from "@/server/auth/session-to
 import { requireAccount, requireAdmin, resolveActor } from "@/server/services/authorization";
 import { createTestDatabase, type TestDatabase } from "./test-database";
 
-// The shared authorization path against the real schema, connected as app_runtime (TD v0.3 §4, TD v0.4 §2).
+// The shared authorization path against the real schema, resolved as app_runtime (TD v0.3 §4, TD v0.4 §2).
+// Accounts and sessions are set up with the owner connection: their creation belongs to step B.
 
 let database: TestDatabase;
 
@@ -18,7 +19,7 @@ afterAll(async () => {
 
 async function createAccount(): Promise<string> {
   const key = Buffer.concat([Buffer.from([0x03]), randomBytes(32)]);
-  const [row] = await database.runtime<[{ id: string }]>`
+  const [row] = await database.owner<[{ id: string }]>`
     insert into app_private.accounts (public_key) values (${key}) returning id
   `;
   return row.id;
@@ -26,7 +27,7 @@ async function createAccount(): Promise<string> {
 
 async function createSession(accountId: string, expiresAt: Date): Promise<string> {
   const token = generateSessionToken();
-  await database.runtime`
+  await database.owner`
     insert into app_private.sessions (account_id, token_hash, expires_at)
     values (${accountId}, ${hashSessionToken(token)}, ${expiresAt}::timestamptz)
   `;
@@ -67,7 +68,7 @@ describe("resolveActor", () => {
     });
 
     const revoked = await createSession(accountId, inOneHour());
-    await database.runtime`
+    await database.owner`
       update app_private.sessions set revoked_at = now() where token_hash = ${hashSessionToken(revoked)}
     `;
     expect(await resolveActor(database.runtime, revoked)).toEqual({ kind: "anonymous" });
@@ -75,14 +76,4 @@ describe("resolveActor", () => {
     expect(await resolveActor(database.runtime, generateSessionToken())).toEqual({ kind: "anonymous" });
   });
 
-  it("stores only the token hash", async () => {
-    const accountId = await createAccount();
-    const token = await createSession(accountId, inOneHour());
-    const rows = await database.owner<{ token_hash: Buffer }[]>`
-      select token_hash from app_private.sessions where account_id = ${accountId}
-    `;
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.token_hash.equals(hashSessionToken(token))).toBe(true);
-    expect(rows[0]?.token_hash.toString("utf8")).not.toContain(token);
-  });
 });

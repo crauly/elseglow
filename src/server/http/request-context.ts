@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME } from "@/server/auth/session-token";
 import { serverEnv } from "@/server/config/env";
@@ -24,10 +24,16 @@ export async function requestActor(request: NextRequest): Promise<Result<Actor, 
 }
 
 /**
- * Entry point for every Server Action. Next.js already rejects Server Action requests
- * whose Origin does not match the host; the actor comes from the same service as above.
+ * Entry point for every Server Action. Applies the same Origin check as Route Handlers
+ * (Server Actions are always POST); Next.js's own host-based check is not relied on.
  */
-export async function actionActor(): Promise<Actor> {
+export async function actionActor(): Promise<Result<Actor, AppError>> {
+  const headerStore = await headers();
+  const origin = checkOrigin("POST", headerStore.get("origin"), serverEnv().APP_ORIGIN);
+  if (!origin.ok) {
+    return origin;
+  }
   const cookieStore = await cookies();
-  return resolveActor(db(), cookieStore.get(SESSION_COOKIE_NAME)?.value);
+  const actor = await resolveActor(db(), cookieStore.get(SESSION_COOKIE_NAME)?.value);
+  return { ok: true, value: actor };
 }

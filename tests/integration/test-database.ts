@@ -31,11 +31,11 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   const admin = postgres(base.toString(), { max: 1, onnotice: () => {} });
 
   await admin.unsafe(`create database ${name}`);
-  // Stand-ins for the Supabase Data API roles, so the migration's revokes are exercised.
   await admin.unsafe(`
     do $$ begin
       if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
       if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+      if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin; end if;
     end $$;
   `);
   await admin.end();
@@ -43,6 +43,14 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   const ownerUrl = new URL(base);
   ownerUrl.pathname = `/${name}`;
   const owner = postgres(ownerUrl.toString(), { max: 1, onnotice: () => {} });
+  // Worst case for the Supabase API roles: they already hold schema usage and default
+  // privileges on every new table. The migration must remove all of it.
+  await owner.unsafe(`
+    create schema app_private;
+    grant usage on schema app_private to anon, authenticated, service_role;
+    alter default privileges in schema app_private grant all on tables to anon, authenticated, service_role;
+    alter default privileges in schema app_private grant all on sequences to anon, authenticated, service_role;
+  `);
   await migrate(owner);
   // Operator step from docs/database.md; only the test cluster sees this password.
   await owner.unsafe(`alter role app_runtime with login password '${RUNTIME_TEST_PASSWORD}'`);

@@ -2,9 +2,12 @@
 -- Runs as the migration role, never from request handling.
 -- Creates the non-public schema, the least-privilege runtime role and the tables
 -- the shared authorization path needs. Feature tables arrive with their steps.
+-- Grants cover only the operations step A code performs (TD v0.6 A); later steps
+-- add the grants for the operations they introduce.
 
 create schema if not exists app_private;
 revoke all on schema app_private from public;
+revoke create on schema public from public;
 
 -- Runtime role used by the Next.js server. LOGIN and the password are set by the
 -- operator outside of version control (see docs/database.md).
@@ -13,19 +16,6 @@ begin
   if not exists (select 1 from pg_roles where rolname = 'app_runtime') then
     create role app_runtime nologin nosuperuser nocreatedb nocreaterole noinherit nobypassrls noreplication;
   end if;
-end
-$$;
-
--- Supabase API roles must never reach business data (Data API is disabled as well).
-do $$
-declare
-  api_role text;
-begin
-  foreach api_role in array array['anon', 'authenticated', 'service_role'] loop
-    if exists (select 1 from pg_roles where rolname = api_role) then
-      execute format('revoke all on schema app_private from %I', api_role);
-    end if;
-  end loop;
 end
 $$;
 
@@ -60,10 +50,24 @@ insert into app_private.app_settings (key, value) values
   ('post_point_limit', '30'::jsonb),
   ('appreciation_limit_per_post', '1'::jsonb);
 
--- Least privilege for the runtime role. No DDL, no role changes, no role column update.
+-- Step A runtime operations: resolve a session to its account and role.
 grant usage on schema app_private to app_runtime;
-grant select, insert on app_private.accounts to app_runtime;
-grant select, insert on app_private.sessions to app_runtime;
-grant update (revoked_at) on app_private.sessions to app_runtime;
-grant select on app_private.app_settings to app_runtime;
-grant update (value, updated_at) on app_private.app_settings to app_runtime;
+grant select on app_private.accounts to app_runtime;
+grant select on app_private.sessions to app_runtime;
+
+-- Supabase API roles must never reach business data (the Data API is disabled as well).
+-- Runs after the tables exist so that any default privileges they received are removed too.
+do $$
+declare
+  api_role text;
+begin
+  foreach api_role in array array['anon', 'authenticated', 'service_role'] loop
+    if exists (select 1 from pg_roles where rolname = api_role) then
+      execute format('revoke all on all tables in schema app_private from %I', api_role);
+      execute format('revoke all on all sequences in schema app_private from %I', api_role);
+      execute format('revoke all on all functions in schema app_private from %I', api_role);
+      execute format('revoke all on schema app_private from %I', api_role);
+    end if;
+  end loop;
+end
+$$;

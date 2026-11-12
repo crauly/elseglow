@@ -60,10 +60,13 @@ Branch `feat/foundation-core` from `origin/main` after PR #1 was merged. Steerin
 |---|---|---|
 | Types | `npm run typecheck` | exit 0 |
 | Lint | `npm run lint` | exit 0 |
-| Unit tests | `npm test` | 3 files, 19 tests passed |
-| Integration tests (PostgreSQL 17.11 in Docker) | `npm run test:integration` | 2 files, 15 tests passed |
+| Unit tests | `npm test` | 4 files, 22 tests passed |
+| Integration tests (PostgreSQL 17.11 in Docker) | `npm run test:integration` | 2 files, 16 tests passed |
+| Revoke block is load-bearing | Applied 0001 without its Supabase-role revoke block to a pre-granted scratch DB | `anon` kept USAGE and INSERT, so the test would fail without the block |
 | Migration CLI | `npm run db:migrate` twice on a scratch DB, once without env | applied, then "No pending migrations", then exit 1 |
 | Production build | `npm run build` | succeeded; `/` static |
+
+Review: `elseglow-reviewer` is loaded only at session start and was not available in this session, so a general sub-agent ran the `auth-boundary-review` checklist read-only. Verdict FAIL with two MAJOR findings, both fixed: `app_runtime` could INSERT an account with `role = 'admin'` (grants now limited to the SELECTs step A uses), and Server Actions relied on the Next.js host-based Origin check (now the shared `checkOrigin`). MINOR findings fixed: Supabase-role test pre-grants privileges, `service_role` covered, applied-but-missing migrations detected, runner comment corrected, tautological test removed, `APP_ORIGIN` requires https outside localhost. Deferred to step B: database-level 7-day session cap and column-limited session INSERT/revoke.
 
 Not done (operator Human Gate, documented in `docs/database.md`): Supabase Data API disablement, migrations on the real project, runtime role password, Vercel environment variables.
 
