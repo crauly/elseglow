@@ -4,8 +4,9 @@
 // stdin:  { cursor, config: { prUrl | prRefFile, ... }, workspacePath }
 // stdout: exactly one JSON result { outcome, cursor, payload? }
 //
-// new-activity when, for the current head commit (each reported once):
-//   - Codex finished with outstanding findings (unresolved Codex threads or the marker says so)
+// new-activity when, for the current head commit (each (head, result) pair reported once):
+//   - Codex finished with outstanding findings (unresolved Codex threads; the marker's
+//     has_unresolved_findings is not used: Codex does not clear it when threads are resolved)
 //   - Codex finished clean and no check is pending (so a clean result waits for CI to settle)
 //   - a CI check failed
 //   - the PR conflicts with its base
@@ -100,7 +101,7 @@ const codexDoneOnHead =
   pr.codex.parsed && pr.codex.commitSha === pr.headSha && pr.codex.status === "completed";
 // Report each (head, result) pair once, so findings that the user resolves on the same head
 // (declined-findings path) still wake the responder with codex-clean.
-const outstanding = pr.codexFindings.threads.length > 0 || pr.codex.hasUnresolvedFindings === true;
+const outstanding = pr.codexFindings.threads.length > 0;
 const result = outstanding ? "findings" : "clean";
 const alreadyReported = cursor.codexReportedHead === pr.headSha && cursor.codexReportedResult === result;
 if (codexDoneOnHead && !alreadyReported && (outstanding || pr.pendingChecks === 0)) {
