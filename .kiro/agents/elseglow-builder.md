@@ -31,7 +31,7 @@ permissions:
         - "git push*main*"
         - "git push*+*"
         - "git push*--force*"
-        - "git push*-f*"
+        - "git push* -f*"
         - "git push*--mirror*"
         - "git push*--delete*"
         - "git push* -d*"
@@ -75,7 +75,6 @@ permissions:
         - "gh pr view*"
         - "gh pr list*"
         - "gh pr diff*"
-        - "git merge origin/main"
       effect: allow
 resources:
   - file://AGENTS.md
