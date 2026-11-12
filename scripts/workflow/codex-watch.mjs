@@ -5,7 +5,8 @@
 // stdout: exactly one JSON result { outcome, cursor, payload? }
 //
 // new-activity when, for the current head commit (each reported once):
-//   - Codex finished its code review (clean or with findings)
+//   - Codex finished with outstanding findings (unresolved Codex threads or the marker says so)
+//   - Codex finished clean and no check is pending (so a clean result waits for CI to settle)
 //   - a CI check failed
 //   - the PR conflicts with its base
 // terminal-state when the PR is merged or closed. Otherwise idle.
@@ -63,8 +64,9 @@ const next = { ...cursor };
 
 const codexDoneOnHead =
   pr.codex.parsed && pr.codex.commitSha === pr.headSha && pr.codex.status === "completed";
-if (codexDoneOnHead && cursor.codexReportedHead !== pr.headSha) {
-  events.push(pr.codexFindings.threads.length || pr.codexFindings.reviewBodies.length ? "codex-findings" : "codex-clean");
+const outstanding = pr.codexFindings.threads.length > 0 || pr.codex.hasUnresolvedFindings === true;
+if (codexDoneOnHead && cursor.codexReportedHead !== pr.headSha && (outstanding || pr.pendingChecks === 0)) {
+  events.push(outstanding ? "codex-findings" : "codex-clean");
   next.codexReportedHead = pr.headSha;
 }
 if (pr.failedChecks.length && cursor.checksReportedHead !== pr.headSha) {

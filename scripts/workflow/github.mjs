@@ -31,7 +31,7 @@ export async function resolvePrUrl(config, workspacePath) {
   throw new Error("config needs prUrl or prRefFile");
 }
 
-const THREADS_QUERY = `
+const PR_QUERY = `
 query($owner: String!, $repo: String!, $number: Int!) {
   viewer { login }
   repository(owner: $owner, name: $repo) {
@@ -42,12 +42,6 @@ query($owner: String!, $repo: String!, $number: Int!) {
       mergeStateStatus
       comments(last: 100) { nodes { author { login } authorAssociation body createdAt } }
       reviews(last: 30) { nodes { author { login } state body submittedAt commit { oid } } }
-      reviewThreads(first: 100) {
-        nodes {
-          id isResolved isOutdated path line
-          comments(first: 1) { nodes { author { login } body url } }
-        }
-      }
       commits(last: 1) { nodes { commit { statusCheckRollup {
         contexts(first: 100) { nodes {
           __typename
@@ -59,16 +53,47 @@ query($owner: String!, $repo: String!, $number: Int!) {
   }
 }`;
 
-/** One GraphQL call with everything the watch and the merge gate need. */
+const THREADS_QUERY = `
+query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $repo) {
+    pullRequest(number: $number) {
+      reviewThreads(first: 100, after: $endCursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          id isResolved isOutdated path line
+          comments(first: 1) { nodes { author { login } body url } }
+        }
+      }
+    }
+  }
+}`;
+
+/** Every review thread, following pagination, so no unresolved finding hides on a later page. */
+async function loadAllReviewThreads(owner, repo, number) {
+  const threads = [];
+  let endCursor = null;
+  for (let page = 0; page < 50; page += 1) {
+    const args = ["api", "graphql", "-f", `query=${THREADS_QUERY}`, "-f", `owner=${owner}`, "-f", `repo=${repo}`, "-F", `number=${number}`];
+    if (endCursor) args.push("-f", `endCursor=${endCursor}`);
+    const connection = JSON.parse(await gh(args)).data.repository.pullRequest.reviewThreads;
+    threads.push(...connection.nodes);
+    if (!connection.pageInfo.hasNextPage) return threads;
+    endCursor = connection.pageInfo.endCursor;
+  }
+  throw new Error("More than 5000 review threads; refusing to evaluate the PR.");
+}
+
+/** PR state plus every review thread: everything the watch and the merge gate need. */
 export async function loadPr(url) {
   const { owner, repo, number } = parsePrUrl(url);
   const out = await gh([
     "api", "graphql",
-    "-f", `query=${THREADS_QUERY}`,
+    "-f", `query=${PR_QUERY}`,
     "-f", `owner=${owner}`, "-f", `repo=${repo}`, "-F", `number=${number}`,
   ]);
   const data = JSON.parse(out).data;
   const pr = data.repository.pullRequest;
+  pr.reviewThreads = { nodes: await loadAllReviewThreads(owner, repo, number) };
   const contexts = pr.commits.nodes[0]?.commit.statusCheckRollup?.contexts.nodes ?? [];
   const failedChecks = contexts
     .filter((c) =>
@@ -112,7 +137,10 @@ function codexState(comments) {
 
 const truncate = (text, max = 1500) => (text.length > max ? `${text.slice(0, max)}…` : text);
 
-/** Every unresolved Codex review thread (outdated ones too: a push does not answer a finding), plus Codex review bodies on the current head. */
+/**
+ * Every unresolved Codex review thread (outdated ones too: a push does not answer a finding).
+ * Codex review bodies on the head are context only (they include the receipt summary), never findings.
+ */
 function codexFindings(pr) {
   const threads = pr.reviewThreads.nodes
     .filter((t) => !t.isResolved && t.comments.nodes[0]?.author?.login === CODEX_LOGIN)
