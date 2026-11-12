@@ -12,7 +12,11 @@
       "maxIterations": 7,
       "onMaxIterations": "pause",
       "stopCondition": {
-        "fileCheck": { "path": ".kiro/workflow-output/plan-status.json", "jsonPath": "allDone", "value": true }
+        "fileCheck": {
+          "path": ".kiro/workflow-output/plan-status.json",
+          "jsonPath": "allDone",
+          "value": true
+        }
       },
       "steps": [
         {
@@ -33,7 +37,11 @@
           "maxIterations": 12,
           "onMaxIterations": "pause",
           "stopCondition": {
-            "fileCheck": { "path": ".kiro/workflow-output/tasks-status.json", "jsonPath": "complete", "value": true }
+            "fileCheck": {
+              "path": ".kiro/workflow-output/tasks-status.json",
+              "jsonPath": "complete",
+              "value": true
+            }
           },
           "steps": [
             {
@@ -50,7 +58,11 @@
           "maxIterations": 4,
           "onMaxIterations": "pause",
           "stopCondition": {
-            "fileCheck": { "path": ".kiro/workflow-output/kiro-status.json", "jsonPath": "published", "value": true }
+            "fileCheck": {
+              "path": ".kiro/workflow-output/kiro-status.json",
+              "jsonPath": "published",
+              "value": true
+            }
           },
           "steps": [
             {
@@ -58,7 +70,9 @@
               "id": "prepare-review",
               "agent": "elseglow-builder",
               "prompt": "Read `.kiro/workflow-output/current.json`; if `done` is true, write `.kiro/workflow-output/review-input.md` containing only `NOTHING TO REVIEW` and reply SKIPPED.\n\nPrepare the input for the read-only reviewer, who cannot run commands. Let HEAD = `git rev-parse HEAD`.\n- If a PR exists, HEAD equals the PR head and `node scripts/workflow/merge-gate.mjs <prUrl>` shows no `Kiro review on head` failure, write `ALREADY APPROVED ON <HEAD>` and finish.\n- If `.kiro/workflow-output/kiro-report.md` exists, its first line is `REVIEWED <sha>`: write `git diff <sha>..HEAD` to `.kiro/workflow-output/review-delta.diff` (delta review).\n- Always write the full diff `git diff origin/main...HEAD -- . ':!package-lock.json'` to `.kiro/workflow-output/review.diff`.\n- Run the full relevant validation once for this HEAD (typecheck, lint, unit; integration when DB code changed; build when app code changed).\n\nreview-input.md: first line `REVIEW <HEAD>`, then the step, spec path, diff paths (delta first if any), the exact commands and summarized results, and open questions.",
-              "artifacts": { "reviewInput": ".kiro/workflow-output/review-input.md" }
+              "artifacts": {
+                "reviewInput": ".kiro/workflow-output/review-input.md"
+              }
             },
             {
               "type": "step",
@@ -80,7 +94,11 @@
           "maxIterations": 4,
           "onMaxIterations": "pause",
           "stopCondition": {
-            "fileCheck": { "path": ".kiro/workflow-output/codex-status.json", "jsonPath": "done", "value": true }
+            "fileCheck": {
+              "path": ".kiro/workflow-output/codex-status.json",
+              "jsonPath": "done",
+              "value": true
+            }
           },
           "steps": [
             {
@@ -90,6 +108,7 @@
               "config": {
                 "command": "node scripts/workflow/codex-watch.mjs",
                 "prRefFile": ".kiro/workflow-output/pr.json",
+                "currentFile": ".kiro/workflow-output/current.json",
                 "pollIntervalSec": 60,
                 "commandTimeoutSec": 60
               },
@@ -99,8 +118,10 @@
               "type": "step",
               "id": "codex-respond",
               "agent": "elseglow-builder",
-              "prompt": "Watch result (JSON from scripts/workflow/codex-watch.mjs; empty means the 60-minute idle timeout expired):\n{{wait-codex.output}}\n\nRead `.kiro/workflow-output/current.json`; if `done` is true, write codex-status.json {\"done\": true} and reply SKIPPED.\n\n- Empty result: Codex did not finish within an hour. Check once with `gh pr view <url> --comments`. Do not request another review here. Stop with send_message severity warning so the user decides.\n- event pr-closed: write `.kiro/workflow-output/codex-status.json` {\"done\": true, \"state\": \"<state>\"} and finish.\n- codex-clean (the watch reports it only once no check is pending), no failed checks, not conflicting, and `codexFindings.threads` empty: write codex-status.json {\"done\": true, \"head\": \"<headSha>\"} and finish.\n- Otherwise write codex-status.json {\"done\": false, \"pushed\": false} first, then handle each item once (delivery is at least once; skip items you already answered):\n  * Check each Codex thread against the code and the design. Fix valid ones. For one that is wrong or contradicts the design, reply on the thread with the reason and design section (`node scripts/workflow/pr-thread.mjs reply <threadId> <file>`) and leave it unresolved for the user. If a finding returns after a fix, or a fix would change product behavior, stop with send_message severity warning.\n  * Failed check: read it with `gh pr view <url> --json statusCheckRollup` and fix the cause; never rerun checks you did not fix.\n  * Conflict: `git fetch origin` first (the base may have moved since select-step), then `git merge origin/main` (merge commit, never rebase).\n  * If nothing needed a code change (only declined findings), stop with send_message severity warning listing the open threads: the merge gate cannot pass until the user resolves or overrules them. Do not request another Codex review.\n  * Otherwise run only the affected validation, make one commit, `node scripts/workflow/push-branch.mjs`, then reply on each fixed thread with the commit SHA and resolve it. Write `.kiro/workflow-output/review-input.md` as `REVIEW <new HEAD>` + the path of `git diff <old head>..HEAD` saved to `review-delta.diff` + the findings handled + validation results, and codex-status.json {\"done\": false, \"pushed\": true}.\n\nFinal message: the event, what you changed or declined, and the new head SHA.",
-              "artifacts": { "codexStatus": ".kiro/workflow-output/codex-status.json" }
+              "prompt": "Watch result (JSON from scripts/workflow/codex-watch.mjs; empty means the 60-minute idle timeout expired):\n{{wait-codex.output}}\n\nRead `.kiro/workflow-output/current.json`; if `done` is true, write codex-status.json {\"done\": true} and reply SKIPPED.\n\n- Empty result: Codex did not finish within an hour. Check once with `gh pr view <url> --comments`. Do not request another review here. Stop with send_message severity warning so the user decides.\n- event skipped: write codex-status.json {\"done\": true} and reply SKIPPED.\n- event no-pr: the PR reference is missing although the step is not done; write codex-status.json {\"done\": true, \"state\": \"NO_PR\"} and stop with send_message severity warning.\n- event pr-closed: write `.kiro/workflow-output/codex-status.json` {\"done\": true, \"state\": \"<state>\"} and finish.\n- codex-clean (the watch reports it only once no check is pending), no failed checks, not conflicting, and `codexFindings.threads` empty: write codex-status.json {\"done\": true, \"head\": \"<headSha>\"} and finish.\n- Otherwise write codex-status.json {\"done\": false, \"pushed\": false} first, then handle each item once (delivery is at least once; skip items you already answered):\n  * Check each Codex thread against the code and the design. Fix valid ones. For one that is wrong or contradicts the design, reply on the thread with the reason and design section (`node scripts/workflow/pr-thread.mjs reply <threadId> <file>`) and leave it unresolved for the user. If a finding returns after a fix, or a fix would change product behavior, stop with send_message severity warning.\n  * Failed check: read it with `gh pr view <url> --json statusCheckRollup` and fix the cause; never rerun checks you did not fix.\n  * Conflict: `git fetch origin` first (the base may have moved since select-step), then `git merge origin/main` (merge commit, never rebase).\n  * If nothing needed a code change (only declined findings), stop with send_message severity warning listing the open threads: the merge gate cannot pass until the user resolves or overrules them. Do not request another Codex review.\n  * Otherwise run only the affected validation, make one commit, `node scripts/workflow/push-branch.mjs`, then reply on each fixed thread with the commit SHA and resolve it. Write `.kiro/workflow-output/review-input.md` as `REVIEW <new HEAD>` + the path of `git diff <old head>..HEAD` saved to `review-delta.diff` + the findings handled + validation results, and codex-status.json {\"done\": false, \"pushed\": true}.\n\nFinal message: the event, what you changed or declined, and the new head SHA.",
+              "artifacts": {
+                "codexStatus": ".kiro/workflow-output/codex-status.json"
+              }
             },
             {
               "type": "repeat",
@@ -129,7 +150,7 @@
           "type": "step",
           "id": "merge",
           "agent": "elseglow-builder",
-          "prompt": "Read `.kiro/workflow-output/current.json`; if `done` is true, reply SKIPPED. If codex-status.json has `state` MERGED or CLOSED, report it and finish.\n\nRun `node scripts/workflow/merge-gate.mjs <prUrl>`. It passes only when the PR is open and CLEAN, a Kiro APPROVED verdict by this gh identity is recorded for the head, Codex completed on the head, no Codex thread is unresolved, and no check failed or is pending.\n- Gate fails: stop with send_message severity warning listing the failures. Do not merge.\n- Gate passes: `gh pr merge <prUrl> --merge --match-head-commit <headSha from the gate>`. This asks the user; a denial ends the step with send_message severity warning. After merging: `git fetch origin`. Do not delete branches. If this was step F, write `.kiro/workflow-output/plan-status.json` {\"allDone\": true}.\n\nFinal message: gate report, merge commit SHA, and the next incomplete step."
+          "prompt": "Read `.kiro/workflow-output/current.json`; if `done` is true, reply SKIPPED. If codex-status.json has `state` MERGED, CLOSED or NO_PR, report it and finish.\n\nRun `node scripts/workflow/merge-gate.mjs <prUrl>`. It passes only when the PR is open and CLEAN, a Kiro APPROVED verdict by this gh identity is recorded for the head, Codex completed on the head, no Codex thread is unresolved, and no check failed or is pending.\n- Gate fails: stop with send_message severity warning listing the failures. Do not merge.\n- Gate passes: `gh pr merge <prUrl> --merge --match-head-commit <headSha from the gate>`. This asks the user; a denial ends the step with send_message severity warning. After merging: `git fetch origin`. Do not delete branches. If this was step F, write `.kiro/workflow-output/plan-status.json` {\"allDone\": true}.\n\nFinal message: gate report, merge commit SHA, and the next incomplete step."
         }
       ]
     }

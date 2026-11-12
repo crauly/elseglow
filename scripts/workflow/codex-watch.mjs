@@ -9,8 +9,11 @@
 //   - Codex finished clean and no check is pending (so a clean result waits for CI to settle)
 //   - a CI check failed
 //   - the PR conflicts with its base
-// terminal-state when the PR is merged or closed. Otherwise idle.
+// terminal-state when the PR is merged or closed, when the run has nothing to watch
+// (config.currentFile says done), or when the PR reference file is missing. Otherwise idle.
 // Transient gh/network errors exit non-zero, which Kiro treats as an idle poll.
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { loadPr, resolvePrUrl } from "./github.mjs";
 
 async function readStdin() {
@@ -32,9 +35,30 @@ try {
 }
 
 const cursor = request.cursor ?? {};
+const config = request.config ?? {};
+const workspacePath = request.workspacePath ?? process.cwd();
+
+async function readJson(path) {
+  try {
+    return JSON.parse(await readFile(resolve(workspacePath, path), "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+// End at once instead of polling for an hour when there is no PR to wait for.
+if (config.currentFile && (await readJson(config.currentFile))?.done === true) {
+  emit({ outcome: "terminal-state", cursor, payload: JSON.stringify({ event: "skipped" }) });
+  process.exit(0);
+}
+if (config.prRefFile && !(await readJson(config.prRefFile))?.url) {
+  emit({ outcome: "terminal-state", cursor, payload: JSON.stringify({ event: "no-pr", prRefFile: config.prRefFile }) });
+  process.exit(0);
+}
+
 let pr;
 try {
-  const url = await resolvePrUrl(request.config ?? {}, request.workspacePath ?? process.cwd());
+  const url = await resolvePrUrl(config, workspacePath);
   pr = await loadPr(url);
 } catch (error) {
   process.stderr.write(`Poll failed: ${error instanceof Error ? error.message : String(error)}\n`);
