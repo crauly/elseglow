@@ -13,6 +13,8 @@ const ready = (changes = {}) => ({
   codexFindings: { threads: [], reviewBodies: [] },
   failedChecks: [],
   pendingChecks: 0,
+  passingChecks: ["validate"],
+  changedFilesComplete: true,
   changedFiles: ["src/app/page.tsx", "tests/integration/x.test.ts"],
   ...changes,
 });
@@ -34,6 +36,9 @@ describe("evaluateGate", () => {
     ["unresolved Codex thread", { codexFindings: { threads: [{ threadId: "t" }], reviewBodies: [] } }, /unresolved Codex thread/],
     ["failed check", { failedChecks: [{ name: "ci" }] }, /failed checks: ci/],
     ["pending check", { pendingChecks: 2 }, /2 pending check/],
+    ["no CI result", { passingChecks: [] }, /required check "validate"/],
+    ["only other checks passed", { passingChecks: ["lint"] }, /required check "validate"/],
+    ["incomplete file list", { changedFilesComplete: false }, /incomplete/],
   ])("fails when %s", (_label, change, message) => {
     const report = evaluateGate(ready(change));
     expect(report.pass).toBe(false);
@@ -49,6 +54,16 @@ describe("evaluateGate", () => {
     "kiroween_kiro_handoff_v1/asset-manifest.json",
     ".github/workflows/ci.yml",
     ".kiro/steering/workflow.md",
+    ".kiro/steering/coding-standards.md",
+    ".kiro/skills/auth-boundary-review/SKILL.md",
+    ".kiro/hooks/x.json",
+    ".kiro/settings/mcp.json",
+    "vitest.config.mts",
+    ".gitignore",
+    "Agents.md",
+    ".KIRO/agents/elseglow-reviewer.md",
+    "Scripts/Workflow/gate.mjs",
+    "docs/Elseglow_設計正本.md".normalize("NFD"),
   ])("never passes a PR that touches %s", (path) => {
     const report = evaluateGate(ready({ changedFiles: ["src/a.ts", path] }));
     expect(report.pass).toBe(false);
@@ -60,7 +75,7 @@ describe("evaluateGate", () => {
 describe("protectedChanges", () => {
   it("ignores ordinary paths, including look-alikes", () => {
     expect(
-      protectedChanges(["src/app/page.tsx", "docs/database.md", "my-AGENTS.md", "scripts/other.mjs", ".kiro/specs/step-c/tasks.md", ".kiro/steering/coding-standards.md"]),
+      protectedChanges(["src/app/page.tsx", "docs/database.md", "my-AGENTS.md", "scripts/other.mjs", ".kiro/specs/step-c/tasks.md", "package.json"]),
     ).toEqual([]);
   });
 });

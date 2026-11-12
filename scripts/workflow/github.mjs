@@ -38,6 +38,7 @@ query($owner: String!, $repo: String!, $number: Int!) {
     pullRequest(number: $number) {
       state
       headRefOid
+      changedFiles
       mergeable
       mergeStateStatus
       comments(last: 100) { nodes { author { login } authorAssociation body createdAt } }
@@ -101,6 +102,9 @@ export async function loadPr(url) {
         ? ["FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"].includes(c.conclusion)
         : ["FAILURE", "ERROR"].includes(c.state))
     .map((c) => ({ name: c.name ?? c.context, url: c.detailsUrl ?? c.targetUrl }));
+  const passingChecks = contexts
+    .filter((c) => (c.__typename === "CheckRun" ? c.status === "COMPLETED" && c.conclusion === "SUCCESS" : c.state === "SUCCESS"))
+    .map((c) => c.name ?? c.context);
   const pendingChecks = contexts.filter((c) =>
     c.__typename === "CheckRun" ? c.status !== "COMPLETED" : ["PENDING", "EXPECTED"].includes(c.state)).length;
   return {
@@ -114,17 +118,25 @@ export async function loadPr(url) {
     kiroReview: kiroReviewFor(pr.comments.nodes, pr.headRefOid, data.viewer.login),
     failedChecks,
     pendingChecks,
-    changedFiles: await loadChangedFiles(owner, repo, number),
+    passingChecks,
+    ...(await loadChangedFiles(owner, repo, number, pr.changedFiles)),
   };
 }
 
-/** Every changed path of the PR, including the old path of a rename. */
-async function loadChangedFiles(owner, repo, number) {
+/**
+ * Every changed path of the PR, including the old path of a rename. GitHub lists at most 3000
+ * files, so the list is marked incomplete when it is shorter than the PR's file count.
+ */
+async function loadChangedFiles(owner, repo, number, expectedCount) {
   const out = await gh([
     "api", `repos/${owner}/${repo}/pulls/${number}/files`, "--paginate",
-    "--jq", ".[] | .filename, (.previous_filename // empty)",
+    "--jq", ".[] | [.filename, (.previous_filename // \"\")] | @tsv",
   ]);
-  return out.split(/\r?\n/).filter(Boolean);
+  const rows = out.split(/\r?\n/).filter(Boolean).map((line) => line.split("\t"));
+  return {
+    changedFiles: rows.flat().filter(Boolean),
+    changedFilesComplete: rows.length >= expectedCount && rows.length < 3000,
+  };
 }
 
 /** Codex keeps one summary comment with a machine-readable state marker; it is edited in place. */
