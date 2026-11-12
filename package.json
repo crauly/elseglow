@@ -15,6 +15,8 @@
     "db:migrate": "tsx db/cli.ts"
   },
   "dependencies": {
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
     "next": "16.4.6",
     "postgres": "^4.1.1",
     "react": "19.3.0",
