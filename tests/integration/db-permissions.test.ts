@@ -100,47 +100,95 @@ describe("runtime role app_runtime", () => {
     ).rejects.toMatchObject(denied);
   });
 
-  it("cannot create roles, create accounts or grant itself admin", async () => {
+  it("can create an account with a public key only; it cannot set or change the role", async () => {
+    const [created] = await database.runtime<[{ id: string; role: string }]>`
+      insert into app_private.accounts (public_key) values (${publicKey()}) returning id, role
+    `;
+    expect(created.role).toBe("user");
     await expect(database.runtime.unsafe("create role intruder")).rejects.toMatchObject(denied);
     await expect(
       database.runtime`insert into app_private.accounts (public_key, role) values (${publicKey()}, 'admin')`,
     ).rejects.toMatchObject(denied);
-    const accountId = await ownerCreatesAccount();
     await expect(
-      database.runtime`update app_private.accounts set role = 'admin' where id = ${accountId}`,
+      database.runtime`update app_private.accounts set role = 'admin' where id = ${created.id}`,
+    ).rejects.toMatchObject(denied);
+    await expect(
+      database.runtime`update app_private.accounts set public_key = ${publicKey()} where id = ${created.id}`,
     ).rejects.toMatchObject(denied);
   });
 
-  it("can only read sessions; it cannot create, extend or un-revoke them", async () => {
+  it("can create sessions of at most 7 days and revoke them, but not extend or un-revoke them", async () => {
     const accountId = await ownerCreatesAccount();
+    const insertSession = (interval: string) => database.runtime.unsafe(
+      `insert into app_private.sessions (account_id, token_hash, expires_at)
+       values ('${accountId}', $1, now() + interval '${interval}') returning id`,
+      [randomBytes(32)],
+    );
+    await expect(insertSession("8 days")).rejects.toMatchObject({ code: "23514" });
+    const [session] = await insertSession("7 days");
     await expect(
-      database.runtime`
-        insert into app_private.sessions (account_id, token_hash, expires_at)
-        values (${accountId}, ${randomBytes(32)}, now() + interval '1 year')
-      `,
+      database.runtime`update app_private.sessions set expires_at = now() + interval '1 hour' where id = ${session.id}`,
     ).rejects.toMatchObject(denied);
+    await database.runtime`update app_private.sessions set revoked_at = now() where id = ${session.id}`;
     await expect(
-      database.runtime`update app_private.sessions set expires_at = now() + interval '1 year'`,
-    ).rejects.toMatchObject(denied);
-    await expect(database.runtime`update app_private.sessions set revoked_at = null`).rejects.toMatchObject(denied);
+      database.runtime`update app_private.sessions set revoked_at = null where id = ${session.id}`,
+    ).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      database.owner`update app_private.sessions set revoked_at = null where id = ${session.id}`,
+    ).rejects.toMatchObject({ code: "23514" });
   });
 
-  it("cannot read settings or migration bookkeeping, or delete accounts", async () => {
+  it("measures the 7-day session cap in hours, so a DST time zone cannot make a full-length session fail", async () => {
+    const accountId = await ownerCreatesAccount();
+    await database.owner.begin(async (tx) => {
+      await tx.unsafe("set local timezone = 'America/New_York'");
+      // Created before the 2026-03-08 spring-forward: 168 hours later is 167 "calendar" hours of wall clock.
+      const [row] = await tx<[{ id: string }]>`
+        insert into app_private.sessions (account_id, token_hash, created_at, expires_at)
+        values (${accountId}, ${randomBytes(32)}, '2026-03-04 12:00:00-05'::timestamptz,
+                '2026-03-04 12:00:00-05'::timestamptz + interval '168 hours')
+        returning id
+      `;
+      expect(row.id).toBeTruthy();
+    });
+  });
+
+  it("can consume a challenge but never un-consume it, and cannot rewrite other challenge columns", async () => {
+    const [row] = await database.runtime<[{ id: string }]>`
+      insert into app_private.auth_challenges (public_key_fingerprint, nonce_hash, purpose, expires_at)
+      values (${randomBytes(32)}, ${randomBytes(32)}, 'login', now() + interval '5 minutes') returning id
+    `;
+    await database.runtime`update app_private.auth_challenges set consumed_at = now() where id = ${row.id}`;
+    await expect(
+      database.runtime`update app_private.auth_challenges set consumed_at = null where id = ${row.id}`,
+    ).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      database.runtime`update app_private.auth_challenges set expires_at = now() + interval '1 minute' where id = ${row.id}`,
+    ).rejects.toMatchObject(denied);
+    await expect(
+      database.runtime`insert into app_private.auth_challenges (public_key_fingerprint, nonce_hash, purpose, expires_at)
+        values (${randomBytes(32)}, ${randomBytes(32)}, 'login', now() + interval '10 minutes')`,
+    ).rejects.toMatchObject({ code: "23514" });
+  });
+
+  it("cannot read settings or migration bookkeeping, or delete accounts or sessions", async () => {
     await expect(database.runtime`select * from app_private.app_settings`).rejects.toMatchObject(denied);
     await expect(database.runtime`select * from app_private.schema_migrations`).rejects.toMatchObject(denied);
     await expect(database.runtime`delete from app_private.accounts`).rejects.toMatchObject(denied);
+    await expect(database.runtime`delete from app_private.sessions`).rejects.toMatchObject(denied);
   });
 });
 
 describe("Supabase API roles (pre-granted before migrating)", () => {
   it.each(["anon", "authenticated", "service_role"])("%s loses all access to the private schema", async (role) => {
-    const [privilege] = await database.owner<[{ usage: boolean; accounts: boolean; sessions: boolean }]>`
+    const [privilege] = await database.owner<[{ usage: boolean; accounts: boolean; sessions: boolean; challenges: boolean }]>`
       select
         has_schema_privilege(${role}, 'app_private', 'USAGE') as usage,
         has_table_privilege(${role}, 'app_private.accounts', 'SELECT,INSERT,UPDATE,DELETE') as accounts,
-        has_table_privilege(${role}, 'app_private.sessions', 'SELECT,INSERT,UPDATE,DELETE') as sessions
+        has_table_privilege(${role}, 'app_private.sessions', 'SELECT,INSERT,UPDATE,DELETE') as sessions,
+        has_table_privilege(${role}, 'app_private.auth_challenges', 'SELECT,INSERT,UPDATE,DELETE') as challenges
     `;
-    expect(privilege).toEqual({ usage: false, accounts: false, sessions: false });
+    expect(privilege).toEqual({ usage: false, accounts: false, sessions: false, challenges: false });
 
     await expect(
       database.owner.begin(async (tx) => {

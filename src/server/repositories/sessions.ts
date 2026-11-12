@@ -24,3 +24,23 @@ export async function findActiveSessionByTokenHash(
   `;
   return row;
 }
+
+/** Creates a session that lives `lifetimeSeconds` by the database clock. Only the token hash is stored. */
+export async function insertSession(
+  sql: ISql,
+  input: { accountId: AccountId; tokenHash: Buffer; lifetimeSeconds: number },
+): Promise<{ id: SessionId; expiresAt: Date }> {
+  const [row] = await sql<[{ id: SessionId; expiresAt: Date }]>`
+    insert into app_private.sessions (account_id, token_hash, expires_at)
+    values (${input.accountId}, ${input.tokenHash}, now() + make_interval(secs => ${input.lifetimeSeconds}))
+    returning id, expires_at as "expiresAt"
+  `;
+  return row;
+}
+
+/** Revokes one session; a revoked session cannot be revived (database trigger). */
+export async function revokeSession(sql: ISql, sessionId: SessionId): Promise<void> {
+  await sql`
+    update app_private.sessions set revoked_at = now() where id = ${sessionId} and revoked_at is null
+  `;
+}
