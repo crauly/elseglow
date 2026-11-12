@@ -33,13 +33,14 @@ export async function resolvePrUrl(config, workspacePath) {
 
 const THREADS_QUERY = `
 query($owner: String!, $repo: String!, $number: Int!) {
+  viewer { login }
   repository(owner: $owner, name: $repo) {
     pullRequest(number: $number) {
       state
       headRefOid
       mergeable
       mergeStateStatus
-      comments(last: 50) { nodes { author { login } body createdAt } }
+      comments(last: 100) { nodes { author { login } authorAssociation body createdAt } }
       reviews(last: 30) { nodes { author { login } state body submittedAt commit { oid } } }
       reviewThreads(first: 100) {
         nodes {
@@ -64,9 +65,10 @@ export async function loadPr(url) {
   const out = await gh([
     "api", "graphql",
     "-f", `query=${THREADS_QUERY}`,
-    "-F", `owner=${owner}`, "-F", `repo=${repo}`, "-F", `number=${number}`,
+    "-f", `owner=${owner}`, "-f", `repo=${repo}`, "-F", `number=${number}`,
   ]);
-  const pr = JSON.parse(out).data.repository.pullRequest;
+  const data = JSON.parse(out).data;
+  const pr = data.repository.pullRequest;
   const contexts = pr.commits.nodes[0]?.commit.statusCheckRollup?.contexts.nodes ?? [];
   const failedChecks = contexts
     .filter((c) =>
@@ -75,7 +77,7 @@ export async function loadPr(url) {
         : ["FAILURE", "ERROR"].includes(c.state))
     .map((c) => ({ name: c.name ?? c.context, url: c.detailsUrl ?? c.targetUrl }));
   const pendingChecks = contexts.filter((c) =>
-    c.__typename === "CheckRun" ? c.status !== "COMPLETED" : c.state === "PENDING").length;
+    c.__typename === "CheckRun" ? c.status !== "COMPLETED" : ["PENDING", "EXPECTED"].includes(c.state)).length;
   return {
     url,
     state: pr.state,
@@ -84,7 +86,7 @@ export async function loadPr(url) {
     mergeStateStatus: pr.mergeStateStatus,
     codex: codexState(pr.comments.nodes),
     codexFindings: codexFindings(pr),
-    kiroReview: kiroReviewFor(pr.comments.nodes, pr.headRefOid),
+    kiroReview: kiroReviewFor(pr.comments.nodes, pr.headRefOid, data.viewer.login),
     failedChecks,
     pendingChecks,
   };
@@ -110,14 +112,15 @@ function codexState(comments) {
 
 const truncate = (text, max = 1500) => (text.length > max ? `${text.slice(0, max)}…` : text);
 
-/** Unresolved, non-outdated Codex review threads plus Codex review bodies on the current head. */
+/** Every unresolved Codex review thread (outdated ones too: a push does not answer a finding), plus Codex review bodies on the current head. */
 function codexFindings(pr) {
   const threads = pr.reviewThreads.nodes
-    .filter((t) => !t.isResolved && !t.isOutdated && t.comments.nodes[0]?.author?.login === CODEX_LOGIN)
+    .filter((t) => !t.isResolved && t.comments.nodes[0]?.author?.login === CODEX_LOGIN)
     .map((t) => ({
       threadId: t.id,
       path: t.path,
       line: t.line,
+      outdated: t.isOutdated,
       url: t.comments.nodes[0].url,
       body: truncate(t.comments.nodes[0].body),
     }));
@@ -127,10 +130,15 @@ function codexFindings(pr) {
   return { threads, reviewBodies };
 }
 
-/** Kiro reviewer verdict recorded on the PR by the builder for a specific head commit. */
-function kiroReviewFor(comments, headSha) {
+/**
+ * Kiro reviewer verdict for a specific head commit. Only comments by the authenticated gh
+ * identity (the account the workflow runs as) whose body starts with the marker count, so a
+ * marker posted by anyone else on this public repository is ignored.
+ */
+function kiroReviewFor(comments, headSha, viewerLogin) {
   const verdicts = comments
-    .map((c) => /<!-- kiro-review:v1 sha=([0-9a-f]{40}) verdict=(APPROVED|CHANGES_REQUESTED) -->/.exec(c.body))
+    .filter((c) => c.author?.login === viewerLogin)
+    .map((c) => /^<!-- kiro-review:v1 sha=([0-9a-f]{40}) verdict=(APPROVED|CHANGES_REQUESTED) -->/.exec(c.body))
     .filter(Boolean)
     .filter((m) => m[1] === headSha)
     .map((m) => m[2]);
