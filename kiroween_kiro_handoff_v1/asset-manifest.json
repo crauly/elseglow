@@ -1,0 +1,72 @@
+{
+  "package_version": "1.0",
+  "project": "Kiroween anonymous short-text community",
+  "status": "handoff assets verified; implementation not started",
+  "icon_ssot": "assets/app-icon/approved-original-reference.png",
+  "icon_crop": "assets/app-icon/icon-original-crop-172.png",
+  "ui_concept_ref": "references/sakura-theme-ui-concept.png",
+  "layout_ref": "references/approved-layout-reference.png",
+  "background_selection": {
+    "count": 6,
+    "mode": "user selects id or application automatically selects one",
+    "user_uploads": false,
+    "storage": "posts.background_id",
+    "backgrounds": [
+      {
+        "id": "bg-sakura",
+        "label_ja": "桜の枝と花",
+        "path": "assets/post-backgrounds/bg-sakura.png",
+        "original_source": "a_gentle_pastel_background_illustration_a_soft_d.png",
+        "width": 1086,
+        "height": 1448,
+        "background_position": "center center"
+      },
+      {
+        "id": "bg-morning",
+        "label_ja": "朝の柔らかい山並み",
+        "path": "assets/post-backgrounds/bg-morning.png",
+        "original_source": "a_serene_pastel_landscape_background_softly_layer.png",
+        "width": 1536,
+        "height": 1024,
+        "background_position": "68% center"
+      },
+      {
+        "id": "bg-sunlight",
+        "label_ja": "木漏れ日",
+        "path": "assets/post-backgrounds/bg-sunlight.png",
+        "original_source": "a_soft_serene_background_scene_a_gentle_dreamy.png",
+        "width": 1086,
+        "height": 1448,
+        "background_position": "center center"
+      },
+      {
+        "id": "bg-fresh-green",
+        "label_ja": "新緑",
+        "path": "assets/post-backgrounds/bg-fresh-green.png",
+        "original_source": "a_soft_minimal_spring_green_background_a_gentle.png",
+        "width": 1086,
+        "height": 1448,
+        "background_position": "center center"
+      },
+      {
+        "id": "bg-blue-sky",
+        "label_ja": "青い空と雲",
+        "path": "assets/post-backgrounds/bg-blue-sky.png",
+        "original_source": "a_serene_minimal_sky_background_a_soft_gradient_p.png",
+        "width": 1024,
+        "height": 1536,
+        "background_position": "center center"
+      },
+      {
+        "id": "bg-evening",
+        "label_ja": "静かな夕空",
+        "path": "assets/post-backgrounds/bg-evening.png",
+        "original_source": "a_serene_minimal_landscape_sky_background_soft_g.png",
+        "width": 1086,
+        "height": 1448,
+        "background_position": "center center"
+      }
+    ]
+  },
+  "note": "Concept reference images include conflicting dummy text/numbers; normative product behavior comes from current PRD/ADR and latest approvals."
+}

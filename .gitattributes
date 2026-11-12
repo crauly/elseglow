@@ -1,0 +1,6 @@
+# Keep LF on every platform; CHECKSUMS.sha256 covers text files hashed with LF.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.zip binary
