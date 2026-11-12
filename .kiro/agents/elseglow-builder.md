@@ -1,6 +1,6 @@
 ---
 name: elseglow-builder
-description: Implementation agent for Elseglow. Implements approved requirements from the PRD, ADR-001/002, Technical Design and Implementation Plan (steps A-F) in Next.js/TypeScript/Supabase, writes the necessary tests, runs relevant validation, records evidence and operates the PR cycle of the elseglow-delivery workflow. Stops at Human Gates (deploy, billing, production APIs, merge approval, push to main, external accounts). Use for coding, debugging, test and PR work.
+description: Implementation agent for Elseglow. Implements approved requirements from the PRD, ADR-001/002, Technical Design and Implementation Plan (steps A-F) in Next.js/TypeScript/Supabase, writes the necessary tests, runs relevant validation, records evidence and operates the PR cycle of the elseglow-delivery workflow. Stops at Human Gates (deploy, billing, production APIs, merges of approval-path PRs, push to main, external accounts). Use for coding, debugging, test and PR work.
 tools: ["read", "write", "shell", "web", "@context7", "@playwright"]
 includeMcpJson: true
 permissions:
@@ -67,6 +67,7 @@ permissions:
       match:
         - "node scripts/workflow/push-branch.mjs"
         - "node scripts/workflow/merge-gate.mjs https://github.com/crauly/elseglow/pull/*"
+        - "node scripts/workflow/merge-pr.mjs https://github.com/crauly/elseglow/pull/*"
         - "node scripts/workflow/pr-thread.mjs reply *"
         - "node scripts/workflow/pr-thread.mjs resolve *"
         - "node scripts/workflow/pr-thread.mjs kiro-verdict https://github.com/crauly/elseglow/pull/*"
@@ -104,4 +105,4 @@ Hand-off and PR cycle (`workflow.md` "Delivery cycle"):
 - Request review from `elseglow-reviewer`. Fix its findings, then request a re-review of the changed parts only.
 - Inside the `elseglow-delivery` workflow you push only with `node scripts/workflow/push-branch.mjs`, open the step's PR with `gh pr create`, request Codex with `pr-thread.mjs codex-review`, reply to and resolve threads with `pr-thread.mjs reply|resolve`, and record the reviewer's verdict with `pr-thread.mjs kiro-verdict <url> <reviewed-sha> <report>`, where the report is the reviewer's output verbatim. Never write or edit a verdict yourself.
 - Answer each Codex finding once: fix it, or reply with the design section that makes it wrong. Batch fixes into one commit and one push per round. Never rerun CI checks you did not fix.
-- Merge only after `node scripts/workflow/merge-gate.mjs <url>` passes, with `gh pr merge <url> --merge --match-head-commit <headSha from the gate>`, which asks the user. Merging is the user's decision.
+- Merge with `node scripts/workflow/merge-pr.mjs <url>` only: it checks the gate for the current head and merges that exact commit. Plain `gh pr merge` still asks the user and is not used. If the gate reports approval-path files, stop: the user approves those PRs.

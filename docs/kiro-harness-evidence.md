@@ -111,6 +111,13 @@ Acceptance (Implementation Plan v1.0 §2 B): used, expired, wrong-purpose, wrong
 
 Not covered in this step: no screens (step F), `actionActor` has no Server Action to run through yet, per-client rate limiting and PBKDF2 timing on real devices are open decisions listed in the spec.
 
+## 2026-11-13: Merge policy, Workflows availability
+
+- PR #4 (step B) merged at c13800e after the gate passed (Kiro APPROVED and Codex clean on 344ca83).
+- Standing merge authorization from the user: `AGENTS.md` (Merge policy), `.kiro/steering/workflow.md`, `.kiro/steering/project.md`, builder rules and the recipe merge step. `scripts/workflow/merge-pr.mjs` is the only merge path: it re-evaluates `gate.mjs` for the current head, refuses PRs touching the approval path (`policy.mjs`), and merges with `--match-head-commit`. Gate tests: `scripts/workflow/gate.test.mjs` (unit project, 91 tests passed in total).
+- Kiro Workflows could not be started: `kiroAgent.workflows.enabled` is not set, so no workflow tool was available in the session. Changing the IDE user settings from the agent was blocked by Kiro and was not worked around. The recipe steps were followed by hand.
+- The agent shell failed for every command (exit 256, msys `bash.exe.stackdump`) until the IDE was restarted.
+
 ### Not verified
 
 - Steering, skills and agents being loaded by the IDE after a reload.

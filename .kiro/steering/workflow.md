@@ -17,7 +17,7 @@ Extends section 2 and 5 of `AGENTS.md`. Where they differ, `AGENTS.md` wins.
 - `main` is integration only. Never implement on it, never push to it directly.
 - Before creating a branch: `git status` must be clean and the base must be synchronized with its remote. If the tree is dirty, stop and report. Do not stash, discard or commit someone else's changes to make it clean.
 - One branch per independent unit of work. Naming convention: `feat/<area>-<topic>`, `fix/<area>-<topic>`, `chore/<topic>` (for example `feat/auth-challenge`). Steps A–F of the Implementation Plan are a dependency order, not a requirement for six branches or six PRs.
-- No merge, force-push, rebase of shared branches, or branch deletion without explicit authorization.
+- No force-push, rebase of shared branches, or branch deletion without explicit authorization. Merging follows the merge policy in `AGENTS.md` and "Delivery cycle" below.
 
 ## Commits
 
@@ -41,7 +41,7 @@ PR description contains:
   - `moderation-state-review`: post states, AI review, leases, retries, appeals, admin decisions, deletion, translation invalidation.
   - `acceptance-review`: before proposing a PR for integration, and at the end of each Implementation Plan step.
 - Findings are fixed by the builder, then re-reviewed only for the changed parts.
-- Reviewer approval is not user approval. Merging needs the user.
+- Reviewer approval alone never merges. Merging requires the gate in "Delivery cycle"; the user approves only PRs that touch the approval path.
 
 ## Delivery cycle (`.kiro/workflows/elseglow-delivery.workflow.json`)
 
@@ -53,8 +53,8 @@ Per Implementation Plan step, in order A→F: spec (`.kiro/specs/step-<x>/tasks.
 - **Waiting costs no model turns:** `scripts/workflow/codex-watch.mjs` is a `command` watch that polls every 60 s and wakes the responder only when Codex finished on the current head, a check failed, the PR conflicts, or it closed. Idle timeout: 60 minutes, then the user decides.
 - **Loop limits:** steps 7, tasks per step 12, Kiro review 4, Codex rounds 4, delta review 2; every cap pauses for the user. A finding that returns after a fix, one that would change product behavior, or a round with only declined findings pauses for the user instead of another round.
 - **Pushes:** only `scripts/workflow/push-branch.mjs` (current `feat/`, `fix/` or `chore/` branch, same name on origin, no force). Builder rules deny pushes naming `main`, `+` refspecs, force, delete and mirror; other pushes ask.
-- **CI:** each round makes one commit and one push; the builder never reruns checks it did not fix. There is no GitHub Actions workflow yet; local validation is the check.
-- **Merge gate:** `scripts/workflow/merge-gate.mjs` must pass for the current head (open and CLEAN, Kiro APPROVED recorded for the head, Codex completed on the head, no unresolved Codex thread including outdated ones, no failed or pending checks). Then `gh pr merge --merge --match-head-commit <head>`, which asks the user through the permission prompt. No branch deletion.
+- **CI:** `.github/workflows/ci.yml` (job `validate`: typecheck, lint, unit, integration against PostgreSQL 17, build) runs on every PR push; the merge gate requires it to pass on the head. Each round makes one commit and one push; the builder never reruns checks it did not fix. The repository is private, so runs use the account's free Actions minutes; no billing is configured.
+- **Merge policy:** `scripts/workflow/merge-pr.mjs <url>` is the only way the builder merges. It loads `gate.mjs` and `policy.mjs` from `origin/main` (and refuses if the local `scripts/workflow` differs), evaluates them for the current head (open, mergeable and CLEAN; Kiro APPROVED recorded for the head; Codex completed on the head; no unresolved Codex thread including outdated ones; CI `validate` passed; no failed or pending checks; complete changed-file list) and then runs `gh pr merge --merge --match-head-commit <head>`. The user pre-authorized this for regular development PRs (`AGENTS.md`). The gate refuses a PR that touches the approval path listed in `scripts/workflow/policy.mjs`; those wait for the user. When the gate fails, nothing is merged and the loop pauses or continues fixing as in the recipe. No branch deletion.
 - **Recommended (repository setting, user action):** branch protection on `main` that blocks direct and force pushes. Agent rules are a second layer, not a replacement.
 - **Run artifacts** live in `.kiro/workflow-output/` (gitignored); the step's spec, evidence summary and PR comments are the durable record.
 
@@ -72,5 +72,5 @@ Record actual Kiro usage (spec, steering, skills, agents, hooks, MCP) and verifi
 
 ## Stop and ask
 
-- Before deployment, billing, external account changes, production API connection, submission, merging, destructive operations.
+- Before deployment, billing, external account changes, production API connection, submission, merging an approval-path PR, destructive operations.
 - When a source conflict or a design gap blocks correct implementation. Describe the conflict, cite both sources, propose options.

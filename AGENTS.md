@@ -20,7 +20,7 @@ Elseglow is a mobile-first web application for discovering anonymous, uplifting 
 - Create a dedicated development branch from the appropriate verified base.
 - Multiple development branches are permitted when work can be safely separated. Avoid unnecessary branching.
 - Use pull requests for integration into `main`. Never push directly to `main`.
-- Do not merge, force-push, or delete branches without explicit authorization.
+- Force-push and branch deletion need explicit authorization. Merging follows the standing merge policy below.
 - Review relevant changes before proposing integration.
 
 ## 3. Engineering Principles
@@ -40,7 +40,13 @@ Elseglow is a mobile-first web application for discovering anonymous, uplifting 
 - Never bypass administrator decisions or Human Approval Gates.
 - AI-generated decisions are not administrator approval.
 - Protect secrets, signing keys, and nonpublic data.
-- Obtain explicit authorization before deployment, billing, external account changes, destructive operations, or merging changes.
+- Obtain explicit authorization before deployment, billing, external account changes, production settings, publishing or submission, destructive operations, and merging any change to the approval path (see the merge policy).
+
+### Merge policy (standing authorization, set by the user on 2026-11-13)
+
+A regular development PR is merged without waiting for a separate approval when `scripts/workflow/merge-pr.mjs` finds, for the PR's current head: Kiro independent review APPROVED and recorded, Codex Code Review completed on that head, no unresolved Codex review thread (any severity), the CI check `validate` passed on that head (typecheck, lint, unit and integration tests, build), mergeable and CLEAN, no failed or pending check. The rules are loaded from `origin/main`, so a PR cannot change the rules that judge it, and the merge is pinned to that exact commit. Reviewer approval is still not a substitute for these conditions.
+
+The user still approves: PRs that touch the approval path (`AGENTS.md` at any depth, `.kiro/{agents,workflows,steering,skills,hooks,settings}/`, `scripts/workflow/`, `.github/`, `vitest.config.mts`, `.gitignore`, `.gitattributes`, `docs/Elseglow_設計正本.md`, `kiroween_kiro_handoff_v1/`; the list is `scripts/workflow/policy.mjs`), anything that changes PRD meaning or approved ADRs, and every external or irreversible action listed above.
 
 ## 5. Agent Workflow
 
