@@ -171,8 +171,11 @@ describe("runtime role app_runtime", () => {
     ).rejects.toMatchObject({ code: "23514" });
   });
 
-  it("cannot read settings or migration bookkeeping, or delete accounts or sessions", async () => {
-    await expect(database.runtime`select * from app_private.app_settings`).rejects.toMatchObject(denied);
+  it("can read settings but not change them; cannot read migration bookkeeping or delete accounts or sessions", async () => {
+    await expect(database.runtime`select key from app_private.app_settings`).resolves.toHaveLength(2);
+    await expect(
+      database.runtime`update app_private.app_settings set value = '100'::jsonb where key = 'post_point_limit'`,
+    ).rejects.toMatchObject(denied);
     await expect(database.runtime`select * from app_private.schema_migrations`).rejects.toMatchObject(denied);
     await expect(database.runtime`delete from app_private.accounts`).rejects.toMatchObject(denied);
     await expect(database.runtime`delete from app_private.sessions`).rejects.toMatchObject(denied);

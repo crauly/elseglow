@@ -1,4 +1,3 @@
-import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loginWithKey, logout, registerWithKey, restoreAndLogin, type AuthDeps } from "@/client/auth/flow";
 import { encryptSecretKey } from "@/client/keys/backup";
@@ -6,26 +5,27 @@ import { SESSION_COOKIE_NAME } from "@/server/auth/session-token";
 import { resolveActor } from "@/server/services/authorization";
 import { toBase64Url } from "@/shared/auth/encoding";
 import { generateKeyPair } from "@/shared/auth/keys";
+import { newDevice as newHttpDevice, TEST_ORIGIN, type Route } from "./http-device";
 import { createTestDatabase, type TestDatabase } from "./test-database";
 
 // Step B acceptance through the real Route Handlers, the shared Origin check and the client flow:
 // register on one device, restore on another, same account; logout revokes; no admin path.
 
-const ORIGIN = "https://elseglow.example";
+const ORIGIN = TEST_ORIGIN;
 const PASSPHRASE = "a long enough passphrase";
 
 let database: TestDatabase;
-let handlers: Record<string, (request: NextRequest) => Promise<Response>>;
+let routes: Route[];
 
 beforeAll(async () => {
   database = await createTestDatabase();
   process.env.DATABASE_URL = database.runtimeUrl;
   process.env.APP_ORIGIN = ORIGIN;
-  handlers = {
-    "/api/auth/challenge": (await import("@/app/api/auth/challenge/route")).POST,
-    "/api/auth/verify": (await import("@/app/api/auth/verify/route")).POST,
-    "/api/auth/logout": (await import("@/app/api/auth/logout/route")).POST,
-  };
+  routes = [
+    { method: "POST", path: "/api/auth/challenge", handler: (await import("@/app/api/auth/challenge/route")).POST },
+    { method: "POST", path: "/api/auth/verify", handler: (await import("@/app/api/auth/verify/route")).POST },
+    { method: "POST", path: "/api/auth/logout", handler: (await import("@/app/api/auth/logout/route")).POST },
+  ];
 });
 
 afterAll(async () => {
@@ -36,34 +36,9 @@ afterAll(async () => {
 
 type Device = { deps: AuthDeps; jar: Map<string, string>; requests: string[]; setCookies: string[] };
 
-/** A browser: sends cookies it was given, drops the ones that expire, and sends the Origin header. */
 function newDevice(options: { origin?: string | null } = {}): Device {
-  const jar = new Map<string, string>();
-  const requests: string[] = [];
-  const setCookies: string[] = [];
-  const sendOrigin = options.origin === undefined ? ORIGIN : options.origin;
-  const deps: AuthDeps = {
-    origin: ORIGIN,
-    fetch: async (input, init) => {
-      const path = String(input);
-      requests.push(path);
-      const headers = new Headers(init?.headers);
-      if (sendOrigin) headers.set("origin", sendOrigin);
-      if (jar.size) headers.set("cookie", [...jar].map(([name, value]) => `${name}=${value}`).join("; "));
-      const response = await handlers[path]!(
-        new NextRequest(`${ORIGIN}${path}`, { method: init?.method, headers, body: init?.body as string }),
-      );
-      for (const cookie of response.headers.getSetCookie()) {
-        setCookies.push(cookie);
-        const [pair = ""] = cookie.split(";");
-        const [name = "", ...value] = pair.split("=");
-        if (/Max-Age=0/i.test(cookie)) jar.delete(name);
-        else jar.set(name, value.join("="));
-      }
-      return response;
-    },
-  };
-  return { deps, jar, requests, setCookies };
+  const device = newHttpDevice(routes, options);
+  return { deps: { origin: ORIGIN, fetch: device.fetch }, jar: device.jar, requests: device.requests, setCookies: device.setCookies };
 }
 
 const accountOf = async (device: Device) => {
@@ -170,7 +145,7 @@ describe("request checks", () => {
   ])("rejects every auth endpoint with %s before touching the body", async (_label, origin) => {
     const device = newDevice({ origin });
     const accounts = await accountCount();
-    for (const path of Object.keys(handlers)) {
+    for (const path of routes.map((route) => route.path)) {
       const response = await device.deps.fetch(path, { method: "POST", body: "{}" });
       expect(response.status).toBe(403);
       expect(await response.json()).toEqual({ error: "origin_rejected" });

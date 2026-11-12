@@ -1,0 +1,65 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { t } from "@/shared/i18n/messages";
+import type { Language } from "@/shared/posts/api";
+import { BRAND } from "@/shared/brand";
+
+/** Brand hierarchy: Elseglow as the heading, ひと灯り smaller beneath, then the subtitle. */
+export function BrandHeader({ compact = false }: { compact?: boolean }) {
+  return (
+    <header className="px-5 pt-6 pb-3 text-center">
+      <p className="text-2xl font-semibold tracking-wide text-stone-800">{BRAND.name}</p>
+      <p className="text-sm text-stone-600">{BRAND.japaneseName}</p>
+      {compact ? null : <p className="mt-1 text-xs text-stone-500">{BRAND.subtitle}</p>}
+    </header>
+  );
+}
+
+/**
+ * Page frame. The bottom navigation exists only for a signed-in viewer: logged-out screens have
+ * no tab bar and no floating post button (START HERE v2.0, UI Design Pack).
+ */
+export function Shell({
+  locale,
+  signedIn,
+  current,
+  children,
+}: {
+  locale: Language;
+  signedIn: boolean;
+  current: "feed" | "post" | "mine";
+  children: ReactNode;
+}) {
+  return (
+    <div lang={locale} className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-[#fbf8f1] text-stone-800">
+      <BrandHeader compact={current !== "feed"} />
+      <main className={`flex flex-1 flex-col px-4 ${signedIn ? "pb-24" : "pb-8"}`}>{children}</main>
+      {signedIn ? <BottomNav locale={locale} current={current} /> : null}
+    </div>
+  );
+}
+
+function BottomNav({ locale, current }: { locale: Language; current: "feed" | "post" | "mine" }) {
+  const items = [
+    { key: "feed", href: "/", label: t(locale, "navFeed") },
+    { key: "post", href: "/post", label: t(locale, "navPost") },
+    { key: "mine", href: "/me", label: t(locale, "navMine") },
+  ] as const;
+  return (
+    <nav aria-label="Elseglow" data-testid="bottom-nav" className="fixed inset-x-0 bottom-0 border-t border-stone-200 bg-white/95">
+      <ul className="mx-auto flex max-w-md justify-around">
+        {items.map((item) => (
+          <li key={item.key}>
+            <Link
+              href={item.href}
+              aria-current={current === item.key ? "page" : undefined}
+              className={`block px-4 py-3 text-sm ${current === item.key ? "font-semibold text-emerald-800" : "text-stone-600"}`}
+            >
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

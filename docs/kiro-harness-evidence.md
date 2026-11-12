@@ -118,6 +118,21 @@ Not covered in this step: no screens (step F), `actionActor` has no Server Actio
 - Kiro Workflows could not be started: `kiroAgent.workflows.enabled` is not set, so no workflow tool was available in the session. Changing the IDE user settings from the agent was blocked by Kiro and was not worked around. The recipe steps were followed by hand.
 - The agent shell failed for every command (exit 256, msys `bash.exe.stackdump`) until the IDE was restarted.
 
+## 2026-11-13: Implementation Plan step C (feed, posting, backgrounds, history, deletion)
+
+Recipe steps followed by hand (Workflows not enabled in the IDE). Spec: `.kiro/specs/step-c/tasks.md` (T1-T6), including the point-conversion decision the design left to this step. Next.js guides read from `node_modules/next/dist/docs/`: Route Handlers, `connection()` (the dev prerender check flagged `new Date()` in the session check until `viewer()` called `connection()` first).
+
+| Check | Command | Result |
+|---|---|---|
+| Types / lint | `npm run typecheck`, `npm run lint` | exit 0 / exit 0 |
+| Unit | `npm test` | 9 files, 115 tests passed |
+| Integration (PostgreSQL 17.11) | `npm run test:integration` | 8 files, 124 tests passed |
+| Build | `npm run build` | succeeded; `/`, `/post`, `/me` partial prerender |
+| Screens (Playwright MCP, 390x844, `next dev` on a scratch DB) | logged-out `/` | brand order Elseglow / ひと灯り / subtitle; post on its background; no bottom nav, no fixed element, no `<time>` |
+| | signed-in `/` | bottom nav present, still no `<time>` |
+| | `/post` | 10 Japanese characters → "残り 20 ポイント"; 32 → "2 ポイント多い…", Send disabled; background chosen; accepted message |
+| | `/me` | own posts with date and status ("確認中", "公開中"), delete buttons |
+
 ### Not verified
 
 - Steering, skills and agents being loaded by the IDE after a reload.
