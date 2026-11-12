@@ -28,8 +28,8 @@ async function account(): Promise<string> {
 async function post(status = "reviewing"): Promise<string> {
   const owner = await account();
   const [row] = await database.runtime<[{ id: string }]>`
-    insert into app_private.posts (owner_id, body, language, background_id, request_key)
-    values (${owner}, 'text', 'ja', 'bg-sakura', ${randomUUID()}) returning id
+    insert into app_private.posts (owner_id, body, language, background_id, request_key, policy_version)
+    values (${owner}, 'text', 'ja', 'bg-sakura', ${randomUUID()}, 1) returning id
   `;
   // Owner role sets up starting states; the trigger still checks the path.
   const path: Record<string, string[]> = {
@@ -107,7 +107,7 @@ describe("body rules", () => {
   it("allows a new body only when a rejected draft goes back to review", async () => {
     const id = await post("rejected");
     await expect(database.runtime`update app_private.posts set body = 'changed' where id = ${id}`).rejects.toMatchObject(CHECK);
-    await database.runtime`update app_private.posts set body = 'revised', status = 'reviewing' where id = ${id}`;
+    await database.runtime`update app_private.posts set body = 'revised', status = 'reviewing', review_revision = review_revision + 1 where id = ${id}`;
   });
 
   it("refuses to erase the body without deleting, and to delete with a body", async () => {
@@ -130,8 +130,8 @@ describe("runtime grants and constraints", () => {
     const owner = await account();
     await expect(
       database.runtime`
-        insert into app_private.posts (owner_id, body, language, background_id, request_key, status)
-        values (${owner}, 'x', 'ja', 'bg-sakura', ${randomUUID()}, 'published')
+        insert into app_private.posts (owner_id, body, language, background_id, request_key, policy_version, status)
+        values (${owner}, 'x', 'ja', 'bg-sakura', ${randomUUID()}, 1, 'published')
       `,
     ).rejects.toMatchObject(DENIED);
     const id = await post();
@@ -148,8 +148,8 @@ describe("runtime grants and constraints", () => {
     const owner = await account();
     await expect(
       database.runtime`
-        insert into app_private.posts (owner_id, body, language, background_id, request_key)
-        values (${owner}, ${row.body}, ${row.language}, ${row.background_id}, ${randomUUID()})
+        insert into app_private.posts (owner_id, body, language, background_id, request_key, policy_version)
+        values (${owner}, ${row.body}, ${row.language}, ${row.background_id}, ${randomUUID()}, 1)
       `,
     ).rejects.toMatchObject(CHECK);
   });
@@ -158,8 +158,8 @@ describe("runtime grants and constraints", () => {
     const owner = await account();
     const key = randomUUID();
     const insert = () => database.runtime`
-      insert into app_private.posts (owner_id, body, language, background_id, request_key)
-      values (${owner}, 'x', 'ja', 'bg-sakura', ${key})
+      insert into app_private.posts (owner_id, body, language, background_id, request_key, policy_version)
+      values (${owner}, 'x', 'ja', 'bg-sakura', ${key}, 1)
     `;
     await insert();
     await expect(insert()).rejects.toMatchObject({ code: "23505" });

@@ -6,15 +6,17 @@ import { appError, type AppError } from "@/server/errors";
 import { requireAccount, type Actor } from "@/server/services/authorization";
 import {
   deleteOwnPost,
+  getOwnPost,
   insertPostOnce,
   listOwnPosts,
   randomPublishedPosts,
   type OwnPostsCursor,
 } from "@/server/repositories/posts";
-import { getPostPointLimit } from "@/server/repositories/settings";
+import { getActivePolicyVersion } from "@/server/repositories/reviews";
+import { checkPostText, runReview, withLatestReview, type ReviewOptions } from "@/server/services/review";
 import type { CreatePostRequest, FeedItem, OwnPost, OwnPostsResponse } from "@/shared/posts/api";
 import { BACKGROUND_IDS, isBackgroundId, type BackgroundId } from "@/shared/posts/backgrounds";
-import { normalizePostBody, pointUsage } from "@/shared/posts/points";
+import { normalizePostBody } from "@/shared/posts/points";
 import { err, ok, type Result } from "@/shared/result";
 
 export const FEED_BATCH_SIZE = 10;
@@ -28,26 +30,27 @@ function pickBackground(): BackgroundId {
 }
 
 /**
- * Creates a post in `reviewing` (it is not public until review, step D). The client never
- * supplies status or owner. A retry with the same request key returns the existing post;
- * the same key with a different text is a conflict, so a post is never swapped (TD v0.2 §3).
+ * Creates a post and reviews it (Architecture v0.3). Format violations are refused before
+ * anything is stored, with the rule ids, and the client keeps the text (AC05). The post is
+ * stored as `reviewing` under the active rule version, then reviewed once; it is public only if
+ * the review publishes it. A retry with the same request key returns the existing post (and
+ * resumes an unfinished review); the same key with a different text is a conflict (TD v0.2 §3).
  */
 export async function createPost(
   sql: Sql,
   actor: Actor,
   input: CreatePostRequest,
+  options: ReviewOptions = {},
 ): Promise<Result<{ post: OwnPost; created: boolean }, AppError>> {
   const account = requireAccount(actor);
   if (!account.ok) return account;
 
   const body = normalizePostBody(input.body);
-  if (!body) return err(appError("validation_failed"));
   if (input.backgroundId !== undefined && !isBackgroundId(input.backgroundId)) {
     return err(appError("validation_failed"));
   }
-
-  const limit = await getPostPointLimit(sql);
-  if (!pointUsage(body, limit).withinLimit) return err(appError("validation_failed"));
+  const checked = await checkPostText(sql, body);
+  if (!checked.ok) return checked;
 
   const result = await insertPostOnce(sql, {
     ownerId: account.value.accountId,
@@ -55,11 +58,18 @@ export async function createPost(
     language: input.language,
     backgroundId: input.backgroundId ?? pickBackground(),
     requestKey: input.requestKey,
+    policyVersion: await getActivePolicyVersion(sql),
   });
   if (!result.created && result.storedBody !== body) {
     return err(appError("conflict"));
   }
-  return ok({ post: result.post, created: result.created });
+  if (result.post.status === "reviewing") {
+    await runReview(sql, result.post.id, options);
+  }
+  const current = await getOwnPost(sql, account.value.accountId, result.post.id);
+  const [post] = await withLatestReview(sql, [current ?? result.post]);
+  if (!post) throw new Error("post vanished");
+  return ok({ post, created: result.created });
 }
 
 const cursorSchema = z.strictObject({
@@ -96,13 +106,13 @@ export async function ownPosts(
   const page = await listOwnPosts(sql, account.value.accountId, OWN_POSTS_PAGE_SIZE, after);
   const more = page.lastCursor ? await listOwnPosts(sql, account.value.accountId, 1, page.lastCursor) : null;
   return ok({
-    items: page.posts,
+    items: await withLatestReview(sql, page.posts),
     nextCursor: more && more.posts.length && page.lastCursor ? encodeCursor(page.lastCursor) : null,
   });
 }
 
 /** Owner deletion: final, erases the body. Someone else's post looks the same as no post. */
-export async function deletePost(sql: ISql, actor: Actor, postId: string): Promise<Result<void, AppError>> {
+export async function deletePost(sql: Sql, actor: Actor, postId: string): Promise<Result<void, AppError>> {
   const account = requireAccount(actor);
   if (!account.ok) return account;
   return (await deleteOwnPost(sql, account.value.accountId, postId)) ? ok(undefined) : err(appError("not_found"));

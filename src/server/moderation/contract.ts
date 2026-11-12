@@ -1,0 +1,89 @@
+import "server-only";
+import { z } from "zod";
+
+/**
+ * The AI review contract (TD v0.2 §2). The model gets the body, the pinned policy version, its
+ * policy and examples, and nothing about the author. Its answer decides nothing by itself: the
+ * server validates it here and the review service applies it to the database state.
+ */
+
+export const policySchema = z.object({
+  purpose: z.object({ ja: z.string(), en: z.string() }),
+  instructions: z.string(),
+  rules: z.array(z.object({ id: z.string().regex(/^[a-z_]+$/), ja: z.string(), en: z.string() })).min(1),
+});
+export type Policy = z.infer<typeof policySchema>;
+
+export const examplesSchema = z.array(
+  z.object({
+    text: z.string(),
+    language: z.enum(["ja", "en"]),
+    expected: z.enum(["publish", "reject", "hold"]),
+    rule_ids: z.array(z.string()),
+  }),
+);
+export type PolicyExamples = z.infer<typeof examplesSchema>;
+
+export type PinnedPolicy = { version: number; policy: Policy; examples: PolicyExamples };
+
+export type ReviewRequest = {
+  body: string;
+  language: "ja" | "en";
+  policy: PinnedPolicy;
+};
+
+/** What a provider receives: built only from the request, so no identifier can leak into it. */
+export function buildReviewPrompt(request: ReviewRequest): { system: string; input: string } {
+  const { policy } = request.policy;
+  return {
+    system: [
+      policy.instructions,
+      `Purpose: ${policy.purpose.en} / ${policy.purpose.ja}`,
+      "Rules (id: description):",
+      ...policy.rules.map((rule) => `- ${rule.id}: ${rule.en} / ${rule.ja}`),
+      "Examples:",
+      ...request.policy.examples.map(
+        (example) => `- ${JSON.stringify(example.text)} -> ${example.expected} ${JSON.stringify(example.rule_ids)}`,
+      ),
+      'Answer with JSON only: {"decision": "publish" | "reject" | "hold", "rule_ids": [...], "reason": "...", "user_message": "..."}.',
+    ].join("\n"),
+    input: JSON.stringify({ policy_version: request.policy.version, language: request.language, text: request.body }),
+  };
+}
+
+const outputSchema = z.strictObject({
+  decision: z.enum(["publish", "reject", "hold"]),
+  rule_ids: z.array(z.string()).max(10),
+  reason: z.string().trim().min(1).max(500),
+  user_message: z.string().trim().min(1).max(500),
+});
+
+export type ReviewDecision = z.infer<typeof outputSchema>;
+
+export type ValidationFailure = "malformed" | "unknown_rule" | "reject_without_rule";
+
+/**
+ * Strict validation (TD v0.2 §2): one of three decisions, rule ids of the pinned version only,
+ * a rejection must name a rule and give a reason. Anything else is a failed review.
+ */
+export function validateReviewOutput(
+  raw: unknown,
+  policy: PinnedPolicy,
+): { ok: true; value: ReviewDecision } | { ok: false; error: ValidationFailure } {
+  let value: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return { ok: false, error: "malformed" };
+    }
+  }
+  const parsed = outputSchema.safeParse(value);
+  if (!parsed.success) return { ok: false, error: "malformed" };
+  const known = new Set(policy.policy.rules.map((rule) => rule.id));
+  if (parsed.data.rule_ids.some((id) => !known.has(id))) return { ok: false, error: "unknown_rule" };
+  if (parsed.data.decision === "reject" && parsed.data.rule_ids.length === 0) {
+    return { ok: false, error: "reject_without_rule" };
+  }
+  return { ok: true, value: { ...parsed.data, rule_ids: [...new Set(parsed.data.rule_ids)] } };
+}

@@ -1,7 +1,7 @@
 import "server-only";
-import type { ISql } from "postgres";
+import type { ISql, Sql } from "postgres";
 import type { AccountId } from "@/server/domain/accounts";
-import type { FeedItem, Language, OwnPost, PostStatus } from "@/shared/posts/api";
+import type { FeedItem, Language, OwnPostBase, PostStatus } from "@/shared/posts/api";
 import type { BackgroundId } from "@/shared/posts/backgrounds";
 
 type OwnPostRow = {
@@ -11,9 +11,23 @@ type OwnPostRow = {
   backgroundId: string;
   status: PostStatus;
   createdAt: Date;
+  reviewInProgress: boolean;
 };
 
-const toOwnPost = (row: OwnPostRow): OwnPost => ({ ...row, createdAt: row.createdAt.toISOString() });
+const toOwnPost = (row: OwnPostRow): OwnPostBase => ({
+  id: row.id,
+  body: row.body,
+  language: row.language,
+  backgroundId: row.backgroundId,
+  status: row.status,
+  createdAt: row.createdAt.toISOString(),
+  reviewInProgress: row.reviewInProgress,
+});
+
+const OWN_COLUMNS = (sql: ISql) => sql`
+  id, body, language, background_id as "backgroundId", status, created_at as "createdAt",
+  coalesce(review_lease_until > now(), false) as "reviewInProgress"
+`;
 
 export type InsertPostInput = {
   ownerId: AccountId;
@@ -21,6 +35,7 @@ export type InsertPostInput = {
   language: Language;
   backgroundId: BackgroundId;
   requestKey: string;
+  policyVersion: number;
 };
 
 /**
@@ -30,19 +45,19 @@ export type InsertPostInput = {
 export async function insertPostOnce(
   sql: ISql,
   input: InsertPostInput,
-): Promise<{ post: OwnPost; created: boolean; storedBody: string | null }> {
+): Promise<{ post: OwnPostBase; created: boolean; storedBody: string | null }> {
   const inserted = await sql<OwnPostRow[]>`
-    insert into app_private.posts (owner_id, body, language, background_id, request_key)
-    values (${input.ownerId}, ${input.body}, ${input.language}, ${input.backgroundId}, ${input.requestKey})
+    insert into app_private.posts (owner_id, body, language, background_id, request_key, policy_version)
+    values (${input.ownerId}, ${input.body}, ${input.language}, ${input.backgroundId}, ${input.requestKey}, ${input.policyVersion})
     on conflict (owner_id, request_key) do nothing
-    returning id, body, language, background_id as "backgroundId", status, created_at as "createdAt"
+    returning ${OWN_COLUMNS(sql)}
   `;
   const [created] = inserted;
   if (created) {
     return { post: toOwnPost(created), created: true, storedBody: created.body };
   }
   const [existing] = await sql<[(Omit<OwnPostRow, "body"> & { body: string | null })?]>`
-    select id, body, language, background_id as "backgroundId", status, created_at as "createdAt"
+    select ${OWN_COLUMNS(sql)}
     from app_private.posts
     where owner_id = ${input.ownerId} and request_key = ${input.requestKey}
   `;
@@ -59,7 +74,16 @@ export async function insertPostOnce(
 /** `createdAt` is the exact database timestamp as text (microseconds), not the ISO form shown. */
 export type OwnPostsCursor = { createdAt: string; id: string };
 
-export type OwnPostPage = { posts: OwnPost[]; lastCursor: OwnPostsCursor | null };
+export type OwnPostPage = { posts: OwnPostBase[]; lastCursor: OwnPostsCursor | null };
+
+/** One of the owner's non-deleted posts, or undefined. */
+export async function getOwnPost(sql: ISql, ownerId: AccountId, postId: string): Promise<OwnPostBase | undefined> {
+  const [row] = await sql<[OwnPostRow?]>`
+    select ${OWN_COLUMNS(sql)} from app_private.posts
+    where id = ${postId} and owner_id = ${ownerId} and status <> 'deleted'
+  `;
+  return row ? toOwnPost(row) : undefined;
+}
 
 /** The owner's non-deleted posts, newest first, keyset-paginated and bounded. */
 export async function listOwnPosts(
@@ -69,8 +93,7 @@ export async function listOwnPosts(
   after: OwnPostsCursor | null,
 ): Promise<OwnPostPage> {
   const rows = await sql<(OwnPostRow & { exactTime: string })[]>`
-    select id, body, language, background_id as "backgroundId", status, created_at as "createdAt",
-           created_at::text as "exactTime"
+    select ${OWN_COLUMNS(sql)}, created_at::text as "exactTime"
     from app_private.posts
     where owner_id = ${ownerId}
       and status <> 'deleted'
@@ -80,7 +103,7 @@ export async function listOwnPosts(
   `;
   const last = rows.at(-1);
   return {
-    posts: rows.map((row) => toOwnPost({ id: row.id, body: row.body, language: row.language, backgroundId: row.backgroundId, status: row.status, createdAt: row.createdAt })),
+    posts: rows.map(toOwnPost),
     lastCursor: last ? { createdAt: last.exactTime, id: last.id } : null,
   };
 }
@@ -89,13 +112,22 @@ export async function listOwnPosts(
  * Deletes the owner's post: status deleted and the body erased in one statement (TD v0.6 C).
  * Returns false when there is no such post of this owner or it is already deleted.
  */
-export async function deleteOwnPost(sql: ISql, ownerId: AccountId, postId: string): Promise<boolean> {
-  const rows = await sql`
-    update app_private.posts set status = 'deleted', body = null
-    where id = ${postId} and owner_id = ${ownerId} and status <> 'deleted'
-    returning id
-  `;
-  return rows.length === 1;
+export async function deleteOwnPost(sql: Sql, ownerId: AccountId, postId: string): Promise<boolean> {
+  return sql.begin(async (tx) => {
+    const rows = await tx`
+      update app_private.posts
+      set status = 'deleted', body = null, review_attempt_id = null, review_lease_until = null
+      where id = ${postId} and owner_id = ${ownerId} and status <> 'deleted'
+      returning id
+    `;
+    if (rows.length !== 1) return false;
+    // Copies of the text in review explanations go too (TD v0.6 C).
+    await tx`
+      update app_private.post_reviews set reason = null, user_message = null
+      where post_id = ${postId} and (reason is not null or user_message is not null)
+    `;
+    return true;
+  });
 }
 
 /**

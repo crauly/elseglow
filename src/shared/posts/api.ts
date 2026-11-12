@@ -28,16 +28,35 @@ export const feedResponseSchema = z.strictObject({ items: z.array(feedItemSchema
 export const POST_STATUSES = ["reviewing", "published", "rejected", "held", "unpublished", "deleted"] as const;
 export type PostStatus = (typeof POST_STATUSES)[number];
 
-/** Owner view: the owner's own post with its time and status (AC09). */
-export const ownPostSchema = z.strictObject({
+/** The latest review decision shown to the owner (TD v0.5 §1 3): criteria and explanation. */
+export const ownReviewSchema = z.strictObject({
+  source: z.enum(["ai", "admin"]),
+  decision: z.string(),
+  ruleIds: z.array(z.string()),
+  message: z.string().nullable(),
+});
+
+const ownPostBase = {
   id: z.uuid(),
   body: z.string(),
   language: z.enum(LANGUAGES),
   backgroundId: z.string(),
   status: z.enum(POST_STATUSES),
   createdAt: z.string(),
-});
+  /** A review attempt holds the lease right now; retry would do nothing. */
+  reviewInProgress: z.boolean(),
+};
+export type OwnPostBase = z.infer<z.ZodObject<typeof ownPostBase>>;
+
+/** Owner view: the owner's own post with its time, status and latest review (AC07, AC09). */
+export const ownPostSchema = z.strictObject({ ...ownPostBase, review: ownReviewSchema.nullable() });
 export type OwnPost = z.infer<typeof ownPostSchema>;
+
+/** Body of POST /api/posts/[id]/revise. */
+export const revisePostRequestSchema = z.strictObject({ body: z.string().max(4000) });
+
+/** Error body when deterministic format checks fail: the rules found, the text is kept. */
+export const formatErrorSchema = z.strictObject({ error: z.literal("validation_failed"), rules: z.array(z.string()) });
 export const ownPostsResponseSchema = z.strictObject({
   items: z.array(ownPostSchema),
   nextCursor: z.string().nullable(),

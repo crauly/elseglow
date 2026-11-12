@@ -11,10 +11,10 @@ const STATUS_BY_CODE: Record<AppErrorCode, number> = {
   rate_limited: 429,
 };
 
-/** Error responses carry only the code. No internal ids, SQL or stack traces. */
+/** Error responses carry the code and, for format errors, the rule ids. No internal ids, SQL or stack traces. */
 export function errorResponse(error: AppError): Response {
   return Response.json(
-    { error: error.code },
+    error.rules ? { error: error.code, rules: error.rules } : { error: error.code },
     { status: STATUS_BY_CODE[error.code], headers: { "Cache-Control": "no-store" } },
   );
 }
