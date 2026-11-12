@@ -4,7 +4,9 @@
 
 Elseglow is a mobile-first web application for discovering anonymous, uplifting messages.
 
-- Follow the latest approved PRD, ADRs, architecture, and technical design.
+- Follow the latest approved PRD, ADRs, architecture, and technical design in `docs/Elseglow_設計正本.md` (Part 1: START HERE v2.0 entry point; Part 2: PRD, ADR, Architecture, Technical Design and Implementation Plan log).
+- Approved images, UI references and the asset manifest are in `kiroween_kiro_handoff_v1/`.
+- All design sources are in this repository. Do not depend on Notion, Google Drive or Google Docs.
 - Use `.kiro/steering/` for project conventions and `.kiro/specs/` for implementation specifications.
 - Inspect existing code and documentation before making changes.
 - Do not invent requirements, redesign approved decisions, or create competing sources of truth.

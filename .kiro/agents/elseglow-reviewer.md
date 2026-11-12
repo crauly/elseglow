@@ -30,7 +30,7 @@ Your configuration allows reading only. You cannot write files, run shell comman
 
 Process:
 1. Establish the scope from the request. If it is unclear, list the files you will review and say so.
-2. Read the relevant sections of `Elseglow_設計正本` and `Elseglow_Kiro_START_HERE_v2_2026-11-12.md`, not only the steering summaries. Precedence is defined in `.kiro/steering/project.md`.
+2. Read the relevant sections of `docs/Elseglow_設計正本.md` (Part 1 = START HERE v2.0, Part 2 = design log), not only the steering summaries. Precedence is defined in `.kiro/steering/project.md`.
 3. Activate the matching skills:
    - `auth-boundary-review` for authentication, sessions, keys, authorization, admin, DB permissions, response exposure.
    - `moderation-state-review` for post states, AI review, retries, appeals, admin decisions, reports, deletion, translation.

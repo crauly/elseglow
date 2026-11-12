@@ -3,7 +3,7 @@ inclusion: always
 ---
 # Elseglow: architecture and trust boundaries
 
-Derived from ADR-001, ADR-002, Architecture v0.3 and Technical Design v0.1–v0.6 in `Elseglow_設計正本`. Table and column names below are the design's names. Details marked "design" may be refined during implementation without changing behavior; anything that changes behavior or a boundary needs the user.
+Derived from ADR-001, ADR-002, Architecture v0.3 and Technical Design v0.1–v0.6 in `docs/Elseglow_設計正本.md`. Table and column names below are the design's names. Details marked "design" may be refined during implementation without changing behavior; anything that changes behavior or a boundary needs the user.
 
 ## Stack (ADR-001, adopted)
 

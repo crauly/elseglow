@@ -18,7 +18,7 @@ Changes in any of:
 
 1. The diff or the list of changed files (from the user or the PR).
 2. `.kiro/steering/architecture.md` sections "Authentication", "Database access", "Public, owner and admin boundaries".
-3. The design source: `Elseglow_設計正本`, sections "Technical Design v0.3", "Technical Design v0.4", "Technical Design v0.6" A and B.
+3. The design source: `docs/Elseglow_設計正本.md`, sections "Technical Design v0.3", "Technical Design v0.4", "Technical Design v0.6" A and B.
 4. Test files and test output provided by the builder, if any.
 
 ## Verification procedure

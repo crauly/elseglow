@@ -6,7 +6,7 @@ description: Check Elseglow work against the approved acceptance criteria - PRD 
 
 ## Applies to
 
-- Completion of an Implementation Plan step A–F (see `Elseglow_設計正本`, "工程5 Implementation Plan v1.0" §2, and START HERE v2.0 "Kiro実装の実行順序").
+- Completion of an Implementation Plan step A–F (see `docs/Elseglow_設計正本.md`, "工程5 Implementation Plan v1.0" §2, and START HERE v2.0 "Kiro実装の実行順序").
 - A PR that claims to implement user-visible behavior.
 - A pre-submission check.
 
@@ -14,8 +14,8 @@ description: Check Elseglow work against the approved acceptance criteria - PRD 
 
 1. The scope: step letter, PR, or feature list.
 2. `.kiro/steering/project.md` (AC summary, ja/en, UI and assets, hackathon conditions).
-3. The full AC wording in `Elseglow_設計正本`, "Kiro引渡し用：PRD受け入れ条件" and "第2工程PRD完了承認".
-4. `Elseglow_Kiro_START_HERE_v2_2026-11-12.md`, sections "受入と提出条件", "UI・背景と権限境界", "提出版の言語仕様".
+3. The full AC wording in `docs/Elseglow_設計正本.md`, "Kiro引渡し用：PRD受け入れ条件" and "第2工程PRD完了承認".
+4. `docs/Elseglow_設計正本.md` Part 1 (START HERE v2.0), sections "受入と提出条件", "UI・背景と権限境界", "提出版の言語仕様".
 5. Evidence from the builder: test output, screenshots, recorded manual checks, `docs/kiro-harness-evidence.md`.
 6. The code, to confirm that the evidence corresponds to the implementation.
 

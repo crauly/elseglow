@@ -9,15 +9,15 @@ This file points to the approved specification and records only decisions stated
 
 | Priority | Source | Local path | Notes |
 |---|---|---|---|
-| 1 | START HERE v2.0 (2026-11-12) | `Elseglow_Kiro_START_HERE_v2_2026-11-12.md` | Entry point. Overrides older scope, brand and language decisions. |
-| 2 | Design SSOT: PRD AC01–AC13, ADR-001/002, Architecture v0.1–v0.3, Technical Design v0.1–v0.6, Implementation Plan v1.0, later dated decisions | `Elseglow_設計正本` (UTF-8 Markdown, no file extension) | Append-only log. A later dated section overrides an earlier one. The opening sections ("PRD in progress", "auth undecided", "architecture not started") are historical snapshots. |
+| 1 | START HERE v2.0 (2026-11-12) | `docs/Elseglow_設計正本.md`, Part 1 | Entry point. Overrides older scope, brand and language decisions. |
+| 2 | Design SSOT: PRD AC01–AC13, ADR-001/002, Architecture v0.1–v0.3, Technical Design v0.1–v0.6, Implementation Plan v1.0, later dated decisions | `docs/Elseglow_設計正本.md`, Part 2 | Append-only log. A later dated section overrides an earlier one. The opening sections ("PRD in progress", "auth undecided", "architecture not started") are historical snapshots. |
 | 3 | UI Design Pack, adopted icon, 6 backgrounds | `kiroween_kiro_handoff_v1/` + `asset-manifest.json` | Visual reference and asset SSOT. |
 | 4 | `kiroween_kiro_handoff_v1/README-KIRO.md` | | Written before the brand and the ja/en scope were final. Reference only; do not promote its wording to requirements. |
 | 5 | Older options, image mocks | `kiroween_kiro_handoff_v1/references/` | Dummy text and numbers in mocks (500 characters, dates, like counts, other icons, tabs, bell) are not spec. |
 
-The online originals are private Google Docs. Their links were removed from this public repository on 2026-11-12. The local `Elseglow_設計正本` is the copy available in this workspace; its equality with the online version has not been verified.
+All sources are files in this repository. Kiro development needs no access to Notion, Google Drive or Google Docs; do not request or follow such links. Places where an external link was removed are marked "（外部参照削除）" in the design doc; the content needed for design is in the repository.
 
-Known source ambiguity: START HERE v2.0 and the last section of `Elseglow_設計正本` ("画像ZIP引渡しの解消") each named a different private Google Doc as the entry point. They may be the design doc and the START HERE doc respectively; this is unconfirmed. Ask the user if it matters.
+Mentions of "Vault", "Google Doc", "Drive" or "Notion" in the design log are history. They do not name a source to consult.
 
 Read the relevant design section before implementing or reviewing a feature. Quote the section heading when you rely on it.
 

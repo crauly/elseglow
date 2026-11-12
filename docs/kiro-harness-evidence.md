@@ -46,6 +46,12 @@ Not created: hooks (no hook with a clear need and trigger was identified), works
 - Private Google Docs, Google Drive and Notion links were replaced with "（非公開リンクのため削除）" in START HERE, `Elseglow_設計正本`, `README-KIRO.md` and `README-ICON.md`. Public official URLs (contest rules, vendor docs, trademark offices) were kept.
 - `CHECKSUMS.sha256` entries for the two README files were updated to their edited contents; images are unchanged and still match their original hashes.
 
+### Design source unification (2026-11-12)
+
+- Remote `origin/main` (`0f42732`, `docs/Elseglow_設計正本.md`) was merged into the local history with `--allow-unrelated-histories` on branch `chore/design-source-unify`. No history was rewritten on the remote.
+- The repository doc was compared line by line with the previous local copies (START HERE v2.0 and the design log). Content missing from it was restored there: the START HERE sections "受領確認（未完の事項）" and "画像原本の受渡し完了", and the design log statements "実装実体の正本…`.kiro`に維持", "工程への影響…AC01〜AC13は維持", and "未接続事実". Link placeholders that pointed to the wrong target were corrected. The only dropped item is the Notion progress-link line.
+- The root copies `Elseglow_設計正本` and `Elseglow_Kiro_START_HERE_v2_2026-11-12.md` were removed so there is one design source. `AGENTS.md`, steering, skills and agents now reference `docs/Elseglow_設計正本.md`.
+
 ### Not verified
 
 - Steering, skills and agents being loaded by the IDE after a reload.

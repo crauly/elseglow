@@ -1,7 +1,7 @@
 # Kiroween 2026 — Kiro 実装引渡し素材 v1.0
 
 ## 正式な優先順位
-1. PRD AC01–AC13 と採用済み ADR-001/002、および正式な後続決定： （非公開リンクのため削除）
+1. PRD AC01–AC13 と採用済み ADR-001/002、および正式な後続決定： `docs/Elseglow_設計正本.md`（本リポジトリ内）
 2. 採用アイコン原本：`assets/app-icon/approved-original-reference.png`（下記の原本の表示アイコン部分を切り出した `icon-original-crop-172.png` も同梱）
 3. 背景画像6点と `asset-manifest.json` のID対応
 4. 参考UI画像：`references/`（見た目の参考資料であり、仮の数字・文言や別アイコンは正式仕様にしない）

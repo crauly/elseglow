@@ -17,7 +17,7 @@ Changes in any of:
 
 1. The diff or changed files.
 2. `.kiro/steering/architecture.md` sections "Post state machine", "Moderation flow", "Deletion", "Translation".
-3. The design source `Elseglow_設計正本`, sections "Architecture v0.3", "Technical Design v0.1" §2, "Technical Design v0.2", "Technical Design v0.4" §2–3, "Technical Design v0.5" §2–3, "Technical Design v0.6" C, and the ja/en sections of START HERE v2.0.
+3. The design source `docs/Elseglow_設計正本.md`, sections "Architecture v0.3", "Technical Design v0.1" §2, "Technical Design v0.2", "Technical Design v0.4" §2–3, "Technical Design v0.5" §2–3, "Technical Design v0.6" C, and the ja/en sections of START HERE v2.0.
 4. Tests and the builder's test output, if any.
 
 ## Verification procedure

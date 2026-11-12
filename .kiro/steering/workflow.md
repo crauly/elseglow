@@ -7,7 +7,8 @@ Extends section 2 and 5 of `AGENTS.md`. Where they differ, `AGENTS.md` wins.
 
 ## Current state (2026-11-12)
 
-- `D:\app\elseglow` is a Git repository with base branch `main`. Remote `origin` is `https://github.com/crauly/elseglow` (public). Nothing has been pushed yet; the first push of `main` needs the user's go-ahead. Until `origin/main` exists, "synchronize with the base" means branching from the current local `main`.
+- `D:\app\elseglow` is a Git repository. Remote `origin` is `https://github.com/crauly/elseglow` (public); `origin/main` is the integration base. "Synchronize with the base" means `git fetch origin` and branching from an up-to-date `origin/main`. Update local `main` only by fast-forward (`git merge --ff-only origin/main`).
+- The design source is `docs/Elseglow_設計正本.md`; assets are in `kiroween_kiro_handoff_v1/`. No external design sources are used.
 - Do not commit private links (Google Docs, Google Drive, Notion) to this public repository.
 - `/.kiro` must stay committed (hackathon rule). An OSI license is still to be chosen by the user. `.gitignore` excludes `*Zone.Identifier`, `.env*` (except `.env.example`), `node_modules` and build output.
 
@@ -27,7 +28,7 @@ Extends section 2 and 5 of `AGENTS.md`. Where they differ, `AGENTS.md` wins.
 
 PR description contains:
 
-1. What changed and why, linked to the design section (heading in `Elseglow_設計正本`) and the acceptance criteria (AC01–AC13, ja/en) it serves.
+1. What changed and why, linked to the design section (heading in `docs/Elseglow_設計正本.md`) and the acceptance criteria (AC01–AC13, ja/en) it serves.
 2. Boundaries touched: auth, admin, state transitions, public response, DB permissions, external API.
 3. Tests added or run, with the actual command and result. Write "not run" if not run.
 4. Open questions and any deviation from the design. Deviations need user approval before merge.
