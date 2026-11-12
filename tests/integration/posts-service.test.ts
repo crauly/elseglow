@@ -163,7 +163,7 @@ describe("ownPosts and deletePost", () => {
         `update app_private.posts set created_at = timestamptz '2026-01-01 00:00:00.000000+00' + (numbered.n * interval '1 microsecond')
          from (select id as pid, row_number() over (order by created_at) as n from app_private.posts where owner_id = $1) numbered
          where id = numbered.pid`,
-        [owner.accountId],
+        [owner.kind === "account" ? owner.accountId : ""],
       );
       await tx.unsafe("alter table app_private.posts enable trigger posts_guard");
     });
