@@ -12,7 +12,8 @@
     "test:integration": "vitest run --project integration",
     "test:db:up": "docker run -d --rm --name elseglow-test-pg -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:54329:5432 postgres:17-alpine",
     "test:db:down": "docker stop elseglow-test-pg",
-    "db:migrate": "tsx db/cli.ts"
+    "db:migrate": "tsx db/cli.ts",
+    "db:promote-admin": "tsx db/promote-admin-cli.ts"
   },
   "dependencies": {
     "@noble/curves": "2.4.0",

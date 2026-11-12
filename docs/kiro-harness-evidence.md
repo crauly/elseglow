@@ -92,6 +92,24 @@ PR #2 through the cycle (actual results):
 
 Script checks: watch handler on PR #2 returned `new-activity` (`codex-clean`) on the first poll and `idle` with the same cursor on the second; it runs under PowerShell (`'…' | node scripts/workflow/codex-watch.mjs`). Merge gate returned `Kiro review on head is missing` before the verdict was recorded and passed afterwards. Recipe structure checked with a script (unique ids, 10 steps, all repeats capped, watch idle timeout, template references resolve to earlier producers); Kiro's `validate_workflow` tool was not available to this session.
 
+## 2026-11-13: Implementation Plan step B (authentication) via the elseglow-delivery recipe
+
+Run mode: the session had no way to start `/workflow-run`, so the recipe steps were followed by hand in order (select-step from GitHub state, spec, tasks, Kiro review, PR, Codex, gate). Steering used: architecture.md (Authentication, Database access), coding-standards.md, workflow.md. Libraries: `@noble/curves` 2.4.0 and `@noble/hashes` 2.4.0 (pinned; TD v0.3 names the noble libraries), Web Crypto for PBKDF2 and AES-GCM. Spec: `.kiro/specs/step-b/tasks.md` (T1-T8).
+
+| Check | Command | Result |
+|---|---|---|
+| Types | `npm run typecheck` | exit 0 |
+| Lint | `npm run lint` | exit 0, no warnings |
+| Unit tests | `npm test` | 6 files, 67 tests passed |
+| Integration tests (PostgreSQL 17.11 in Docker) | `npm run test:integration` | 5 files, 59 tests passed |
+| Build | `npm run build` | succeeded; `/api/auth/challenge`, `/verify`, `/logout` dynamic |
+| Mutation check | removed `consumed_at is null` from the challenge consume statement | 2 reuse tests failed (restored afterwards) |
+| Admin CLI | `npm run db:promote-admin` on a scratch DB | unknown key: exit 1, nothing changed; registered key: promoted, role `admin` |
+
+Acceptance (Implementation Plan v1.0 §2 B): used, expired, wrong-purpose, wrong-key, wrong-origin and failed challenges cannot be reused (`auth-service.test.ts`); restoring the backup on a second device gives the same account id (`auth-api.test.ts`); no API creates an admin and `app_runtime` cannot promote (`promote-admin.test.ts`, `db-permissions.test.ts`); signature and backup tests pass (`signing.test.ts`, `backup.test.ts`).
+
+Not covered in this step: no screens (step F), `actionActor` has no Server Action to run through yet, per-client rate limiting and PBKDF2 timing on real devices are open decisions listed in the spec.
+
 ### Not verified
 
 - Steering, skills and agents being loaded by the IDE after a reload.

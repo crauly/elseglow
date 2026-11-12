@@ -10,6 +10,8 @@ export type TestDatabase = {
   owner: Sql;
   /** Connection as app_runtime with the same options the app uses. */
   runtime: Sql;
+  /** Connection URL of the app_runtime role, for code that builds its own client (DATABASE_URL). */
+  runtimeUrl: string;
   drop: () => Promise<void>;
 };
 
@@ -63,6 +65,7 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   return {
     owner,
     runtime,
+    runtimeUrl: runtimeUrl.toString(),
     drop: async () => {
       await runtime.end();
       await owner.end();

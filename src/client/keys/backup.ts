@@ -165,10 +165,9 @@ export async function decryptBackup(input: unknown, passphrase: string): Promise
   let secretKey: Uint8Array;
   try {
     const key = await deriveKey(passphrase, salt, backup.kdf.iterations);
-    const { ciphertext: _omitted, ...header } = backup;
     secretKey = new Uint8Array(
       await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: iv as BufferSource, additionalData: additionalData(header) as BufferSource },
+        { name: "AES-GCM", iv: iv as BufferSource, additionalData: additionalData(backup) as BufferSource },
         key,
         ciphertext as BufferSource,
       ),
