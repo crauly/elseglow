@@ -114,7 +114,17 @@ export async function loadPr(url) {
     kiroReview: kiroReviewFor(pr.comments.nodes, pr.headRefOid, data.viewer.login),
     failedChecks,
     pendingChecks,
+    changedFiles: await loadChangedFiles(owner, repo, number),
   };
+}
+
+/** Every changed path of the PR, including the old path of a rename. */
+async function loadChangedFiles(owner, repo, number) {
+  const out = await gh([
+    "api", `repos/${owner}/${repo}/pulls/${number}/files`, "--paginate",
+    "--jq", ".[] | .filename, (.previous_filename // empty)",
+  ]);
+  return out.split(/\r?\n/).filter(Boolean);
 }
 
 /** Codex keeps one summary comment with a machine-readable state marker; it is edited in place. */

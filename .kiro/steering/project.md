@@ -72,7 +72,7 @@ Short form. The full wording is in the design SSOT under "Kiro引渡し用：PRD
 
 - Production AI moderation or translation API connection, billing setup, cost limits.
 - Deployment, publishing, hackathon submission, external account changes.
-- Merging, pushing to `main`, force-push, branch deletion, destructive data operations.
+- Pushing to `main`, force-push, branch deletion, destructive data operations. Merging a regular development PR is pre-authorized when the merge gate passes (`AGENTS.md` merge policy); PRs touching the approval path need the user.
 - Any change to PRD meaning, approved ADRs, approval boundaries or the original design assets.
 - AI output is never administrator approval.
 
