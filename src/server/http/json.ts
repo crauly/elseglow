@@ -3,12 +3,13 @@ import type { z } from "zod";
 import { appError, type AppError } from "@/server/errors";
 import { err, ok, type Result } from "@/shared/result";
 
-const MAX_BODY_CHARS = 4096;
+const DEFAULT_MAX_BODY_CHARS = 4096;
 
 /** Reads a small JSON body and validates it. Any problem is reported as validation_failed. */
 export async function parseJsonBody<S extends z.ZodType>(
   request: Request,
   schema: S,
+  maxChars: number = DEFAULT_MAX_BODY_CHARS,
 ): Promise<Result<z.infer<S>, AppError>> {
   let text: string;
   try {
@@ -16,7 +17,7 @@ export async function parseJsonBody<S extends z.ZodType>(
   } catch {
     return err(appError("validation_failed"));
   }
-  if (text.length > MAX_BODY_CHARS) {
+  if (text.length > maxChars) {
     return err(appError("validation_failed"));
   }
   let json: unknown;
