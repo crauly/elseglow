@@ -61,6 +61,8 @@ describe("evaluateGate", () => {
     "vitest.config.mts",
     ".gitignore",
     "Agents.md",
+    "src/AGENTS.md",
+    "src/app/api/agents.md",
     ".KIRO/agents/elseglow-reviewer.md",
     "Scripts/Workflow/gate.mjs",
     "docs/Elseglow_設計正本.md".normalize("NFD"),
@@ -75,7 +77,7 @@ describe("evaluateGate", () => {
 describe("protectedChanges", () => {
   it("ignores ordinary paths, including look-alikes", () => {
     expect(
-      protectedChanges(["src/app/page.tsx", "docs/database.md", "my-AGENTS.md", "scripts/other.mjs", ".kiro/specs/step-c/tasks.md", "package.json"]),
+      protectedChanges(["src/app/page.tsx", "docs/database.md", "my-AGENTS.md", "scripts/other.mjs", "docs/AGENTS-notes.md", "src/agents.ts", ".kiro/specs/step-c/tasks.md", "package.json"]),
     ).toEqual([]);
   });
 });

@@ -3,8 +3,10 @@
 //
 // Deliberately not listed: package.json / package-lock.json (dependency changes are ordinary
 // development; CI installs from the lockfile and the reviewer checks dependency changes).
+/** Agent instruction files: protected at any directory depth (scoped AGENTS.md overrides its ancestors). */
+export const PROTECTED_BASENAMES = ["AGENTS.md"];
+
 export const PROTECTED_EXACT = [
-  "AGENTS.md",
   "docs/Elseglow_設計正本.md",
   "vitest.config.mts",
   ".gitignore",
@@ -30,13 +32,15 @@ export const PROTECTED_PREFIXES = [
 const canonical = (path) => path.normalize("NFC").replace(/\\/g, "/").toLowerCase();
 const exact = new Set(PROTECTED_EXACT.map(canonical));
 const prefixes = PROTECTED_PREFIXES.map(canonical);
+const basenames = new Set(PROTECTED_BASENAMES.map(canonical));
 
 /** Returns the changed paths (including rename sources) that need the user's approval. */
 export function protectedChanges(paths) {
   return [...new Set(paths)]
     .filter((path) => {
       const value = canonical(path);
-      return exact.has(value) || prefixes.some((prefix) => value.startsWith(prefix));
+      const basename = value.slice(value.lastIndexOf("/") + 1);
+      return exact.has(value) || basenames.has(basename) || prefixes.some((prefix) => value.startsWith(prefix));
     })
     .sort();
 }
