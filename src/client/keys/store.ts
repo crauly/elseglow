@@ -15,13 +15,6 @@ const DB_NAME = "elseglow-keys";
 const STORE = "keys";
 const RECORD_KEY = "primary";
 
-function request<T>(req: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
 function openDatabase(factory: IDBFactory): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const open = factory.open(DB_NAME, 1);
@@ -31,11 +24,30 @@ function openDatabase(factory: IDBFactory): Promise<IDBDatabase> {
   });
 }
 
+/**
+ * Runs one request and resolves only when the whole transaction has committed. A request can
+ * succeed and the transaction still abort (for example when persisting fails), so a successful
+ * request alone must never be reported as a successful save.
+ */
+function runTransaction<T>(db: IDBDatabase, mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE, mode);
+    const request = run(transaction.objectStore(STORE));
+    let result: T;
+    request.onsuccess = () => {
+      result = request.result;
+    };
+    transaction.oncomplete = () => resolve(result);
+    transaction.onerror = () => reject(transaction.error ?? request.error);
+    transaction.onabort = () => reject(transaction.error ?? request.error ?? new Error("IndexedDB transaction aborted"));
+  });
+}
+
 export function createIndexedDbKeyStore(factory: IDBFactory = indexedDB): EncryptedKeyStore {
   async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
     const db = await openDatabase(factory);
     try {
-      return await request(run(db.transaction(STORE, mode).objectStore(STORE)));
+      return await runTransaction(db, mode, run);
     } finally {
       db.close();
     }
