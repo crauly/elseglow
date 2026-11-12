@@ -1,12 +1,30 @@
-import { BRAND } from "@/shared/brand";
+import { Suspense } from "react";
+import { db } from "@/server/db/client";
+import { viewer } from "@/server/http/viewer";
+import { publicFeed } from "@/server/services/posts";
+import { t } from "@/shared/i18n/messages";
+import { FeedViewer } from "./_components/feed-viewer";
+import { BrandHeader, Shell } from "./_components/shell";
 
-// Placeholder until the public feed (step C). Logged-out screens have no tab bar or floating post button.
+/** Public random feed (AC01, AC02). No login needed; no author, time or counts are shown. */
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
-      <h1 className="text-4xl font-semibold">{BRAND.name}</h1>
-      <p className="text-base">{BRAND.japaneseName}</p>
-      <p className="text-sm">{BRAND.subtitle}</p>
-    </main>
+    <Suspense fallback={<BrandHeader />}>
+      <FeedScreen />
+    </Suspense>
+  );
+}
+
+async function FeedScreen() {
+  const { actor, locale } = await viewer();
+  const items = await publicFeed(db());
+  return (
+    <Shell locale={locale} signedIn={actor.kind === "account"} current="feed">
+      <h1 className="sr-only">{t(locale, "feedTitle")}</h1>
+      <FeedViewer
+        initial={items}
+        labels={{ next: t(locale, "feedNext"), empty: t(locale, "feedEmpty"), error: t(locale, "feedError") }}
+      />
+    </Shell>
   );
 }

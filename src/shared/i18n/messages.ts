@@ -1,0 +1,105 @@
+import type { Language } from "@/shared/posts/api";
+
+/**
+ * UI text catalog, ja and en only (START HERE v2.0). Every user-facing string lives here.
+ * Tone follows AC13: calm and polite, about the content, never about the person.
+ */
+const ja = {
+  feedTitle: "誰かの小さな光",
+  feedNext: "次の投稿へ",
+  feedEmpty: "まだ読める投稿がありません。また少しあとで来てみてください。",
+  feedError: "投稿を読み込めませんでした。通信の状態を確かめて、もう一度お試しください。",
+  navFeed: "読む",
+  navPost: "書く",
+  navMine: "わたしの投稿",
+  postTitle: "小さな喜びや気づきを、短い言葉で",
+  postPlaceholder: "今日見つけた、ちいさなこと",
+  postRemaining: "残り {n} ポイント",
+  postOver: "{n} ポイント多いようです。少し短くしてみてください。",
+  postBackground: "背景",
+  postBackgroundAuto: "おまかせ",
+  postSubmit: "送る",
+  postSending: "送っています…",
+  postDone: "受け付けました。確認が終わると、誰かのもとに届きます。",
+  postSignInRequired: "投稿するにはログインが必要です。",
+  postErrorNetwork: "送信できたか確かめられませんでした。文はそのまま残しています。もう一度「送る」を押しても、同じ投稿が二つになることはありません。",
+  postErrorInvalid: "この文はまだ送れません。長さや内容を見直してから、もう一度お試しください。",
+  postErrorConflict: "この下書きはすでに別の内容で送られています。新しく書き直してください。",
+  postErrorSession: "ログインの期限が切れたようです。文はそのまま残しています。",
+  postNew: "新しく書く",
+  mineTitle: "わたしの投稿",
+  mineEmpty: "まだ投稿はありません。",
+  mineMore: "さらに表示",
+  mineDelete: "削除する",
+  mineDeleteConfirm: "この投稿を削除しますか？削除すると元に戻せません。",
+  mineDeleteFailed: "削除できませんでした。もう一度お試しください。",
+  mineSignInRequired: "自分の投稿を見るにはログインが必要です。",
+  status_reviewing: "確認中",
+  status_published: "公開中",
+  status_rejected: "公開できませんでした",
+  status_held: "運営の確認待ち",
+  status_unpublished: "公開を停止しました",
+  status_deleted: "削除済み",
+  languageLabel_ja: "日本語",
+  languageLabel_en: "English",
+};
+
+type Messages = typeof ja;
+
+const en: Messages = {
+  feedTitle: "A small light from someone",
+  feedNext: "Next post",
+  feedEmpty: "There is nothing to read yet. Please come back a little later.",
+  feedError: "Posts could not be loaded. Please check your connection and try again.",
+  navFeed: "Read",
+  navPost: "Write",
+  navMine: "My posts",
+  postTitle: "Share a small joy or discovery in a few words",
+  postPlaceholder: "Something small you noticed today",
+  postRemaining: "{n} points left",
+  postOver: "About {n} points too long. Please try making it a little shorter.",
+  postBackground: "Background",
+  postBackgroundAuto: "Surprise me",
+  postSubmit: "Send",
+  postSending: "Sending…",
+  postDone: "Received. Once it has been checked, it will reach someone.",
+  postSignInRequired: "Please sign in to post.",
+  postErrorNetwork: "We could not confirm that it was sent. Your text is still here. Pressing Send again will not create a second post.",
+  postErrorInvalid: "This text cannot be sent yet. Please review its length and content and try again.",
+  postErrorConflict: "This draft was already sent with different text. Please start a new one.",
+  postErrorSession: "Your sign-in seems to have expired. Your text is still here.",
+  postNew: "Write another",
+  mineTitle: "My posts",
+  mineEmpty: "No posts yet.",
+  mineMore: "Show more",
+  mineDelete: "Delete",
+  mineDeleteConfirm: "Delete this post? This cannot be undone.",
+  mineDeleteFailed: "The post could not be deleted. Please try again.",
+  mineSignInRequired: "Please sign in to see your posts.",
+  status_reviewing: "Being checked",
+  status_published: "Published",
+  status_rejected: "Could not be published",
+  status_held: "Waiting for a moderator",
+  status_unpublished: "Unpublished",
+  status_deleted: "Deleted",
+  languageLabel_ja: "日本語",
+  languageLabel_en: "English",
+};
+
+export type MessageKey = keyof Messages;
+export const MESSAGES: Record<Language, Messages> = { ja, en };
+
+export function t(locale: Language, key: MessageKey, values: Record<string, string | number> = {}): string {
+  return MESSAGES[locale][key].replace(/\{(\w+)\}/g, (_all, name: string) => String(values[name] ?? ""));
+}
+
+/** Picks ja or en: an explicit cookie choice first, then the browser's Accept-Language. */
+export function resolveLocale(cookieValue: string | undefined, acceptLanguage: string | null): Language {
+  if (cookieValue === "ja" || cookieValue === "en") return cookieValue;
+  for (const part of (acceptLanguage ?? "").split(",")) {
+    const tag = part.trim().split(";")[0]?.toLowerCase() ?? "";
+    if (tag.startsWith("ja")) return "ja";
+    if (tag.startsWith("en")) return "en";
+  }
+  return "ja";
+}
