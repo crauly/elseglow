@@ -38,11 +38,21 @@ const cursor = request.cursor ?? {};
 const config = request.config ?? {};
 const workspacePath = request.workspacePath ?? process.cwd();
 
+/** null only when the file does not exist; any other read or parse error is a transient (idle) poll. */
 async function readJson(path) {
+  let text;
   try {
-    return JSON.parse(await readFile(resolve(workspacePath, path), "utf8"));
+    text = await readFile(resolve(workspacePath, path), "utf8");
+  } catch (error) {
+    if (error?.code === "ENOENT") return null;
+    process.stderr.write(`Cannot read ${path}: ${error?.code ?? error}\n`);
+    process.exit(1);
+  }
+  try {
+    return JSON.parse(text);
   } catch {
-    return null;
+    process.stderr.write(`${path} is not valid JSON yet\n`);
+    process.exit(1);
   }
 }
 
@@ -88,10 +98,15 @@ const next = { ...cursor };
 
 const codexDoneOnHead =
   pr.codex.parsed && pr.codex.commitSha === pr.headSha && pr.codex.status === "completed";
+// Report each (head, result) pair once, so findings that the user resolves on the same head
+// (declined-findings path) still wake the responder with codex-clean.
 const outstanding = pr.codexFindings.threads.length > 0 || pr.codex.hasUnresolvedFindings === true;
-if (codexDoneOnHead && cursor.codexReportedHead !== pr.headSha && (outstanding || pr.pendingChecks === 0)) {
+const result = outstanding ? "findings" : "clean";
+const alreadyReported = cursor.codexReportedHead === pr.headSha && cursor.codexReportedResult === result;
+if (codexDoneOnHead && !alreadyReported && (outstanding || pr.pendingChecks === 0)) {
   events.push(outstanding ? "codex-findings" : "codex-clean");
   next.codexReportedHead = pr.headSha;
+  next.codexReportedResult = result;
 }
 if (pr.failedChecks.length && cursor.checksReportedHead !== pr.headSha) {
   events.push("checks-failed");
