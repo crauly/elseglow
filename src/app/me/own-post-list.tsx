@@ -1,11 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import type { MESSAGES } from "@/shared/i18n/messages";
-import { ownPostsResponseSchema, type Language, type OwnPostsResponse } from "@/shared/posts/api";
+import { ownPostsResponseSchema, type Language, type OwnPost, type OwnPostsResponse } from "@/shared/posts/api";
 import { PostCard } from "../_components/post-card";
 
 type Messages = (typeof MESSAGES)["ja"];
+
+const subscribeNothing = () => () => {};
+
+/**
+ * The time is formatted in the reader's time zone only after hydration; the server render shows
+ * no clock text, so server and browser output never differ.
+ */
+function useHydrated(): boolean {
+  return useSyncExternalStore(subscribeNothing, () => true, () => false);
+}
+
+function mergeById(current: OwnPost[], incoming: OwnPost[]): OwnPost[] {
+  const known = new Set(current.map((item) => item.id));
+  return [...current, ...incoming.filter((item) => !known.has(item.id))];
+}
 
 export function OwnPostList({
   locale,
@@ -18,7 +33,10 @@ export function OwnPostList({
 }) {
   const [items, setItems] = useState(initial.items);
   const [cursor, setCursor] = useState(initial.nextCursor);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
+  const hydrated = useHydrated();
   const dateFormat = new Intl.DateTimeFormat(locale === "ja" ? "ja-JP" : "en-US", { dateStyle: "medium", timeStyle: "short" });
 
   async function remove(id: string) {
@@ -34,15 +52,26 @@ export function OwnPostList({
   }
 
   async function more() {
-    if (!cursor) return;
-    const response = await fetch(`/api/posts/mine?cursor=${encodeURIComponent(cursor)}`, { credentials: "same-origin" });
-    const parsed = ownPostsResponseSchema.safeParse(await response.json());
-    if (!response.ok || !parsed.success) return;
-    setItems((current) => [...current, ...parsed.data.items]);
-    setCursor(parsed.data.nextCursor);
+    // One page request at a time; a second click while loading does nothing.
+    if (!cursor || inFlight.current) return;
+    inFlight.current = true;
+    setLoadingMore(true);
+    try {
+      const response = await fetch(`/api/posts/mine?cursor=${encodeURIComponent(cursor)}`, { credentials: "same-origin" });
+      const parsed = ownPostsResponseSchema.safeParse(await response.json());
+      if (!response.ok || !parsed.success) throw new Error("page");
+      setItems((current) => mergeById(current, parsed.data.items));
+      setCursor(parsed.data.nextCursor);
+    } catch {
+      setError(messages.feedError);
+    } finally {
+      inFlight.current = false;
+      setLoadingMore(false);
+    }
   }
 
-  if (!items.length) return <p className="mt-10 text-center text-sm text-stone-600">{messages.mineEmpty}</p>;
+  // The empty state is final only when there is no older page left to load.
+  if (!items.length && !cursor) return <p className="mt-10 text-center text-sm text-stone-600">{messages.mineEmpty}</p>;
   return (
     <div className="flex flex-col gap-6">
       {error ? (
@@ -58,7 +87,7 @@ export function OwnPostList({
             </PostCard>
             <div className="flex items-center justify-between text-xs text-stone-600">
               <span>
-                <time dateTime={post.createdAt}>{dateFormat.format(new Date(post.createdAt))}</time>
+                <time dateTime={post.createdAt}>{hydrated ? dateFormat.format(new Date(post.createdAt)) : ""}</time>
                 {" · "}
                 {messages[`status_${post.status}`]}
               </span>
@@ -70,7 +99,12 @@ export function OwnPostList({
         ))}
       </ul>
       {cursor ? (
-        <button type="button" onClick={more} className="self-center rounded-full border border-stone-300 px-5 py-2 text-sm">
+        <button
+          type="button"
+          onClick={more}
+          disabled={loadingMore}
+          className="self-center rounded-full border border-stone-300 px-5 py-2 text-sm disabled:opacity-50"
+        >
           {messages.mineMore}
         </button>
       ) : null}

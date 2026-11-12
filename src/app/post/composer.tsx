@@ -101,6 +101,8 @@ export function Composer({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
+      {/* The draft is locked while it is being sent, so what was sent is what the user sees. */}
+      <fieldset disabled={state === "sending"} className="flex flex-col gap-4">
       <textarea
         value={body}
         onChange={(event) => setBody(event.target.value)}
@@ -113,7 +115,7 @@ export function Composer({
       <p id={counterId} aria-live="polite" className={`text-right text-sm ${usage.withinLimit ? "text-stone-600" : "text-rose-700"}`}>
         {usage.withinLimit
           ? format(messages.postRemaining, usage.remainingPoints)
-          : format(messages.postOver, Math.ceil((usage.usedUnits - usage.limitUnits) / 3))}
+          : format(messages.postOver, Math.max(1, Math.ceil((usage.usedUnits - usage.limitUnits) / 3)))}
       </p>
 
       <fieldset>
@@ -141,6 +143,7 @@ export function Composer({
             </label>
           ))}
         </div>
+      </fieldset>
       </fieldset>
 
       {error ? (

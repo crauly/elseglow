@@ -46,3 +46,4 @@ From the Kiro review of step C (MINOR, not fixed here):
 - The post language is the UI locale at post time; the selector and the author's language come with step F.
 - Logged-out screens have no sign-in entry yet (step F screens). The brand text is a paragraph; the page h1 is visually hidden.
 - Evidence still missing: readability on each of the 6 backgrounds and a desktop-width check (step F).
+- Harness (approval path, user-approved PR): `codex-watch.mjs` only reports a Codex result for the current head. When a push lands while Codex is still reviewing the previous head, the finished review (with findings) never wakes the responder and the watch idles until its timeout. Observed on PR #6 (Codex finished on aa57515 after e4f1fb9 was pushed). Report unresolved Codex threads regardless of the reviewed commit.

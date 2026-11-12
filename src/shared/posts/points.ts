@@ -35,13 +35,20 @@ export type PointUsage = {
   withinLimit: boolean;
 };
 
+/**
+ * Storage bound of posts.body (CHECK char_length <= 1000, counted in code points). A text that
+ * fits the point budget can still exceed it, e.g. many combining marks on few graphemes.
+ */
+export const MAX_STORED_CODE_POINTS = 1000;
+
 export function pointUsage(text: string, limitPoints: number): PointUsage {
-  const usedUnits = countUnits(normalizePostBody(text));
+  const normalized = normalizePostBody(text);
+  const usedUnits = countUnits(normalized);
   const limitUnits = limitPoints * UNITS_PER_POINT;
   return {
     usedUnits,
     limitUnits,
     remainingPoints: Math.floor((limitUnits - usedUnits) / UNITS_PER_POINT),
-    withinLimit: usedUnits <= limitUnits,
+    withinLimit: usedUnits <= limitUnits && [...normalized].length <= MAX_STORED_CODE_POINTS,
   };
 }

@@ -79,6 +79,14 @@ describe("createPost", () => {
     }
   });
 
+  it("answers validation_failed, not a server error, for a text over the storage bound", async () => {
+    const text = ("x" + "\u0301".repeat(12)).repeat(80);
+    expect(await createPost(database.runtime, await newActor(), input(text))).toEqual({
+      ok: false,
+      error: { code: "validation_failed" },
+    });
+  });
+
   it.each([["empty", ""], ["whitespace only", " \n\t "]])("rejects an %s body", async (_label, body) => {
     expect(await createPost(database.runtime, await newActor(), input(body))).toEqual({
       ok: false,

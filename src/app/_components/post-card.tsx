@@ -14,7 +14,7 @@ export function PostCard({ backgroundId, lang, children }: { backgroundId: strin
     >
       <blockquote
         lang={lang}
-        className="mx-6 whitespace-pre-wrap rounded-2xl bg-white/80 px-5 py-4 text-center text-lg leading-relaxed text-stone-800 backdrop-blur-[2px]"
+        className="mx-6 min-w-0 max-w-[calc(100%-3rem)] whitespace-pre-wrap rounded-2xl bg-white/80 px-5 py-4 text-center text-lg leading-relaxed text-stone-800 [overflow-wrap:anywhere] backdrop-blur-[2px]"
       >
         {children}
       </blockquote>

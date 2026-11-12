@@ -34,6 +34,12 @@ describe("point counting (step C decision)", () => {
     expect(pointUsage("   ", 30).usedUnits).toBe(0);
   });
 
+  it("refuses a text that fits the points but not the 1000-code-point storage bound", () => {
+    const text = ("x" + "\u0301".repeat(12)).repeat(80);
+    expect(countUnits(normalizePostBody(text))).toBe(80);
+    expect(pointUsage(text, 30).withinLimit).toBe(false);
+  });
+
   it("follows the configured limit", () => {
     expect(pointUsage("あ".repeat(31), 40).withinLimit).toBe(true);
   });
