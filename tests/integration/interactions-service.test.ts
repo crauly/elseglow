@@ -161,6 +161,17 @@ describe("moderator decisions", () => {
     expect(await statusOf(post.id)).toBe("rejected");
   });
 
+  it("offer no appeal of a moderator's rejection, and accept no report on a post that is not published", async () => {
+    const admin = await newActor("admin");
+    const { author, post } = await postWith("hold");
+    expect((await decidePost(database.runtime, admin, post.id, { decision: "reject", ruleIds: ["off_purpose"] })).ok).toBe(true);
+    expect(await appealPost(database.runtime, author, post.id)).toEqual({ ok: false, error: { code: "conflict" } });
+    expect(await statusOf(post.id)).toBe("rejected");
+    expect(await reportPost(database.runtime, await newActor(), post.id, "other")).toEqual({ ok: false, error: { code: "not_found" } });
+    const reports = await database.owner`select 1 from app_private.reports where post_id = ${post.id}`;
+    expect(reports).toHaveLength(0);
+  });
+
   it("only unpublish a published post when asked; a report can be kept or lead to unpublishing", async () => {
     const admin = await newActor("admin");
     const { post } = await postWith("publish");

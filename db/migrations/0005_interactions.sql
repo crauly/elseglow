@@ -29,6 +29,8 @@ create unique index reports_one_open on app_private.reports (post_id, reporter_i
 create index reports_pending_idx on app_private.reports (created_at) where status = 'pending';
 create index reports_reporter_idx on app_private.reports (reporter_id);
 create index reports_resolved_by_idx on app_private.reports (resolved_by);
+-- Moderator queue: held posts, oldest first.
+create index posts_held_idx on app_private.posts (updated_at) where status = 'held';
 
 -- A resolved report is final.
 create function app_private.reports_guard() returns trigger

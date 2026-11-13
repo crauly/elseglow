@@ -127,7 +127,9 @@ class AppealExistsError extends Error {}
 
 /**
  * Owner appeal of a rejection: rejected -> held with an appeal record, in one transaction.
- * Returns false when the post is not the owner's rejected post (e.g. already appealed).
+ * Returns false when the post is not the owner's rejected post, when this revision was already
+ * appealed, or when a moderator made the rejection: the appeal goes to a moderator, so a
+ * moderator's own decision offers rewriting only (step E).
  */
 export async function appealRejected(sql: Sql, ownerId: AccountId, postId: string): Promise<boolean> {
   return sql.begin(async (tx) => {
@@ -137,6 +139,11 @@ export async function appealRejected(sql: Sql, ownerId: AccountId, postId: strin
       returning review_revision as revision, policy_version as "policyVersion"
     `;
     if (!row) return false;
+    const [decidedByModerator] = await tx`
+      select 1 from app_private.post_reviews
+      where post_id = ${postId} and revision = ${row.revision} and source = 'admin'
+    `;
+    if (decidedByModerator) throw new AppealExistsError();
     // One appeal per revision (unique index): a repeat is a conflict, not a server error.
     const inserted = await tx`
       insert into app_private.post_reviews (post_id, revision, source, decision, policy_version)

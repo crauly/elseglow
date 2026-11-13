@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { registerWithKey } from "@/client/auth/flow";
 import { generateKeyPair } from "@/shared/auth/keys";
-import { toBase64Url } from "@/shared/auth/encoding";
 import { adminQueueSchema, inboxResponseSchema } from "@/shared/interactions";
 import { createPostResponseSchema } from "@/shared/posts/api";
 import { newDevice, TEST_ORIGIN, type Device, type Route } from "./http-device";
@@ -50,7 +49,6 @@ async function signedIn(admin = false): Promise<Device> {
   if (admin) {
     await database.owner`update app_private.accounts set role = 'admin' where public_key = ${Buffer.from(keys.publicKey)}`;
   }
-  void toBase64Url;
   return device;
 }
 

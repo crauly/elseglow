@@ -60,12 +60,17 @@ export async function insertReport(
   sql: ISql,
   input: { postId: string; reporterId: AccountId; reason: ReportReason },
 ): Promise<"filed" | "not_found"> {
-  const [post] = await sql`select id from app_private.posts where id = ${input.postId} and status = 'published'`;
-  if (!post) return "not_found";
-  await sql`
-    insert into app_private.reports (post_id, reporter_id, reason_code)
-    values (${input.postId}, ${input.reporterId}, ${input.reason})
-    on conflict do nothing
+  // One statement: the post must be published at the moment the report is stored. A repeat while
+  // the earlier report is open is accepted without a second row.
+  const [result] = await sql<[{ published: boolean }]>`
+    with target as (
+      select id from app_private.posts where id = ${input.postId} and status = 'published'
+    ), inserted as (
+      insert into app_private.reports (post_id, reporter_id, reason_code)
+      select id, ${input.reporterId}, ${input.reason} from target
+      on conflict do nothing
+    )
+    select exists (select 1 from target) as published
   `;
-  return "filed";
+  return result?.published ? "filed" : "not_found";
 }

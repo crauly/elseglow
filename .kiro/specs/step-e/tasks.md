@@ -27,6 +27,7 @@ Follow-ups carried in: step C (bound the point-limit setting so `posts.body` CHE
 - **Report reasons**: `inappropriate`, `personal_info`, `advertising`, `off_purpose`, `other`; one open report per reporter and post.
 - **Rule versions**: an admin adds a version by submitting its JSON; it becomes active at once and the previous one is retired.
 - **Admin rejection wording**: "運営の確認の結果" with the rules, without a certainty sentence.
+- **No appeal of a moderator's rejection**: the appeal goes to a moderator, so a moderator's rejection offers rewriting only (a revision starts a new review). Enforced in `appealRejected`, not only in the screen.
 
 ## Out of scope
 
@@ -37,3 +38,6 @@ Admin retry of unfinished reviews and notifications (not required by the step); 
 - Abuse limits for reports and thank-yous beyond one per reporter/sender and post.
 
 ## Follow-ups
+
+- For the user: confirm the moderator wording without a certainty sentence (AC07), no appeal of a moderator's rejection, immediate activation of rule versions, and abuse limits.
+- Defense in depth considered and not added (the design puts admin authority in the service): a DB check that `post_reviews.source='admin'` rows name an admin, and a stricter `moderation_rules` status guard.
