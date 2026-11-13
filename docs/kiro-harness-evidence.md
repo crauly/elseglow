@@ -215,6 +215,8 @@ Kiro review on 4ccc1d9: CHANGES_REQUESTED (allowed `git diff*`/`git show*` could
 
 Kiro docs used (through the `introspect` agent and web fetch): permissions.md, custom-agents/subagents.md, workflows.md.
 
+Stop found while updating this PR with `main`: `git merge origin/main` opened an editor for the merge message and hung the call. The recipe and both rule copies now use `git merge --no-edit origin/main`, and the plain form asks.
+
 ### Not verified (permissions)
 
 - That Kiro loads the workspace `permissions.yaml` from `~/.kiro/workspace-roots/<hash>/` for this workspace, and which hash that is.
