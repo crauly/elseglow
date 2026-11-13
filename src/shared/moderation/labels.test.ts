@@ -17,4 +17,10 @@ describe("ruleLabel", () => {
     expect(ruleLabel(labels, "unknown_rule", 1)).toBe("unknown_rule");
     expect(ruleLabel(labels, "off_purpose", 9)).toBe("off_purpose");
   });
+
+  it("prefers the decision's version when a policy rule reuses a format rule id", () => {
+    const reused: RuleLabels = { ...labels, byVersion: { 3: { format_emoji: "運営の基準" } } };
+    expect(ruleLabel(reused, "format_emoji", 3)).toBe("運営の基準");
+    expect(ruleLabel(reused, "format_emoji", null)).toBe("絵文字");
+  });
 });

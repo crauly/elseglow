@@ -8,7 +8,11 @@ export type RuleLabels = {
   byVersion: Record<number, Record<string, string>>;
 };
 
-/** Label of a rule id for a decision made under `policyVersion` (format rules have no version). */
+/**
+ * Label of a rule id. A stored decision (`policyVersion` set) cites only rules of its version, so
+ * that version wins even if an admin reused a format rule id; format notices pass `null`.
+ */
 export function ruleLabel(labels: RuleLabels, ruleId: string, policyVersion: number | null): string {
-  return labels.format[ruleId] ?? (policyVersion === null ? undefined : labels.byVersion[policyVersion]?.[ruleId]) ?? ruleId;
+  const versioned = policyVersion === null ? undefined : labels.byVersion[policyVersion]?.[ruleId];
+  return versioned ?? labels.format[ruleId] ?? ruleId;
 }
