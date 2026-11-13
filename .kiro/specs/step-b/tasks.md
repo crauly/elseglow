@@ -39,4 +39,4 @@ From the Kiro review of step B (MINOR, not fixed in this step):
 - A successful sign-in does not revoke a session cookie the browser already holds; the old session lives until expiry or logout. Not required by the design; decide whether sign-in should replace it.
 - The "at most 5 open challenges per key" bound is soft: concurrent issues for one key can exceed it by a few. It is not a rate limit guarantee; see the open question on per-client limits.
 - `actionActor` is not yet exercised end to end; add the test with the first Server Action (step C).
-- Operator evidence still needed on the real Supabase project: Data API disabled, pooler compatibility (docs/database.md).
+- Operator evidence still needed on the real Supabase project: `app_private` not exposed and sealed (`npm run db:verify-shared`, issue #12; the shared project's Data API stays enabled), pooler compatibility (docs/database.md).

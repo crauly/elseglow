@@ -51,7 +51,7 @@ Authorization
 
 Database permissions
 - [ ] No Supabase browser client, no `service_role` key, no `NEXT_PUBLIC_` secret.
-- [ ] Business tables are in the non-public schema, and the Supabase Data API is disabled (TD v0.6 A). If the project settings cannot be seen from code, mark this "not verifiable" and request evidence.
+- [ ] Business tables are in `app_private`, which is not an exposed Data API schema in the shared Supabase project. PUBLIC and the API roles hold no privilege on it or its objects, and nothing outside `app_private` and `app_runtime` is changed (design "共有Supabaseプロジェクトでの運用", `docs/database.md`). The project's Data API stays enabled for the other application. If the project settings cannot be seen from code, mark this "not verifiable" and request the `npm run db:verify-shared` report.
 - [ ] The runtime role has no DDL, role management, superuser or BYPASSRLS; migrations use a different role.
 - [ ] All SQL is parameterized.
 
