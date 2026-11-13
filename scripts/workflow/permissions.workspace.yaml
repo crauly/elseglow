@@ -1,0 +1,140 @@
+# Session permissions for the Elseglow delivery cycle (Kiro IDE).
+#
+# Kiro reads permission rules only from files outside the repository and agents cannot write
+# them, so the user installs this file once as the workspace-scoped policy:
+#   ~/.kiro/workspace-roots/<hash of the workspace root>/permissions.yaml
+# (or chooses "This workspace" in an approval prompt and copies these rules into the file it
+# creates). Changes to this template are approval-path changes (scripts/workflow/policy.mjs).
+#
+# Effects combine across scopes as deny > ask > allow, so the deny and ask rules here also hold
+# when a broader user-scoped rule (for example "git *") allows a command. Commands are matched
+# one sub-command at a time: run every entry point as its own shell call, never chained.
+# scripts/workflow/permissions.test.mjs checks that this file and .kiro/agents/elseglow-builder.md
+# allow every command the recipe uses and keep the Human Gates below.
+rules:
+  # Human Gates: never from the agent (also with extra arguments or another --repo).
+  - capability: shell
+    effect: deny
+    match:
+      - "git push*main*"
+      - "git push*+*"
+      - "git push*--force*"
+      - "git push* -f*"
+      - "git push*--mirror*"
+      - "git push*--delete*"
+      - "git push* -d*"
+      - "git push*:*"
+      - "gh pr merge*"
+      - "gh pr review*"
+      - "gh pr comment*kiro-review*"
+      - "gh repo*"
+      - "gh secret*"
+      - "gh release*"
+      - "gh*--repo*"
+      - "gh*-R*"
+      - "npm publish*"
+      - "vercel*"
+      - "npx vercel*"
+      - "supabase*"
+      - "npx supabase*"
+      - "node*..*"
+  # Other shared-state writes and destructive local operations ask the user. The two routine
+  # merges with origin/main are excluded because ask would override their allow; the recipe runs
+  # them on feature branches (conflicts) and on main (fast-forward after a merge).
+  - capability: shell
+    effect: ask
+    match:
+      - "git push*"
+      - "git merge*"
+      - "git rebase*"
+      - "git reset --hard*"
+      - "git clean*"
+      - "git branch -d*"
+      - "git branch -D*"
+      - "gh pr close*"
+      - "gh pr comment*"
+      - "gh api*"
+    exclude:
+      - "git merge --ff-only origin/main"
+      - "git merge --no-edit origin/main"
+  # Routine delivery cycle (workflow.md "Delivery cycle"), exact forms only, one per shell call.
+  # Excluded: redirects, command substitution, --output, and flags that force, discard work,
+  # skip hooks or amend. push-branch.mjs pushes only the current feat/, fix/ or chore/ branch
+  # without force; merge-pr.mjs merges only when the gate from origin/main passes and refuses
+  # approval-path PRs. npm scripts and tests run code from the branch: this is a guardrail
+  # against wrong commands, not a sandbox (see workflow.md "Permissions").
+  - capability: shell
+    effect: allow
+    match:
+      - "node scripts/workflow/push-branch.mjs"
+      - "node scripts/workflow/codex-watch.mjs"
+      - "node scripts/workflow/codex-watch.mjs --input .kiro/workflow-output/watch-input.json"
+      - "node scripts/workflow/merge-gate.mjs https://github.com/crauly/elseglow/pull/*"
+      - "node scripts/workflow/merge-pr.mjs https://github.com/crauly/elseglow/pull/*"
+      - "node scripts/workflow/pr-thread.mjs reply *"
+      - "node scripts/workflow/pr-thread.mjs resolve *"
+      - "node scripts/workflow/pr-thread.mjs kiro-verdict https://github.com/crauly/elseglow/pull/*"
+      - "node scripts/workflow/pr-thread.mjs codex-review https://github.com/crauly/elseglow/pull/*"
+      - "gh pr create --base main *"
+      - "gh pr view*"
+      - "gh pr list*"
+      - "gh pr diff*"
+      - "git merge --ff-only origin/main"
+      - "git merge --no-edit origin/main"
+      - "git status"
+      - "git status --short"
+      - "git log --oneline*"
+      - "git diff --stat*"
+      - "git diff --name-only*"
+      - "git rev-parse HEAD"
+      - "git rev-parse --abbrev-ref HEAD"
+      - "git fetch origin"
+      - "git fetch origin main"
+      - "git switch main"
+      - "git switch -c *"
+      - "git add *"
+      - "git commit *"
+      - "npm ci"
+      - "npm test"
+      - "npm run typecheck"
+      - "npm run lint"
+      - "npm run build"
+      - "npm run test:db:up"
+      - "npm run test:db:down"
+      - "TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres npm run test:integration"
+    exclude:
+      - "*>*"
+      - "*<*"
+      - "*$(*"
+      - "*`*"
+      - "*--output*"
+      - "* -f*"
+      - "*--force*"
+      - "*--discard-changes*"
+      - "* -C *"
+      - "*--no-verify*"
+      - "* -n*"
+      - "*--amend*"
+  # Review inputs for the read-only reviewer, written only to these two files.
+  - capability: shell
+    effect: allow
+    match:
+      - "git diff --output=.kiro/workflow-output/review.diff origin/main...HEAD*"
+      - "git diff --output=.kiro/workflow-output/review-delta.diff *"
+    exclude:
+      - "*>*"
+      - "*<*"
+      - "*$(*"
+      - "*`*"
+      - "*--output=*--output*"
+  - capability: subagent
+    effect: allow
+    match:
+      - "elseglow-builder"
+      - "elseglow-reviewer"
+  # Design source and original assets change only through a user-approved PR.
+  - capability: fs_write
+    effect: ask
+    match:
+      - "**/docs/Elseglow_設計正本.md"
+      - "**/kiroween_kiro_handoff_v1/**"
