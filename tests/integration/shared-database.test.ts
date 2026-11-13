@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import type { Sql } from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { fingerprint, outsideSnapshot, verifySharedDatabase } from "../../db/verify-shared";
+import { fingerprint, outsideSnapshot, runtimeRoleExists, verifySharedDatabase } from "../../db/verify-shared";
 import { createTestDatabase, type TestDatabase } from "./test-database";
 
 // GitHub issue #12: Elseglow shares a Supabase project with another application (Chef AI). Its
@@ -27,6 +27,8 @@ async function otherApplication(owner: Sql): Promise<void> {
     alter table public.recipes enable row level security;
     create policy recipes_read on public.recipes for select to anon, authenticated using (true);
     create function public.recipe_count() returns bigint language sql stable as 'select count(*) from public.recipes';
+    grant select (name) on public.menus to authenticator;
+    grant anon to authenticator;
     insert into public.recipes (title) values ('既存のレシピ');
   `);
 }
@@ -60,9 +62,39 @@ describe("Elseglow in a shared Supabase project", () => {
 
   it("passes the read-only shared-database verification", async () => {
     const report = await verifySharedDatabase(database.owner);
-    expect(report.checks.filter((check) => !check.ok)).toEqual([]);
+    expect(report.checks.filter((check) => check.status !== "pass")).toEqual([]);
     expect(report.ok).toBe(true);
     expect(report.outsideFingerprint).toBe(before);
+  });
+
+  it("does not pass when the exposed schemas are not visible, until the operator confirms them", async () => {
+    await database.owner.unsafe("alter role authenticator reset pgrst.db_schemas");
+    try {
+      const unconfirmed = await verifySharedDatabase(database.owner);
+      expect(unconfirmed.checks.filter((check) => check.status !== "pass").map((check) => [check.name, check.status])).toEqual([
+        ["app_private is not an exposed Data API schema (authenticator pgrst.db_schemas)", "unverified"],
+      ]);
+      expect(unconfirmed.ok).toBe(false);
+      expect((await verifySharedDatabase(database.owner, { exposedSchemasConfirmed: true })).ok).toBe(true);
+    } finally {
+      await database.owner.unsafe(`alter role authenticator set pgrst.db_schemas = 'public, graphql_public'`);
+    }
+  });
+
+  it("notices changes to column privileges and role memberships outside app_private", async () => {
+    await database.owner.unsafe("revoke select (name) on public.menus from authenticator");
+    try {
+      expect(fingerprint(await outsideSnapshot(database.owner))).not.toBe(before);
+    } finally {
+      await database.owner.unsafe("grant select (name) on public.menus to authenticator");
+    }
+    await database.owner.unsafe("revoke anon from authenticator");
+    try {
+      expect(fingerprint(await outsideSnapshot(database.owner))).not.toBe(before);
+    } finally {
+      await database.owner.unsafe("grant anon to authenticator");
+    }
+    expect(fingerprint(await outsideSnapshot(database.owner))).toBe(before);
   });
 
   it("seals every app_private object against PUBLIC and the API roles, despite global default grants", async () => {
@@ -86,7 +118,24 @@ describe("Elseglow in a shared Supabase project", () => {
     }
   });
 
-  it("gives the runtime role nothing in the other application's schema", async () => {
+  it("flags app_runtime as a member of the owner of app_private objects, also without INHERIT", async () => {
+    const [owner] = await database.owner<[{ owner: string }]>`select nspowner::regrole::text as owner from pg_namespace where nspname = 'app_private'`;
+    await database.owner.unsafe(`grant "${owner.owner}" to app_runtime with inherit false`);
+    try {
+      const failed = (await verifySharedDatabase(database.owner)).checks.filter((check) => check.status === "fail").map((check) => check.name);
+      expect(failed).toContain("no API role or app_runtime owns, or is a member of the owner of, app_private objects");
+    } finally {
+      await database.owner.unsafe(`revoke "${owner.owner}" from app_runtime`);
+    }
+  });
+
+  it("reports whether app_runtime exists, for the operator's check before the first migration", async () => {
+    // Roles are cluster-wide, so on this shared local test server app_runtime may already exist
+    // before a database is migrated; the operator's check on the real project expects false.
+    expect(await runtimeRoleExists(database.owner)).toBe(true);
+  });
+
+  it("gives the runtime role no table privilege and no CREATE in the other application's schema", async () => {
     await expect(database.runtime`select title from public.recipes`).rejects.toMatchObject({ code: "42501" });
     await expect(database.runtime.unsafe("create table public.elseglow_probe (id int)")).rejects.toMatchObject({ code: "42501" });
   });
@@ -95,7 +144,7 @@ describe("Elseglow in a shared Supabase project", () => {
     await database.owner.unsafe(`alter role authenticator set pgrst.db_schemas = 'public, app_private'`);
     await database.owner.unsafe("grant select on app_private.posts to anon");
     try {
-      const failed = (await verifySharedDatabase(database.owner)).checks.filter((check) => !check.ok).map((check) => check.name);
+      const failed = (await verifySharedDatabase(database.owner)).checks.filter((check) => check.status === "fail").map((check) => check.name);
       expect(failed).toEqual([
         "app_private is not an exposed Data API schema (authenticator pgrst.db_schemas)",
         "no table, sequence or function privilege in app_private for PUBLIC or API roles",
@@ -107,24 +156,80 @@ describe("Elseglow in a shared Supabase project", () => {
   });
 });
 
-describe("migration files", () => {
-  // Statements that would act on the shared project outside app_private.
-  const forbidden: [RegExp, string][] = [
+/** SQL without comments; quoted strings are kept (a "--" inside a string is not a comment). */
+function withoutComments(sql: string): string {
+  let out = "";
+  for (let i = 0; i < sql.length; i++) {
+    const char = sql[i];
+    if (char === "'") {
+      const end = sql.indexOf("'", i + 1);
+      const stop = end < 0 ? sql.length : end;
+      out += sql.slice(i, stop + 1);
+      i = stop;
+    } else if (char === "-" && sql[i + 1] === "-") {
+      const end = sql.indexOf("\n", i);
+      i = end < 0 ? sql.length : end - 1;
+    } else if (char === "/" && sql[i + 1] === "*") {
+      const end = sql.indexOf("*/", i + 2);
+      i = end < 0 ? sql.length : end + 1;
+    } else out += char;
+  }
+  return out;
+}
+
+/** Problems with one migration's statements; empty when it acts only on app_private and app_runtime. */
+function outsideStatements(sql: string): string[] {
+  const text = withoutComments(sql);
+  const found: string[] = [];
+  const patterns: [RegExp, string][] = [
     [/\bschema\s+public\b/i, "statement on the public schema"],
     [/\bpublic\s*\.\s*\w/i, "object in the public schema"],
     [/\balter\s+system\b/i, "ALTER SYSTEM"],
-    [/\balter\s+role\s+(?!app_runtime\b)/i, "ALTER ROLE on a role other than app_runtime"],
-    [/\b(create|drop)\s+extension\b/i, "extension change"],
+    [/\b(alter|drop)\s+database\b|\bon\s+database\b/i, "database-level change"],
+    [/\b(create|alter|drop)\s+role\s+(?!(if\s+exists\s+)?app_runtime\b)/i, "role other than app_runtime"],
+    [/\b(create|drop|alter)\s+extension\b/i, "extension change"],
+    [/\b(create|alter|drop)\s+publication\b/i, "publication change"],
+    [/\bevent\s+trigger\b/i, "event trigger"],
+    [/\bset\s+(local\s+|session\s+)?(role|search_path|session\s+authorization)\b/i, "role or search_path switch"],
+    [/\b(create|drop|alter)\s+schema\s+(?!(if\s+(not\s+)?exists\s+)?app_private\b)/i, "schema other than app_private"],
     [/\balter\s+default\s+privileges(?![^;]*\bin\s+schema\s+app_private\b)/i, "default privileges outside app_private"],
-    [/\b(create|alter)\s+publication\b/i, "publication change"],
+    [/\bin\s+schema\s+app_private\s*,/i, "default privileges for more than app_private"],
     [/\bgrant\b[^;]*\bto\s+(anon|authenticated|service_role|public)\b/i, "grant to PUBLIC or an API role"],
   ];
+  for (const [pattern, label] of patterns) if (pattern.test(text)) found.push(label);
+  // A grant without ON grants role membership.
+  for (const statement of text.split(";")) {
+    if (/^\s*grant\b/i.test(statement) && !/\bon\b/i.test(statement)) found.push("role membership grant");
+  }
+  // Every created object is qualified with app_private.
+  const created = [
+    ...text.matchAll(/\bcreate\s+(?:or\s+replace\s+)?(?:unique\s+)?(?:table|view|materialized\s+view|sequence|function|procedure|type|domain)\s+(?:if\s+not\s+exists\s+)?([\w."]+)/gi),
+    ...text.matchAll(/\bcreate\s+(?:unique\s+)?index\s+(?:if\s+not\s+exists\s+)?[\w"]*\s*on\s+(?:only\s+)?([\w."]+)/gi),
+    ...text.matchAll(/\bcreate\s+(?:or\s+replace\s+)?(?:constraint\s+)?trigger\s+[\w"]+[^;]*?\bon\s+([\w."]+)/gi),
+  ];
+  for (const match of created) if (!/^app_private\./i.test(match[1] ?? "")) found.push(`unqualified or foreign object ${match[1]}`);
+  return found;
+}
+
+describe("migration files", () => {
   const files = readdirSync("db/migrations").filter((name) => name.endsWith(".sql"));
 
   it.each(files)("%s changes nothing outside app_private", (name) => {
-    // Comments are documentation, not statements.
-    const sql = readFileSync(`db/migrations/${name}`, "utf8").replace(/--.*$/gm, "");
-    const found = forbidden.filter(([pattern]) => pattern.test(sql)).map(([, label]) => label);
-    expect(found).toEqual([]);
+    expect(outsideStatements(readFileSync(`db/migrations/${name}`, "utf8"))).toEqual([]);
+  });
+
+  it.each([
+    ["revoke create on schema public from public;", "statement on the public schema"],
+    ["create table recipes (id int);", "unqualified or foreign object recipes"],
+    ["create index x on recipes (id);", "unqualified or foreign object recipes"],
+    ["create schema chef;", "schema other than app_private"],
+    ["create role helper;", "role other than app_runtime"],
+    ["grant anon to app_runtime;", "role membership grant"],
+    ["alter database postgres set search_path = x;", "database-level change"],
+    ["alter default privileges in schema app_private, public grant all on tables to app_runtime;", "default privileges for more than app_private"],
+    ["create event trigger t on ddl_command_end execute function app_private.f();", "event trigger"],
+    ["select '--'; create table recipes (id int);", "unqualified or foreign object recipes"],
+  ])("the scan catches %s", (sql, label) => {
+    expect(outsideStatements(sql)).toContain(label);
   });
 });

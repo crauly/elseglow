@@ -10,17 +10,44 @@ import type { ISql, Sql } from "postgres";
 export const API_ROLES = ["anon", "authenticated", "service_role"] as const;
 export const PRIVATE_SCHEMA = "app_private";
 
-export type Check = { name: string; ok: boolean; details: unknown };
+/** "unverified": the database does not show the fact; the operator must confirm it elsewhere. */
+export type CheckStatus = "pass" | "fail" | "unverified";
+export type Check = { name: string; status: CheckStatus; details: unknown };
 export type SharedDatabaseReport = {
+  /** True only when no check failed and every unverified check was confirmed by the operator. */
   ok: boolean;
   checks: Check[];
-  /**
-   * SHA-256 over the privileges, owners, RLS flags, policies and default privileges of every
-   * schema other than app_private. Compare the value before and after applying the migrations:
-   * it must not change.
-   */
+  /** See OUTSIDE_COVERAGE. Compare before and after applying the migrations: it must not change. */
   outsideFingerprint: string;
 };
+export type VerifyOptions = {
+  /**
+   * The operator checked Dashboard > Data API > Exposed schemas and app_private is not listed.
+   * Needed when the setting is not visible in the database (hosted Supabase keeps it in the API
+   * service configuration).
+   */
+  exposedSchemasConfirmed?: boolean;
+};
+
+/**
+ * What outsideFingerprint covers, outside app_private and the role app_runtime. Not covered:
+ * data, object definitions (function bodies, columns, constraints), statistics and anything the
+ * database cannot show (Data API service configuration, project settings).
+ */
+export const OUTSIDE_COVERAGE = [
+  "schema owners and ACLs",
+  "table, view, sequence and foreign table owners, ACLs, RLS and forced RLS",
+  "column ACLs",
+  "function owners and ACLs",
+  "type ACLs and language ACLs",
+  "RLS policies",
+  "triggers and event triggers",
+  "default privileges (global and per schema)",
+  "extensions and publications",
+  "role attributes, settings, validity and connection limits",
+  "role memberships",
+  "this database's ACL and per-database role settings",
+] as const;
 
 /** Privileges, owners and RLS settings of everything outside app_private, in a stable order. */
 export async function outsideSnapshot(sql: ISql): Promise<unknown[]> {
@@ -59,28 +86,82 @@ export async function outsideSnapshot(sql: ISql): Promise<unknown[]> {
   `;
   const roles = await sql`
     select rolname as name, rolsuper as super, rolinherit as inherit, rolcreaterole as createrole, rolcreatedb as createdb,
-           rolcanlogin as login, rolbypassrls as bypassrls, coalesce(rolconfig::text, '') as config
+           rolcanlogin as login, rolreplication as replication, rolbypassrls as bypassrls, rolconnlimit as connlimit,
+           coalesce(rolvaliduntil::text, '') as valid_until, coalesce(rolconfig::text, '') as config
     from pg_roles where rolname <> 'app_runtime' and rolname not like 'pg\\_%'
     order by rolname
   `;
-  return [schemas, relations, functions, policies, defaults, roles];
+  // Memberships between other roles. Rows involving app_runtime are Elseglow's (creating a role as
+  // a non-superuser makes the creator a member of it) and are checked by verifySharedDatabase.
+  const memberships = await sql`
+    select m.roleid::regrole::text as role, m.member::regrole::text as member, m.admin_option as admin,
+           m.inherit_option as inherit, m.set_option as set
+    from pg_auth_members m
+    where m.roleid::regrole::text <> 'app_runtime' and m.member::regrole::text <> 'app_runtime'
+    order by 1, 2
+  `;
+  const columns = await sql`
+    select n.nspname as schema, c.relname as table, a.attname as column, a.attacl::text as acl
+    from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+    where a.attacl is not null and n.nspname <> ${PRIVATE_SCHEMA} and n.nspname not like 'pg\\_%' and n.nspname <> 'information_schema'
+    order by 1, 2, 3
+  `;
+  const types = await sql`
+    select n.nspname as schema, t.typname as name, t.typacl::text as acl
+    from pg_type t join pg_namespace n on n.oid = t.typnamespace
+    where t.typacl is not null and n.nspname <> ${PRIVATE_SCHEMA}
+    order by 1, 2
+  `;
+  const languages = await sql`select lanname as name, coalesce(lanacl::text, '') as acl from pg_language order by 1`;
+  const triggers = await sql`
+    select n.nspname as schema, c.relname as table, t.tgname as name, t.tgenabled::text as enabled
+    from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace
+    where not t.tgisinternal and n.nspname <> ${PRIVATE_SCHEMA}
+    order by 1, 2, 3
+  `;
+  const eventTriggers = await sql`select evtname as name, evtevent as event, evtenabled::text as enabled from pg_event_trigger order by 1`;
+  const extensions = await sql`
+    select extname as name, extversion as version, extnamespace::regnamespace::text as schema from pg_extension order by 1
+  `;
+  const publications = await sql`select pubname as name, puballtables as all_tables from pg_publication order by 1`;
+  const database = await sql`
+    select datname as name, coalesce(datacl::text, '') as acl from pg_database where datname = current_database()
+  `;
+  const databaseSettings = await sql`
+    select coalesce(s.setrole::regrole::text, '') as role, s.setconfig::text as config
+    from pg_db_role_setting s
+    where (s.setdatabase = 0 or s.setdatabase = (select oid from pg_database where datname = current_database()))
+      and (s.setrole = 0 or s.setrole::regrole::text <> 'app_runtime')
+    order by 1, 2
+  `;
+  return [schemas, relations, columns, functions, types, languages, policies, triggers, eventTriggers, defaults, extensions, publications, roles, memberships, database, databaseSettings];
 }
 
 export function fingerprint(snapshot: unknown[]): string {
   return createHash("sha256").update(JSON.stringify(snapshot)).digest("hex");
 }
 
-/** All checks; `ok` is true only when every check passes. Requires the migrations to be applied. */
-export async function verifySharedDatabase(sql: Sql): Promise<SharedDatabaseReport> {
+/** Whether app_runtime already exists: before the first migration it must not (docs/database.md). */
+export async function runtimeRoleExists(sql: ISql): Promise<boolean> {
+  const [row] = await sql<[{ exists: boolean }]>`select exists (select 1 from pg_roles where rolname = 'app_runtime') as exists`;
+  return row.exists;
+}
+
+/** All checks, after the migrations are applied. */
+export async function verifySharedDatabase(sql: Sql, options: VerifyOptions = {}): Promise<SharedDatabaseReport> {
   return sql.begin("read only", async (tx) => {
     const checks: Check[] = [];
-    const add = (name: string, ok: boolean, details: unknown) => checks.push({ name, ok, details });
+    const add = (name: string, ok: boolean | "unverified", details: unknown) =>
+      checks.push({ name, status: ok === "unverified" ? "unverified" : ok ? "pass" : "fail", details });
+    const result = async (): Promise<SharedDatabaseReport> => ({
+      ok: checks.every((check) => check.status === "pass" || (check.status === "unverified" && options.exposedSchemasConfirmed === true)),
+      checks,
+      outsideFingerprint: fingerprint(await outsideSnapshot(tx)),
+    });
 
     const [schema] = await tx<[{ exists: boolean }]>`select exists (select 1 from pg_namespace where nspname = ${PRIVATE_SCHEMA}) as exists`;
     add("app_private exists", schema.exists, null);
-    if (!schema.exists) {
-      return { ok: false, checks, outsideFingerprint: fingerprint(await outsideSnapshot(tx)) };
-    }
+    if (!schema.exists) return result();
 
     // 1. The Data API (PostgREST, connecting as `authenticator`) must not expose app_private.
     const exposed = await tx<{ setting: string }[]>`
@@ -88,9 +169,18 @@ export async function verifySharedDatabase(sql: Sql): Promise<SharedDatabaseRepo
     `;
     const schemaSetting = exposed.map((row) => row.setting).find((setting) => setting.startsWith("pgrst.db_schemas="));
     const exposedSchemas = schemaSetting ? schemaSetting.slice("pgrst.db_schemas=".length).split(",").map((name) => name.trim()) : [];
-    add("app_private is not an exposed Data API schema (authenticator pgrst.db_schemas)", !exposedSchemas.includes(PRIVATE_SCHEMA), {
-      exposedSchemas: schemaSetting ? exposedSchemas : "not set on authenticator (check Dashboard > Data API > Exposed schemas)",
-    });
+    // Absent from the database: not visible here, so it is unverified until the operator confirms it.
+    add(
+      "app_private is not an exposed Data API schema (authenticator pgrst.db_schemas)",
+      schemaSetting ? !exposedSchemas.includes(PRIVATE_SCHEMA) : "unverified",
+      schemaSetting
+        ? { exposedSchemas }
+        : {
+            exposedSchemas: "not visible in the database",
+            confirmedInDashboard: options.exposedSchemasConfirmed === true,
+            action: "Check Dashboard > Data API > Exposed schemas, then rerun with --exposed-schemas-confirmed",
+          },
+    );
 
     // 2. No privilege for PUBLIC or the API roles on the schema or on any object in it.
     const schemaAcl = await tx<{ grantee: string; privilege: string }[]>`
@@ -128,9 +218,9 @@ export async function verifySharedDatabase(sql: Sql): Promise<SharedDatabaseRepo
     const ownerMembers = await tx<{ role: string; owner: string }[]>`
       select r as role, o as owner
       from unnest(${[...API_ROLES, "app_runtime"]}::text[]) r, unnest(${owners.map((row) => row.owner)}::text[]) o
-      where exists (select 1 from pg_roles where rolname = r) and pg_has_role(r, o, 'USAGE')
+      where exists (select 1 from pg_roles where rolname = r) and pg_has_role(r, o, 'MEMBER')
     `;
-    add("no API role or app_runtime owns or inherits the owner of app_private objects", ownerMembers.length === 0, {
+    add("no API role or app_runtime owns, or is a member of the owner of, app_private objects", ownerMembers.length === 0, {
       owners: owners.map((row) => row.owner),
       members: ownerMembers,
     });
@@ -175,6 +265,19 @@ export async function verifySharedDatabase(sql: Sql): Promise<SharedDatabaseRepo
     `;
     add("app_runtime has no table privilege or CREATE outside app_private", runtimeOutside.length === 0, runtimeOutside);
 
-    return { ok: checks.every((check) => check.ok), checks, outsideFingerprint: fingerprint(await outsideSnapshot(tx)) };
+    // 7. Accepted residual, reported only: PostgreSQL gives PUBLIC (and so app_runtime) EXECUTE on
+    // functions unless their owner revoked it. Elseglow does not change other applications'
+    // functions; a function still needs its own table privileges unless it is SECURITY DEFINER.
+    const executable = await tx<{ function: string; securityDefiner: boolean }[]>`
+      select p.oid::regprocedure::text as function, p.prosecdef as "securityDefiner"
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname <> ${PRIVATE_SCHEMA} and n.nspname not like 'pg\\_%' and n.nspname <> 'information_schema'
+        and exists (select 1 from pg_roles where rolname = 'app_runtime')
+        and has_schema_privilege('app_runtime', n.oid, 'USAGE') and has_function_privilege('app_runtime', p.oid, 'EXECUTE')
+      order by 1
+    `;
+    add("functions outside app_private that app_runtime may execute through PUBLIC (informational)", true, executable);
+
+    return result();
   });
 }

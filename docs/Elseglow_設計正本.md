@@ -1037,8 +1037,8 @@ A〜Fは依存関係の順序であり、6つのPRや手動の細切れ承認を
 **本人決定**：Elseglowは新規の有料契約や別DBを使わず、既存Supabaseプロジェクト `chef-ai-workspace`（Postgres 17）内の独立した `app_private` スキーマで運用する。同プロジェクトの `public` には既存アプリ（Chef AI）の15テーブルがあり、そのData APIの動作を維持する。店舗本番 `iwaka_project` は対象外。
 **先行記述の置き換え**：TD v0.4／v0.6 Aおよび Implementation Plan A の「Supabase Data APIを無効化する」は、共有プロジェクト全体に影響するため実施しない。代わりに次で同じ目的（ブラウザの公開資格からElseglow業務データへ到達不可）を満たす。
 - `app_private` をData APIの公開スキーマ（Exposed schemas）に含めない。設定は変更せず照合のみ行う。
-- `anon`・`authenticated`・`service_role` と PUBLIC には、`app_private` のスキーマ・テーブル・シーケンス・関数の権限を一切与えない。グローバルな既定権限や関数のEXECUTE既定値は、スキーマ単位では取り消せない。そのため各マイグレーションが作成したオブジェクトを明示的に封止する。オブジェクト所有者とPUBLIC経由の権限も確認する。
+- `anon`・`authenticated`・`service_role` と PUBLIC には、`app_private` のスキーマ・テーブル・シーケンス・関数の権限を一切与えない。グローバルな既定権限や関数のEXECUTE既定値は、スキーマ単位では取り消せない。そのため既存オブジェクトはマイグレーション0007で、以後に追加するものは各マイグレーションで明示的に封止する。PostgreSQLの既定により、`app_runtime` が他アプリの関数をPUBLIC経由で実行できる可能性は、他アプリ側を変更しないための残存リスクとして記録する（`docs/database.md`）。オブジェクト所有者とPUBLIC経由の権限も確認する。
 - Elseglowは `app_private` と自身の `app_runtime` ロール以外を変更しない。`public`、他のロール、`app_private` 以外の既定権限、拡張、システム設定に対するSQLを書かない。`0001_foundation.sql` にあったDB全体への `revoke create on schema public from public` は未適用のうちに削除した。
 - RLSは追加の防御層として評価したが採用しない。`service_role` はBYPASSRLSを持つため防げず、APIロールはスキーマUSAGEと権限を持たない。`app_runtime` の認可はサーバーの業務サービスで行う。
 **維持すること**：ブラウザはDB・Supabaseに直接接続しない。`app_runtime` は最小権限のLOGINロールで、マイグレーションは別の所有者ロール（`MIGRATION_DATABASE_URL`）が既存の `db/migrate.ts` で行う。
-**Human Gate**：共有DBへのマイグレーション適用と実体検証は、PR・独立レビュー・関連テスト・本人承認の後に運用者が行う（`docs/database.md` の手順）。適用前後に読み取り専用の検証で、`app_private` 以外の権限・所有者・RLS・既定権限・ロール設定が変わっていないことを確認する。新規課金・他サービスへの移行・`iwaka_project` の変更は行わない。
+**Human Gate**：共有DBへのマイグレーション適用と実体検証は、PR・独立レビュー・関連テスト・本人承認の後に運用者が行う（`docs/database.md` の手順）。適用前後に読み取り専用の検証で、`app_private` 以外の権限・所有者・RLS・ポリシー・既定権限・ロールの属性・設定・所属が変わっていないことを確認する。検証の対象範囲は `db/verify-shared.ts` の一覧に従う。データや定義、DBから見えない設定は対象外。新規課金・他サービスへの移行・`iwaka_project` の変更は行わない。

@@ -69,7 +69,7 @@ begin
       execute format('revoke all on all sequences in schema app_private from %I', api_role);
       execute format('revoke all on all functions in schema app_private from %I', api_role);
       execute format('revoke all on schema app_private from %I', api_role);
-      -- Tables added by later migrations must not inherit grants either.
+      -- Schema-level defaults only; global defaults are removed per object (0007 and later).
       execute format('alter default privileges in schema app_private revoke all on tables from %I', api_role);
       execute format('alter default privileges in schema app_private revoke all on sequences from %I', api_role);
       execute format('alter default privileges in schema app_private revoke all on functions from %I', api_role);

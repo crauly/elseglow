@@ -32,7 +32,7 @@ External: AI moderation, AI translation  (called only from domain services on th
 
 - The browser never talks to Supabase or the database. Elseglow uses no Supabase client and no Data API.
 - The Supabase project is shared. Its Data API stays enabled for the other application, so it is not disabled. Instead `app_private` is not an exposed schema, and PUBLIC and `anon`/`authenticated`/`service_role` hold no privilege on the schema or any object in it (migration 0007 seals them against global default privileges).
-- Elseglow changes nothing outside `app_private` and its own `app_runtime` role: no statement on `public`, other roles, default privileges outside `app_private`, extensions or system settings. Every migration seals the objects it creates. `tests/integration/shared-database.test.ts` enforces both rules, and `npm run db:verify-shared` checks the real project read-only (`docs/database.md`).
+- Elseglow changes nothing outside `app_private` and its own `app_runtime` role: no statement on `public`, other roles, default privileges outside `app_private`, extensions or system settings. Migration 0007 sealed all objects that existed then, and every later migration seals the objects it adds. `tests/integration/shared-database.test.ts` enforces both rules, and `npm run db:verify-shared` checks the real project read-only (`docs/database.md`).
 - Business tables live in the non-public schema `app_private`.
 - The app connects with a dedicated LOGIN role (design example: `app_runtime`) with only USAGE and the needed SELECT/INSERT/UPDATE/DELETE and sequence grants. No DDL, no role grants, no superuser, no BYPASSRLS.
 - Migrations run with a separate, higher-privilege role, never from request handling.

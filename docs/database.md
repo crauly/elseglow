@@ -15,7 +15,7 @@ Elseglow runs inside the existing Supabase project `chef-ai-workspace` (Postgres
 
 The Data API is **not** disabled; that would break Chef AI. Instead:
 - `app_private` is not one of the Data API's exposed schemas.
-- PUBLIC and the API roles hold no privilege on the schema or on any object in it. Migration `0007_shared_database.sql` seals every object explicitly, because global default privileges and PostgreSQL's default EXECUTE on functions cannot be removed per schema.
+- PUBLIC and the API roles hold no privilege on the schema or on any object in it. Migration `0007_shared_database.sql` sealed every object that existed then, and later migrations seal what they add, because global default privileges and PostgreSQL's default EXECUTE on functions cannot be removed per schema.
 - Nothing in the migrations touches `public`, other roles, default privileges outside `app_private`, extensions or system settings. `tests/integration/shared-database.test.ts` checks this statically for every migration file.
 
 RLS was evaluated as an extra layer for `app_private` and is not used. `service_role` has BYPASSRLS, so RLS would not stop it. The API roles already have no schema USAGE and no grants, and `app_runtime` is authorized by the server services (`.kiro/steering/architecture.md`).
@@ -38,7 +38,7 @@ SQL files in `db/migrations/` are applied in name order by `db/migrate.ts`, each
 
 `0001_foundation.sql` was edited once before it was applied anywhere shared (issue #12): the statement `revoke create on schema public from public` acted on the whole database and was removed. A local database migrated before that change refuses to run; recreate it.
 
-Every migration that creates objects in `app_private` must end with the same sealing statements as `0007_shared_database.sql` (revoke from PUBLIC and the API roles on the new objects). The shared-database test fails otherwise.
+0007 sealed every object that existed when it was written. Every later migration that creates objects in `app_private` must end with the same sealing statements (revoke from PUBLIC and the API roles on the new objects); the shared-database test checks all objects after the migrations and fails otherwise.
 
 ```
 MIGRATION_DATABASE_URL=... npm run db:migrate
@@ -49,20 +49,20 @@ MIGRATION_DATABASE_URL=... npm run db:migrate
 These change an external, shared service and are done by the operator after the user approves, not by the agents. The target is fixed to the Supabase project `chef-ai-workspace`. Connection strings and passwords stay out of Git and out of conversations.
 
 1. **Check the Data API settings, without changing them**: Dashboard → Project Settings → Data API → *Exposed schemas* must not list `app_private`. Leave the Data API and the other schemas as they are. Do not create a browser Supabase client.
-2. **Record the state outside `app_private`** before migrating (read-only):
+2. **Record the state outside `app_private`** before migrating (read-only). `appRuntimeExists` must be `false`; if a role named `app_runtime` already exists, stop, because the migration would reuse it with its existing rights:
    ```
    MIGRATION_DATABASE_URL=... npm run db:verify-shared -- --outside-only
    ```
-   Keep the printed `outsideFingerprint`.
+   Keep the printed `outsideFingerprint`. It covers the items listed in `coverage` (`OUTSIDE_COVERAGE` in `db/verify-shared.ts`): ACLs, owners, RLS, policies, triggers, default privileges, extensions, publications, role attributes, settings and memberships, and this database's ACL. It does not cover data, object definitions, or settings the database cannot show.
 3. **Run migrations** with the owner connection (`MIGRATION_DATABASE_URL`, the project's `postgres` role; never the runtime URL):
    ```
    MIGRATION_DATABASE_URL=... npm run db:migrate
    ```
 4. **Verify** (read-only, one READ ONLY transaction):
    ```
-   MIGRATION_DATABASE_URL=... npm run db:verify-shared
+   MIGRATION_DATABASE_URL=... npm run db:verify-shared -- --exposed-schemas-confirmed
    ```
-   Every check must pass (exit 0), and `outsideFingerprint` must equal the value from step 2. A difference means something outside `app_private` changed: stop and investigate before enabling the runtime login.
+   Pass `--exposed-schemas-confirmed` only after step 1. Hosted Supabase keeps the exposed schemas in the API service configuration, which the database does not show; without the flag that check is `unverified` and the run exits 1. Every check must be `pass` (exit 0), and `outsideFingerprint` must equal the value from step 2. A difference means something covered changed between the two runs: stop and investigate before enabling the runtime login. If Chef AI changed its own schema in between, record a new baseline and repeat.
 
    The report checks:
    - `app_private` is not in the `pgrst.db_schemas` of `authenticator`;
@@ -70,7 +70,9 @@ These change an external, shared service and are done by the operator after the 
    - no API role or `app_runtime` owns, or inherits the owner of, an `app_private` object;
    - `app_runtime` has no elevated attributes or memberships, no privilege on tables outside `app_private`, and no CREATE elsewhere.
 
-   It also lists, without failing, the default privileges that would reach new `app_private` objects (owned by the shared project).
+   It also lists, without failing:
+   - the default privileges that would reach new `app_private` objects (owned by the shared project);
+   - functions outside `app_private` that `app_runtime` may execute because PostgreSQL gives PUBLIC EXECUTE on functions by default. This is an accepted residual: Elseglow does not change other applications' functions, and such a function still needs table privileges that `app_runtime` lacks, unless it is SECURITY DEFINER. Review that list for SECURITY DEFINER functions. `app_runtime` connects only from the server.
 5. **Enable the runtime login** with a generated password that is stored only in the Vercel server environment:
    ```sql
    alter role app_runtime with login password '<generated secret>';

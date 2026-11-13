@@ -307,23 +307,41 @@ Changes:
 |---|---|---|
 | Types / lint | `npm run typecheck`, `npm run lint` | exit 0 / no problems |
 | Unit | `npm test` | 15 files, 185 passed |
-| Integration (PostgreSQL 17) | `npm run test:integration` | 16 files, 212 passed |
+| Integration (PostgreSQL 17) | `npm run test:integration` | 16 files, 226 passed |
 | Build | `npm run build` | succeeded |
 | Mutation | remove `0007_shared_database.sql` | 2 failed (verification, sealing) |
 | Mutation | put the old `revoke create on schema public from public` back into 0001 | 1 failed (static check of 0001) |
 
 The integration run includes `shared-database.test.ts`:
 - a modelled `public` schema of the other application: tables with API-role grants, RLS, a policy, a function, default privileges, and `authenticator` exposing `public`;
-- a fingerprint of everything outside `app_private`, which is unchanged after all migrations;
+- a fingerprint of the covered properties outside `app_private` (`OUTSIDE_COVERAGE`), which is unchanged after all migrations;
 - the other application still readable as `anon`;
 - `app_private` unreachable for the API roles;
-- `app_runtime` without access to `public`;
+- `app_runtime` without table privileges or CREATE in `public`;
 - the verifier flags an exposed `app_private` and a leaked grant;
 - a static check that no migration acts outside `app_private`.
 
 Every test database now starts with global default grants to the API roles. The old test "later tables do not inherit grants" was wrong under that condition: global defaults cannot be revoked per schema. It now documents why every migration seals what it creates.
 
 The old global revoke was a no-op on PostgreSQL 17, so the fingerprint did not change when it was put back. The static check caught it.
+
+Kiro review on 801ed94 (run through `agent://elseglow-reviewer`, because the sub-agent tool was not available in this session): CHANGES_REQUESTED.
+- MAJOR: the exposure check passed when the setting was not visible.
+- MAJOR: the fingerprint was claimed to cover "everything outside `app_private`".
+- MINOR:
+  - owner membership was checked with USAGE instead of MEMBER;
+  - the static scan had gaps (other schemas and roles, membership grants, database changes, unqualified objects, comment stripping);
+  - there was no check for a pre-existing `app_runtime`;
+  - "no access to `public`" was overclaimed (PUBLIC EXECUTE on functions);
+  - the sealing wording was inaccurate.
+
+All fixed:
+- the exposure check has an `unverified` status that fails until the operator confirms the dashboard (`--exposed-schemas-confirmed`);
+- the fingerprint now also covers column ACLs, memberships, types, languages, triggers, event triggers, extensions, publications, database ACL and per-database settings, and the docs name the coverage;
+- membership is checked with MEMBER;
+- the static scanner is quote-aware, requires `app_private`-qualified creates, and has a test per caught case;
+- `--outside-only` reports `appRuntimeExists`;
+- PUBLIC EXECUTE on other applications' functions is reported and documented as an accepted residual.
 
 Not verified, because these wait for the user to approve the PR and the operator to act:
 - the real project's exposed schemas;
