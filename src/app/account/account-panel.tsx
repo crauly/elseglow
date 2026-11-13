@@ -168,9 +168,11 @@ export function AccountPanel({ signedIn, messages }: { signedIn: boolean; messag
             // The local copy is kept only after the account exists, so a failed registration
             // leaves no stray key.
             downloadBackup(record.value);
+            // The signed-in account's backup is the one offered from now on, even if this
+            // device cannot keep it, so "save the backup" never hands out another account's key.
+            setLocal(record.value);
             try {
               await createIndexedDbKeyStore().save(record.value);
-              setLocal(record.value);
             } catch {
               router.refresh();
               return "accountErrorLocalSave";
@@ -197,9 +199,9 @@ export function AccountPanel({ signedIn, messages }: { signedIn: boolean; messag
             const restored = await restoreAndLogin(parsed, passphrase, browserAuthDeps());
             if (!restored.ok) return errorKey(restored.error, "login");
             // The file decrypted and matched an account: keep it as this device's local copy.
+            setLocal(parsed as KeyBackupV1);
             try {
               await createIndexedDbKeyStore().save(parsed as KeyBackupV1);
-              setLocal(parsed as KeyBackupV1);
             } catch {
               router.refresh();
               return "accountErrorRestoreLocalSave";
