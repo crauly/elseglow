@@ -21,11 +21,7 @@ async function FeedScreen() {
   return (
     <Shell locale={locale} signedIn={actor.kind === "account"} admin={actor.kind === "account" && actor.role === "admin"} current="feed">
       <h1 className="sr-only">{t(locale, "feedTitle")}</h1>
-      <FeedViewer
-        initial={items}
-        labels={{ next: t(locale, "feedNext"), empty: t(locale, "feedEmpty"), error: t(locale, "feedError") }}
-        actionMessages={actor.kind === "account" ? MESSAGES[locale] : null}
-      />
+      <FeedViewer initial={items} locale={locale} messages={MESSAGES[locale]} signedIn={actor.kind === "account"} />
     </Shell>
   );
 }

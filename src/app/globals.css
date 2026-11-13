@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
-/* Theme colors, fonts and spacing follow the UI Design Pack in step F. */
+/* Page colors: a warm paper tone around the centered column (UI Design Pack). */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f3eee3;
+  --foreground: #292524;
 }
 
 @theme inline {

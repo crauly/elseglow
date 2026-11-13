@@ -15,31 +15,31 @@ Human Gates kept:
 
 ## Tasks
 
-- [ ] T1 Translation storage and service.
+- [x] T1 Translation storage and service.
   - Migration `0006_translations.sql`: `post_translations` (`post_id`, `revision`, `target_language`, `engine`, `body`, `created_at`), primary key on (post, revision, target, engine). `app_runtime` gets select, insert and delete only.
   - Provider contract: body and source/target language only, timeout, strict output check.
   - Service: published posts only; same language returns the original; cache, else provider outside any transaction; a failure returns the original with its language. Deleting a post erases its translations in the deletion transaction.
   - Tests: `translation-service.test.ts`, `db-permissions`.
-- [ ] T2 `GET /api/posts/[id]/translation?to=ja|en`, public, returning only body and language.
+- [x] T2 `GET /api/posts/[id]/translation?to=ja|en`, public, returning only body and language.
   - The feed fetches a translation when the reader's language differs from the post's.
   - The label states "translated from …" or "original (…)", with a toggle for the original.
   - The fallback text says the post could not be translated and names the original's language.
   - Test: `translation-api.test.ts`.
-- [ ] T3 Language selector (ja/en only) on every screen: cookie `elseglow_lang`, then a page refresh. The document `lang` follows the UI language.
-- [ ] T4 Account screens (`/account`) using the step B client flow:
+- [x] T3 Language selector (ja/en only) on every screen: cookie `elseglow_lang`, then a page refresh. The document `lang` follows the UI language.
+- [x] T4 Account screens (`/account`) using the step B client flow:
   - create a key: passphrase, encrypted local copy, backup file download, register;
   - sign in with the local key;
   - restore from a backup file, which never creates an account;
   - sign out.
   - Logged-out screens get a sign-in link at the top and where sign-in is needed (post, my posts, moderation).
-- [ ] T5 Finish:
+- [x] T5 Finish:
   - app icon from the provided PNGs (copied, not modified) as favicon and apple-touch icon;
   - readability on all 6 backgrounds;
   - desktop width;
   - keyboard and screen-reader labels;
   - empty and failure states;
   - Playwright pass.
-- [ ] T6 English `README.md`: what it is, run and test commands, Kiro usage pointing to `docs/kiro-harness-evidence.md`, test login steps, Human Gates still open. Evidence.
+- [x] T6 English `README.md`: what it is, run and test commands, Kiro usage pointing to `docs/kiro-harness-evidence.md`, test login steps, Human Gates still open. Evidence.
 
 ## Acceptance
 
@@ -59,3 +59,7 @@ Human Gates kept:
 - Translation engine, cost limit and per-client limits for the public translation endpoint: Human Gate before a provider is connected.
 
 ## Follow-ups
+
+- The static document starts with `lang="en"` until the client sets the UI language (Cache Components keep the root layout static); every screen's content has its own `lang` from the server render.
+- The public translation endpoint has no per-client limit yet; it costs nothing while no engine is connected. A limit belongs to the engine decision (Human Gate).
+- Deployment checks (Vercel, Supabase pooler) and the video are outside the repository and wait for the owner.

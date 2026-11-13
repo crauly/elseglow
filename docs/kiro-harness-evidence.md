@@ -176,3 +176,43 @@ The dev server log was first written inside the repository, which made `next dev
 - Steering, skills and agents being loaded by the IDE after a reload.
 - Reviewer write/shell denial at run time.
 - Whether the agent permission globs match Windows paths as intended.
+
+## 2026-11-13: Step E merged; Implementation Plan step F (ja/en, translation, account screens, finish)
+
+Step E: PR #9.
+- Codex round 1 raised 1 P1 and 4 P2. All were fixed: revision-bound moderator decisions, the report locked in the unpublish transaction, versioned history labels, report history, and an inbox refresh after delete.
+- Codex round 2 raised 1 P2: owner rejection labels came from the newest rule version. It was fixed.
+- Kiro delta reviews approved each head.
+- Merged by `merge-pr.mjs` at 1ca89f1.
+
+Step F (recipe steps followed by hand). Spec: `.kiro/specs/step-f/tasks.md` (T1-T6). It records the decisions on the translation cache location, key and output check.
+
+| Check | Command | Result |
+|---|---|---|
+| Types / lint | `npm run typecheck`, `npm run lint` | exit 0 / no errors in the repository sources |
+| Unit | `npm test` | 13 files, 173 tests passed |
+| Integration (PostgreSQL 17) | `npm run test:integration` | 15 files, 198 tests passed (`translation.test.ts`: reuse per version/target/engine, fallback on error/empty/invalid/timeout/no engine, nothing for held/unpublished/deleted, deletion erases, runtime role cannot rewrite, public API shape) |
+| Build | `npm run build` | succeeded; `/account` partial prerender; built CSS has the page background |
+| Icons | sha256 of `public/icons/icon-*.png` vs `kiroween_kiro_handoff_v1/assets/app-icon/` | 6/6 identical |
+
+Screens were checked with Playwright MCP, `next dev` on a scratch DB and both providers `local-fake`:
+
+| Screen | Result |
+|---|---|
+| Logged out `/` (ja) | no bottom nav; language selector and "ログイン・はじめる" at the top; document `lang` ja; empty-state text |
+| `/account` create | passphrase → backup file `elseglow-key-backup.json` downloaded → signed in; bottom nav appears; "save backup" offered |
+| `/post` → `/` in English | post published; UI in English; post shown as translation with "Translated from Japanese"; "Show original" shows the Japanese original labelled "Original (Japanese)"; `lang` follows the shown text |
+| Sign out / sign in | wrong passphrase → "The passphrase seems wrong, or the file is damaged."; correct passphrase → signed in |
+| Fresh browser profile (1280×900) | no local key; restore with the downloaded file (wrong passphrase refused, right one signs in to the same account and sees the post) |
+| Keyboard / console | first Tab reaches the language selector; no console errors after fixing duplicate sibling keys |
+
+Fixes found during the screen check:
+- the signed-in view did not see a key saved in the same session;
+- sibling components in the feed shared a React key.
+
+Readability: post text sits on a white 80% backing over every background. Worst case, a black image under the backing gives a contrast ratio of about 9:1 with stone-800 text. The backgrounds themselves are not modified.
+
+Not verified:
+- Real translation quality: no engine is connected (Human Gate).
+- Deployment.
+- In `next dev` the page background CSS stayed stale after an edit; it was checked in the production build instead.

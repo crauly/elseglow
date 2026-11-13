@@ -4,7 +4,7 @@ import { viewer } from "@/server/http/viewer";
 import { adminQueue, getSettings, ruleCatalog } from "@/server/services/admin";
 import { requireAdmin } from "@/server/services/authorization";
 import { MESSAGES, t } from "@/shared/i18n/messages";
-import { BrandHeader, Shell } from "../_components/shell";
+import { BrandHeader, Shell, SignInPrompt } from "../_components/shell";
 import { AdminConsole, type RuleOption } from "./admin-console";
 
 /**
@@ -27,7 +27,11 @@ async function AdminScreen() {
     const signedIn = actor.kind === "account";
     return (
       <Shell locale={locale} signedIn={signedIn} current="admin">
-        <p className="mt-10 text-center text-sm text-stone-600">{t(locale, signedIn ? "adminForbidden" : "adminSignInRequired")}</p>
+        {signedIn ? (
+          <p className="mt-10 text-center text-sm text-stone-600">{t(locale, "adminForbidden")}</p>
+        ) : (
+          <SignInPrompt locale={locale} message={t(locale, "adminSignInRequired")} />
+        )}
       </Shell>
     );
   }
