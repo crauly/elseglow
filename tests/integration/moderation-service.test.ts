@@ -47,9 +47,8 @@ const failing: ModerationProvider = {
   },
 };
 
-/** A provider whose answer the test releases later, to model a slow AI call. */
 /**
- * A provider whose answers the test releases by hand. `waitForCalls(n)` resolves once n reviews
+ * A provider whose answers the test releases by hand, to model a slow AI call. `waitForCalls(n)` resolves once n reviews
  * reached the provider, so tests never guess how long the code under test takes to get there.
  */
 function deferred() {
