@@ -166,13 +166,15 @@ export type LatestReview = {
   ruleIds: string[];
   certainty: "certain" | "presumed" | null;
   message: string | null;
+  policyVersion: number;
 };
 
 /** The newest AI or admin decision per post, for a bounded set of posts, in one query. */
 export async function latestDecisions(sql: ISql, postIds: string[]): Promise<Map<string, LatestReview>> {
   if (!postIds.length) return new Map();
   const rows = await sql<LatestReview[]>`
-    select distinct on (post_id) post_id as "postId", source, decision, rule_ids as "ruleIds", certainty, user_message as message
+    select distinct on (post_id) post_id as "postId", source, decision, rule_ids as "ruleIds", certainty, user_message as message,
+           policy_version as "policyVersion"
     from app_private.post_reviews
     where post_id = any(${postIds}::uuid[]) and source in ('ai', 'admin')
     order by post_id, created_at desc

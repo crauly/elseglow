@@ -4,7 +4,7 @@ import type { AccountId, SessionId } from "@/server/domain/accounts";
 import type { Actor } from "@/server/services/authorization";
 import { addRuleVersion, adminQueue, decidePost, getSettings, resolveReport, ruleCatalog, updateSettings } from "@/server/services/admin";
 import { reportPost, sendThanks, thanksInbox } from "@/server/services/interactions";
-import { createPost, deletePost, publicFeed } from "@/server/services/posts";
+import { createPost, deletePost, ownPosts, publicFeed } from "@/server/services/posts";
 import { appealPost, revisePost } from "@/server/services/review";
 import { createTestDatabase, type TestDatabase } from "./test-database";
 
@@ -241,12 +241,16 @@ describe("settings and rule versions", () => {
   it("add a version that becomes active while posts keep their pinned version", async () => {
     const admin = await newActor("admin");
     const { post } = await postWith("hold");
+    const { author: rejectedAuthor, post: rejected } = await postWith("reject");
     const [v1] = await database.owner<[{ policy: unknown; examples: unknown }]>`select policy, examples from app_private.moderation_rules where version = 1`;
     const policy = { ...(v1.policy as object), rules: [...(v1.policy as { rules: object[] }).rules, { id: "spam", ja: "スパム", en: "Spam" }] };
     expect(await addRuleVersion(database.runtime, admin, { policy, examples: v1.examples })).toEqual({ ok: true, value: { version: 2 } });
     expect(await addRuleVersion(database.runtime, admin, { policy: { rules: [] }, examples: [] })).toEqual({ ok: false, error: { code: "validation_failed" } });
     const active = await database.owner<{ version: number; status: string }[]>`select version, status from app_private.moderation_rules order by version`;
     expect(active).toEqual([{ version: 1, status: "retired" }, { version: 2, status: "active" }]);
+    // The owner still sees the rejection with the version it was decided under, not the new one.
+    const own = await ownPosts(database.runtime, rejectedAuthor, null);
+    expect(own.ok && own.value.items.find((item) => item.id === rejected.id)?.review?.policyVersion).toBe(1);
     // The screen offers each held post the rules of its own version and starts edits from the active one.
     const catalog = await ruleCatalog(database.runtime, admin);
     expect(catalog.ok && catalog.value.active.version).toBe(2);

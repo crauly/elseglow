@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import type { MESSAGES } from "@/shared/i18n/messages";
+import { ruleLabel, type RuleLabels } from "@/shared/moderation/labels";
 import { createPostResponseSchema, type OwnPost } from "@/shared/posts/api";
 
 type Messages = (typeof MESSAGES)["ja"];
-/** Rule id -> label in the reader's language (policy rules from the active version, format rules). */
-export type RuleLabels = Record<string, string>;
+export type { RuleLabels };
 
 /**
  * The owner's view of a review (TD v0.5 §1 3, §2): published, rejected with the criteria and the
@@ -86,7 +86,7 @@ export function ReviewOutcome({
               <p className="text-stone-600">{lead}</p>
               <ul className="list-disc pl-5">
                 {post.review.ruleIds.map((rule) => (
-                  <li key={rule}>{ruleLabels[rule] ?? rule}</li>
+                  <li key={rule}>{ruleLabel(ruleLabels, rule, post.review?.policyVersion ?? null)}</li>
                 ))}
               </ul>
             </div>

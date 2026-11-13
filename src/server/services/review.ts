@@ -88,7 +88,14 @@ export async function withLatestReview(sql: ISql, posts: OwnPostBase[]): Promise
       ...post,
       review:
         review && (review.source === "ai" || review.source === "admin")
-          ? { source: review.source, decision: review.decision, ruleIds: review.ruleIds, certainty: review.certainty, message: review.message }
+          ? {
+              source: review.source,
+              decision: review.decision,
+              ruleIds: review.ruleIds,
+              certainty: review.certainty,
+              message: review.message,
+              policyVersion: review.policyVersion,
+            }
           : null,
     };
   });
