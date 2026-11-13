@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AccountId, SessionId } from "@/server/domain/accounts";
 import type { Actor } from "@/server/services/authorization";
-import { addRuleVersion, adminQueue, decidePost, getSettings, resolveReport, updateSettings } from "@/server/services/admin";
+import { addRuleVersion, adminQueue, decidePost, getSettings, resolveReport, ruleCatalog, updateSettings } from "@/server/services/admin";
 import { reportPost, sendThanks, thanksInbox } from "@/server/services/interactions";
 import { createPost, deletePost, publicFeed } from "@/server/services/posts";
 import { appealPost } from "@/server/services/review";
@@ -119,6 +119,7 @@ describe("moderator decisions", () => {
       expect(await adminQueue(database.runtime, actor)).toEqual({ ok: false, error: { code } });
       expect(await updateSettings(database.runtime, actor, { postPointLimit: 100, appreciationLimitPerPost: 5 })).toEqual({ ok: false, error: { code } });
       expect(await addRuleVersion(database.runtime, actor, { policy: {}, examples: [] })).toEqual({ ok: false, error: { code } });
+      expect(await ruleCatalog(database.runtime, actor)).toEqual({ ok: false, error: { code } });
     }
     expect(await statusOf(post.id)).toBe("held");
   });
@@ -127,7 +128,7 @@ describe("moderator decisions", () => {
     const admin = await newActor("admin");
     const { post } = await postWith("hold");
     const queue = await adminQueue(database.runtime, admin);
-    expect(queue.ok && queue.value.held.find((item) => item.postId === post.id)).toMatchObject({ body: post.body, appealed: false });
+    expect(queue.ok && queue.value.held.find((item) => item.postId === post.id)).toMatchObject({ body: post.body, policyVersion: 1, appealed: false });
 
     expect(await decidePost(database.runtime, admin, post.id, { decision: "publish" })).toEqual({ ok: true, value: undefined });
     expect(await statusOf(post.id)).toBe("published");
@@ -201,6 +202,11 @@ describe("settings and rule versions", () => {
     expect(await addRuleVersion(database.runtime, admin, { policy: { rules: [] }, examples: [] })).toEqual({ ok: false, error: { code: "validation_failed" } });
     const active = await database.owner<{ version: number; status: string }[]>`select version, status from app_private.moderation_rules order by version`;
     expect(active).toEqual([{ version: 1, status: "retired" }, { version: 2, status: "active" }]);
+    // The screen offers each held post the rules of its own version and starts edits from the active one.
+    const catalog = await ruleCatalog(database.runtime, admin);
+    expect(catalog.ok && catalog.value.active.version).toBe(2);
+    expect(catalog.ok && catalog.value.rulesByVersion[1]?.some((rule) => rule.id === "spam")).toBe(false);
+    expect(catalog.ok && catalog.value.rulesByVersion[2]?.some((rule) => rule.id === "spam")).toBe(true);
     // The held post was reviewed under v1, which has no "spam": rejecting with it is refused.
     expect(await decidePost(database.runtime, admin, post.id, { decision: "reject", ruleIds: ["spam"] })).toEqual({ ok: false, error: { code: "validation_failed" } });
     await expect(database.runtime`update app_private.moderation_rules set policy = '{}' where version = 1`).rejects.toMatchObject({ code: "42501" });

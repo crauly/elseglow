@@ -63,6 +63,8 @@ export const adminQueueSchema = z.strictObject({
       postId: z.uuid(),
       body: z.string(),
       language: z.enum(["ja", "en"]),
+      /** Rule version pinned to the post: a rejection may cite only its rules. */
+      policyVersion: z.number().int(),
       appealed: z.boolean(),
       history: z.array(adminReviewSchema),
     }),

@@ -8,8 +8,8 @@ const QUEUE_LIMIT = 50;
 
 /** Held posts (oldest first) with their whole review history, and open reports, in bounded queries. */
 export async function loadQueue(sql: ISql): Promise<AdminQueue> {
-  const held = await sql<{ postId: string; body: string; language: "ja" | "en" }[]>`
-    select id as "postId", body, language from app_private.posts
+  const held = await sql<{ postId: string; body: string; language: "ja" | "en"; policyVersion: number }[]>`
+    select id as "postId", body, language, policy_version as "policyVersion" from app_private.posts
     where status = 'held' order by updated_at limit ${QUEUE_LIMIT}
   `;
   const ids = held.map((post) => post.postId);

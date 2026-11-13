@@ -19,21 +19,19 @@ beforeAll(async () => {
   process.env.DATABASE_URL = database.runtimeUrl;
   process.env.APP_ORIGIN = TEST_ORIGIN;
   process.env.MODERATION_PROVIDER = "local-fake";
-  const r = async (method: string, path: string, file: string, name = method) =>
-    ({ method, path, handler: (await import(`@/app/api/${file}/route`))[name] }) as Route;
   routes = [
-    await r("POST", "/api/auth/challenge", "auth/challenge"),
-    await r("POST", "/api/auth/verify", "auth/verify"),
-    await r("POST", "/api/posts", "posts"),
-    await r("GET", "/api/posts/thanks", "posts/thanks"),
-    await r("POST", "/api/posts/[id]/thanks", "posts/[id]/thanks"),
-    await r("POST", "/api/posts/[id]/report", "posts/[id]/report"),
-    await r("GET", "/api/admin/queue", "admin/queue"),
-    await r("POST", "/api/admin/posts/[id]/decision", "admin/posts/[id]/decision"),
-    await r("POST", "/api/admin/reports/[id]/resolution", "admin/reports/[id]/resolution"),
-    await r("GET", "/api/admin/settings", "admin/settings"),
-    await r("PUT", "/api/admin/settings", "admin/settings"),
-    await r("POST", "/api/admin/rules", "admin/rules"),
+    { method: "POST", path: "/api/auth/challenge", handler: (await import("@/app/api/auth/challenge/route")).POST },
+    { method: "POST", path: "/api/auth/verify", handler: (await import("@/app/api/auth/verify/route")).POST },
+    { method: "POST", path: "/api/posts", handler: (await import("@/app/api/posts/route")).POST },
+    { method: "GET", path: "/api/posts/thanks", handler: (await import("@/app/api/posts/thanks/route")).GET },
+    { method: "POST", path: "/api/posts/[id]/thanks", handler: (await import("@/app/api/posts/[id]/thanks/route")).POST },
+    { method: "POST", path: "/api/posts/[id]/report", handler: (await import("@/app/api/posts/[id]/report/route")).POST },
+    { method: "GET", path: "/api/admin/queue", handler: (await import("@/app/api/admin/queue/route")).GET },
+    { method: "POST", path: "/api/admin/posts/[id]/decision", handler: (await import("@/app/api/admin/posts/[id]/decision/route")).POST },
+    { method: "POST", path: "/api/admin/reports/[id]/resolution", handler: (await import("@/app/api/admin/reports/[id]/resolution/route")).POST },
+    { method: "GET", path: "/api/admin/settings", handler: (await import("@/app/api/admin/settings/route")).GET },
+    { method: "PUT", path: "/api/admin/settings", handler: (await import("@/app/api/admin/settings/route")).PUT },
+    { method: "POST", path: "/api/admin/rules", handler: (await import("@/app/api/admin/rules/route")).POST },
   ];
 });
 

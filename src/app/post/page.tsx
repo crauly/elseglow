@@ -35,7 +35,7 @@ async function PostScreen({ searchParams }: { searchParams: PageProps<"/post">["
   const [revising] = own?.status === "rejected" ? await withLatestReview(sql, [own]) : [];
   const [limit, labels] = await Promise.all([getPostPointLimit(sql), ruleLabels(sql, locale)]);
   return (
-    <Shell locale={locale} signedIn current="post">
+    <Shell locale={locale} signedIn admin={actor.role === "admin"} current="post">
       <h1 className="mb-4 text-center text-base font-medium">{t(locale, "postTitle")}</h1>
       <Composer
         locale={locale}

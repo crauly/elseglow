@@ -1,9 +1,9 @@
 import "server-only";
 import type { ISql, Sql } from "postgres";
 import { appError, type AppError } from "@/server/errors";
-import { examplesSchema, policySchema } from "@/server/moderation/contract";
+import { examplesSchema, policySchema, type PinnedPolicy, type Policy } from "@/server/moderation/contract";
 import { addActiveRuleVersion, applyDecision, keepReport, loadQueue, pendingReport, readSettings, writeSetting } from "@/server/repositories/admin";
-import { getPolicy } from "@/server/repositories/reviews";
+import { allPolicies, getActivePolicyVersion, getPolicy } from "@/server/repositories/reviews";
 import { requireAdmin, type Actor } from "@/server/services/authorization";
 import { settingsSchema, type AdminDecisionRequest, type AdminQueue, type Settings } from "@/shared/interactions";
 import { err, ok, type Result } from "@/shared/result";
@@ -98,6 +98,23 @@ export async function updateSettings(sql: Sql, actor: Actor, input: Settings): P
     await writeSetting(tx, "appreciation_limit_per_post", parsed.data.appreciationLimitPerPost);
   });
   return ok(parsed.data);
+}
+
+/**
+ * Rule versions for the moderator screen: the rules of each version (a rejection cites the
+ * version pinned to the post) and the active version's policy and examples as the starting point
+ * for a new version.
+ */
+export async function ruleCatalog(
+  sql: ISql,
+  actor: Actor,
+): Promise<Result<{ active: PinnedPolicy; rulesByVersion: Record<number, Policy["rules"]> }, AppError>> {
+  const admin = requireAdmin(actor);
+  if (!admin.ok) return admin;
+  const [versions, activeVersion] = await Promise.all([allPolicies(sql), getActivePolicyVersion(sql)]);
+  const active = versions.find((entry) => entry.version === activeVersion);
+  if (!active) return err(appError("not_found"));
+  return ok({ active, rulesByVersion: Object.fromEntries(versions.map((entry) => [entry.version, entry.policy.rules])) });
 }
 
 /** Adds a rule version and activates it (TD v0.2 §1): earlier versions stay for the posts pinned to them. */

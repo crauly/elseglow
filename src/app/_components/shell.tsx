@@ -19,32 +19,38 @@ export function BrandHeader({ compact = false }: { compact?: boolean }) {
  * Page frame. The bottom navigation exists only for a signed-in viewer: logged-out screens have
  * no tab bar and no floating post button (START HERE v2.0, UI Design Pack).
  */
+type Screen = "feed" | "post" | "mine" | "admin";
+
 export function Shell({
   locale,
   signedIn,
+  admin = false,
   current,
   children,
 }: {
   locale: Language;
   signedIn: boolean;
-  current: "feed" | "post" | "mine";
+  /** Shows the moderation link. Display only: every admin page and API checks the DB role. */
+  admin?: boolean;
+  current: Screen;
   children: ReactNode;
 }) {
   return (
     <div lang={locale} className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-[#fbf8f1] text-stone-800">
       <BrandHeader compact={current !== "feed"} />
       <main className={`flex flex-1 flex-col px-4 ${signedIn ? "pb-24" : "pb-8"}`}>{children}</main>
-      {signedIn ? <BottomNav locale={locale} current={current} /> : null}
+      {signedIn ? <BottomNav locale={locale} current={current} admin={admin} /> : null}
     </div>
   );
 }
 
-function BottomNav({ locale, current }: { locale: Language; current: "feed" | "post" | "mine" }) {
-  const items = [
+function BottomNav({ locale, current, admin }: { locale: Language; current: Screen; admin: boolean }) {
+  const items: { key: Screen; href: string; label: string }[] = [
     { key: "feed", href: "/", label: t(locale, "navFeed") },
     { key: "post", href: "/post", label: t(locale, "navPost") },
     { key: "mine", href: "/me", label: t(locale, "navMine") },
-  ] as const;
+    ...(admin ? [{ key: "admin" as const, href: "/admin", label: t(locale, "navAdmin") }] : []),
+  ];
   return (
     <nav aria-label="Elseglow" data-testid="bottom-nav" className="fixed inset-x-0 bottom-0 border-t border-stone-200 bg-white/95">
       <ul className="mx-auto flex max-w-md justify-around">
