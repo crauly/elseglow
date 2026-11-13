@@ -36,6 +36,7 @@ export async function decidePost(
   actor: Actor,
   postId: string,
   request: AdminDecisionRequest,
+  reportId: string | null = null,
 ): Promise<Result<void, AppError>> {
   const admin = requireAdmin(actor);
   if (!admin.ok) return admin;
@@ -55,6 +56,9 @@ export async function decidePost(
       ruleIds,
       message: request.message?.length ? request.message : null,
       decidedBy: admin.value.accountId,
+      // A published body never changes, so only held decisions carry the revision the moderator read.
+      expectedRevision: request.decision === "unpublish" ? null : request.revision,
+      reportId,
     },
     rulesExist(ruleIds),
   );
@@ -77,7 +81,7 @@ export async function resolveReport(
   }
   const report = await pendingReport(sql, reportId);
   if (!report) return err(appError("conflict"));
-  return decidePost(sql, actor, report.postId, { decision: "unpublish", ruleIds: [] });
+  return decidePost(sql, actor, report.postId, { decision: "unpublish", ruleIds: [] }, reportId);
 }
 
 export async function getSettings(sql: ISql, actor: Actor): Promise<Result<Settings, AppError>> {

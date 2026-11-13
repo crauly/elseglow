@@ -6,35 +6,50 @@ import type { AdminQueue } from "@/shared/interactions";
 
 const QUEUE_LIMIT = 50;
 
-/** Held posts (oldest first) with their whole review history, and open reports, in bounded queries. */
+type HistoryRow = AdminQueue["held"][number]["history"][number] & { postId: string };
+
+/**
+ * Held posts (oldest first) and open reports, each with the post's whole review history, in
+ * bounded queries: one for held posts, one for reports, one batch for the histories of both.
+ */
 export async function loadQueue(sql: ISql): Promise<AdminQueue> {
-  const held = await sql<{ postId: string; body: string; language: "ja" | "en"; policyVersion: number }[]>`
-    select id as "postId", body, language, policy_version as "policyVersion" from app_private.posts
+  const held = await sql<{ postId: string; body: string; language: "ja" | "en"; revision: number; policyVersion: number }[]>`
+    select id as "postId", body, language, review_revision as revision, policy_version as "policyVersion" from app_private.posts
     where status = 'held' order by updated_at limit ${QUEUE_LIMIT}
   `;
-  const ids = held.map((post) => post.postId);
-  const history = ids.length
-    ? await sql<{ postId: string; source: "ai" | "appeal" | "admin"; decision: string; ruleIds: string[]; reason: string | null; message: string | null; revision: number; createdAt: Date }[]>`
-        select post_id as "postId", source, decision, rule_ids as "ruleIds", reason, user_message as message, revision, created_at as "createdAt"
-        from app_private.post_reviews where post_id = any(${ids}::uuid[]) order by created_at
-      `
-    : [];
   const reports = await sql<{ reportId: string; postId: string; body: string; postStatus: string; reason: AdminQueue["reports"][number]["reason"]; createdAt: Date }[]>`
     select r.id as "reportId", r.post_id as "postId", p.body, p.status as "postStatus", r.reason_code as reason, r.created_at as "createdAt"
     from app_private.reports r join app_private.posts p on p.id = r.post_id
     where r.status = 'pending' and p.status <> 'deleted'
     order by r.created_at limit ${QUEUE_LIMIT}
   `;
+  const ids = [...new Set([...held.map((post) => post.postId), ...reports.map((report) => report.postId)])];
+  const rows = ids.length
+    ? await sql<(Omit<HistoryRow, "createdAt"> & { createdAt: Date })[]>`
+        select post_id as "postId", source, decision, rule_ids as "ruleIds", reason, user_message as message, revision,
+               policy_version as "policyVersion", created_at as "createdAt"
+        from app_private.post_reviews where post_id = any(${ids}::uuid[]) order by created_at
+      `
+    : [];
+  const historyOf = (postId: string) =>
+    rows
+      .filter((row) => row.postId === postId)
+      .map((row) => ({
+        source: row.source,
+        decision: row.decision,
+        ruleIds: row.ruleIds,
+        reason: row.reason,
+        message: row.message,
+        revision: row.revision,
+        policyVersion: row.policyVersion,
+        createdAt: row.createdAt.toISOString(),
+      }));
   return {
     held: held.map((post) => {
-      const rows = history.filter((row) => row.postId === post.postId);
-      return {
-        ...post,
-        appealed: rows.some((row) => row.source === "appeal"),
-        history: rows.map((row) => ({ source: row.source, decision: row.decision, ruleIds: row.ruleIds, reason: row.reason, message: row.message, revision: row.revision, createdAt: row.createdAt.toISOString() })),
-      };
+      const history = historyOf(post.postId);
+      return { ...post, appealed: history.some((row) => row.source === "appeal"), history };
     }),
-    reports: reports.map((report) => ({ ...report, createdAt: report.createdAt.toISOString() })),
+    reports: reports.map((report) => ({ ...report, createdAt: report.createdAt.toISOString(), history: historyOf(report.postId) })),
   };
 }
 
@@ -46,13 +61,18 @@ export type Decision = {
   ruleIds: string[];
   message: string | null;
   decidedBy: AccountId;
+  /** For held posts: the revision the moderator read. A newer revision is a stale decision. */
+  expectedRevision: number | null;
+  /** When unpublishing from a report: that report must still be open in this transaction. */
+  reportId: string | null;
 };
 
 /**
  * A moderator decision (TD v0.4 §2): a conditional update from the state the moderator saw, the
  * history row with the decider, and (for unpublishing) the post's open reports, in one
- * transaction. Returns false when the post is no longer in that state; nothing is overwritten.
- * The rule check runs on the version pinned to the post, inside the same transaction.
+ * transaction. Returns "stale" when the post is no longer in that state or revision, or the report
+ * was resolved meanwhile; nothing is overwritten (TD v0.5 §2). The rule check runs on the version
+ * pinned to the post, inside the same transaction.
  */
 export async function applyDecision(
   sql: Sql,
@@ -65,6 +85,14 @@ export async function applyDecision(
       where id = ${decision.postId} and status = ${decision.from} for update
     `;
     if (!post) return "stale";
+    if (decision.expectedRevision !== null && post.revision !== decision.expectedRevision) return "stale";
+    if (decision.reportId !== null) {
+      const [report] = await tx`
+        select id from app_private.reports
+        where id = ${decision.reportId} and post_id = ${decision.postId} and status = 'pending' for update
+      `;
+      if (!report) return "stale";
+    }
     if (!(await checkRules(tx, post.policyVersion))) return "invalid_rules";
     await tx`update app_private.posts set status = ${decision.to} where id = ${decision.postId}`;
     await tx`

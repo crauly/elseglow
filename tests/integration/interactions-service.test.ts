@@ -5,7 +5,7 @@ import type { Actor } from "@/server/services/authorization";
 import { addRuleVersion, adminQueue, decidePost, getSettings, resolveReport, ruleCatalog, updateSettings } from "@/server/services/admin";
 import { reportPost, sendThanks, thanksInbox } from "@/server/services/interactions";
 import { createPost, deletePost, publicFeed } from "@/server/services/posts";
-import { appealPost } from "@/server/services/review";
+import { appealPost, revisePost } from "@/server/services/review";
 import { createTestDatabase, type TestDatabase } from "./test-database";
 
 // Step E acceptance: thank-yous within the limit and only for the author; reports never
@@ -115,7 +115,7 @@ describe("moderator decisions", () => {
     const { post } = await postWith("hold");
     for (const actor of [{ kind: "anonymous" } as Actor, await newActor()]) {
       const code = actor.kind === "anonymous" ? "unauthenticated" : "forbidden";
-      expect(await decidePost(database.runtime, actor, post.id, { decision: "publish" })).toEqual({ ok: false, error: { code } });
+      expect(await decidePost(database.runtime, actor, post.id, { decision: "publish", revision: 1 })).toEqual({ ok: false, error: { code } });
       expect(await adminQueue(database.runtime, actor)).toEqual({ ok: false, error: { code } });
       expect(await updateSettings(database.runtime, actor, { postPointLimit: 100, appreciationLimitPerPost: 5 })).toEqual({ ok: false, error: { code } });
       expect(await addRuleVersion(database.runtime, actor, { policy: {}, examples: [] })).toEqual({ ok: false, error: { code } });
@@ -130,14 +130,14 @@ describe("moderator decisions", () => {
     const queue = await adminQueue(database.runtime, admin);
     expect(queue.ok && queue.value.held.find((item) => item.postId === post.id)).toMatchObject({ body: post.body, policyVersion: 1, appealed: false });
 
-    expect(await decidePost(database.runtime, admin, post.id, { decision: "publish" })).toEqual({ ok: true, value: undefined });
+    expect(await decidePost(database.runtime, admin, post.id, { decision: "publish", revision: 1 })).toEqual({ ok: true, value: undefined });
     expect(await statusOf(post.id)).toBe("published");
     const [review] = await database.owner<[{ source: string; decided_by: string }]>`
       select source, decided_by from app_private.post_reviews where post_id = ${post.id} and source = 'admin'
     `;
     expect(review).toEqual({ source: "admin", decided_by: admin.kind === "account" ? admin.accountId : "" });
     // A second moderator acting on the stale view gets a conflict and changes nothing.
-    expect(await decidePost(database.runtime, await newActor("admin"), post.id, { decision: "reject", ruleIds: ["attack"] })).toEqual({
+    expect(await decidePost(database.runtime, await newActor("admin"), post.id, { decision: "reject", revision: 1, ruleIds: ["attack"] })).toEqual({
       ok: false,
       error: { code: "conflict" },
     });
@@ -152,24 +152,58 @@ describe("moderator decisions", () => {
     const item = queue.ok ? queue.value.held.find((entry) => entry.postId === post.id) : undefined;
     expect(item?.appealed).toBe(true);
     expect(item?.history.map((row) => row.source)).toEqual(["ai", "appeal"]);
-    expect(await decidePost(database.runtime, admin, post.id, { decision: "reject", ruleIds: ["no_such_rule"] })).toEqual({
+    expect(await decidePost(database.runtime, admin, post.id, { decision: "reject", revision: 1, ruleIds: ["no_such_rule"] })).toEqual({
       ok: false,
       error: { code: "validation_failed" },
     });
     expect(await statusOf(post.id)).toBe("held");
-    expect((await decidePost(database.runtime, admin, post.id, { decision: "reject", ruleIds: ["off_purpose"], message: "目的に合いません" })).ok).toBe(true);
+    expect((await decidePost(database.runtime, admin, post.id, { decision: "reject", revision: 1, ruleIds: ["off_purpose"], message: "目的に合いません" })).ok).toBe(true);
     expect(await statusOf(post.id)).toBe("rejected");
   });
 
   it("offer no appeal of a moderator's rejection, and accept no report on a post that is not published", async () => {
     const admin = await newActor("admin");
     const { author, post } = await postWith("hold");
-    expect((await decidePost(database.runtime, admin, post.id, { decision: "reject", ruleIds: ["off_purpose"] })).ok).toBe(true);
+    expect((await decidePost(database.runtime, admin, post.id, { decision: "reject", revision: 1, ruleIds: ["off_purpose"] })).ok).toBe(true);
     expect(await appealPost(database.runtime, author, post.id)).toEqual({ ok: false, error: { code: "conflict" } });
     expect(await statusOf(post.id)).toBe("rejected");
     expect(await reportPost(database.runtime, await newActor(), post.id, "other")).toEqual({ ok: false, error: { code: "not_found" } });
     const reports = await database.owner`select 1 from app_private.reports where post_id = ${post.id}`;
     expect(reports).toHaveLength(0);
+  });
+
+  it("refuse a decision made on an earlier revision of a post held again", async () => {
+    const admin = await newActor("admin");
+    const { author, post } = await postWith("hold");
+    // Moderator A rejects revision 1; the author rewrites it and the new revision is held again.
+    expect((await decidePost(database.runtime, admin, post.id, { decision: "reject", revision: 1, ruleIds: ["off_purpose"] })).ok).toBe(true);
+    const revised = await revisePost(database.runtime, author, post.id, { body: `書き直し ${randomUUID()}` }, { provider: fixed(verdict("hold")) });
+    expect(revised.ok && revised.value.status).toBe("held");
+    // Moderator B still has revision 1 on screen: publishing it is stale and changes nothing.
+    expect(await decidePost(database.runtime, await newActor("admin"), post.id, { decision: "publish", revision: 1 })).toEqual({ ok: false, error: { code: "conflict" } });
+    expect(await statusOf(post.id)).toBe("held");
+    const queue = await adminQueue(database.runtime, admin);
+    const item = queue.ok ? queue.value.held.find((entry) => entry.postId === post.id) : undefined;
+    expect(item?.revision).toBe(2);
+    expect(item?.history.map((row) => [row.revision, row.policyVersion])).toEqual([[1, 1], [1, 1], [2, 1]]);
+    expect((await decidePost(database.runtime, admin, post.id, { decision: "publish", revision: 2 })).ok).toBe(true);
+  });
+
+  it("let keep and unpublish of one report race: exactly one decides, consistently", async () => {
+    const admin = await newActor("admin");
+    const { post } = await postWith("publish");
+    await reportPost(database.runtime, await newActor(), post.id, "other");
+    const queue = await adminQueue(database.runtime, admin);
+    const report = queue.ok ? queue.value.reports.find((entry) => entry.postId === post.id) : undefined;
+    if (!report) throw new Error("report");
+    expect(report.history.map((row) => row.source)).toEqual(["ai"]);
+    const [kept, unpublished] = await Promise.all([
+      resolveReport(database.runtime, admin, report.reportId, "kept"),
+      resolveReport(database.runtime, await newActor("admin"), report.reportId, "unpublished"),
+    ]);
+    expect([kept.ok, unpublished.ok].filter(Boolean)).toHaveLength(1);
+    const [row] = await database.owner<[{ resolution: string }]>`select resolution from app_private.reports where id = ${report.reportId}`;
+    expect([row.resolution, await statusOf(post.id)]).toEqual(kept.ok ? ["kept", "published"] : ["unpublished", "unpublished"]);
   });
 
   it("only unpublish a published post when asked; a report can be kept or lead to unpublishing", async () => {
@@ -219,7 +253,7 @@ describe("settings and rule versions", () => {
     expect(catalog.ok && catalog.value.rulesByVersion[1]?.some((rule) => rule.id === "spam")).toBe(false);
     expect(catalog.ok && catalog.value.rulesByVersion[2]?.some((rule) => rule.id === "spam")).toBe(true);
     // The held post was reviewed under v1, which has no "spam": rejecting with it is refused.
-    expect(await decidePost(database.runtime, admin, post.id, { decision: "reject", ruleIds: ["spam"] })).toEqual({ ok: false, error: { code: "validation_failed" } });
+    expect(await decidePost(database.runtime, admin, post.id, { decision: "reject", revision: 1, ruleIds: ["spam"] })).toEqual({ ok: false, error: { code: "validation_failed" } });
     await expect(database.runtime`update app_private.moderation_rules set policy = '{}' where version = 1`).rejects.toMatchObject({ code: "42501" });
   });
 });

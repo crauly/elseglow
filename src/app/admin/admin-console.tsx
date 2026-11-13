@@ -55,7 +55,10 @@ export function AdminConsole({
   rulesByVersion: Record<number, RuleOption[]>;
   activeRules: { version: number; policy: string; examples: string };
 }) {
-  const allLabels = Object.fromEntries(Object.values(rulesByVersion).flatMap((rules) => rules.map((rule) => [rule.id, rule.label])));
+  // Each history entry is labelled with the rules of the version it was decided under.
+  const labelsByVersion: Record<number, Record<string, string>> = Object.fromEntries(
+    Object.entries(rulesByVersion).map(([version, rules]) => [version, Object.fromEntries(rules.map((rule) => [rule.id, rule.label]))]),
+  );
   return (
     <div className="flex flex-col gap-8">
       <section aria-labelledby="held-title" className="flex flex-col gap-3">
@@ -64,7 +67,7 @@ export function AdminConsole({
         </h2>
         {queue.held.length ? (
           queue.held.map((item) => (
-            <HeldItem key={item.postId} item={item} rules={rulesByVersion[item.policyVersion] ?? []} labels={allLabels} messages={messages} />
+            <HeldItem key={item.postId} item={item} rules={rulesByVersion[item.policyVersion] ?? []} labelsByVersion={labelsByVersion} messages={messages} />
           ))
         ) : (
           <p className="text-sm text-stone-600">{messages.adminHeldEmpty}</p>
@@ -75,7 +78,7 @@ export function AdminConsole({
           {messages.adminReportsTitle}
         </h2>
         {queue.reports.length ? (
-          queue.reports.map((report) => <ReportItem key={report.reportId} report={report} messages={messages} />)
+          queue.reports.map((report) => <ReportItem key={report.reportId} report={report} labelsByVersion={labelsByVersion} messages={messages} />)
         ) : (
           <p className="text-sm text-stone-600">{messages.adminReportsEmpty}</p>
         )}
@@ -116,15 +119,45 @@ function useAction(messages: Messages, invalidText: string = messages.adminFaile
   return { busy, notice, setNotice, run };
 }
 
+type LabelsByVersion = Record<number, Record<string, string>>;
+
+/** A post's review history, each entry's rules labelled from the version it was decided under. */
+function History({ history, labelsByVersion, messages }: { history: AdminQueue["held"][number]["history"]; labelsByVersion: LabelsByVersion; messages: Messages }) {
+  if (!history.length) return null;
+  return (
+    <details>
+      <summary className="cursor-pointer text-xs text-stone-600">
+        {messages.adminHistory} ({messages.adminTimeUtc})
+      </summary>
+      <ol className="mt-2 flex flex-col gap-2 text-xs text-stone-700">
+        {history.map((entry, index) => (
+          <li key={index}>
+            <span>{entry.createdAt.slice(0, 16).replace("T", " ")}</span>
+            {" · "}
+            <span>{messages[`adminSource_${entry.source}`]}</span>
+            {" · "}
+            <span>{decisionLabel(entry.decision, messages)}</span>
+            {entry.ruleIds.length ? (
+              <span>{" · " + entry.ruleIds.map((id) => labelsByVersion[entry.policyVersion]?.[id] ?? id).join(", ")}</span>
+            ) : null}
+            {entry.reason ? <p className="text-stone-600">{entry.reason}</p> : null}
+            {entry.message ? <p className="text-stone-600">{entry.message}</p> : null}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
 function HeldItem({
   item,
   rules,
-  labels,
+  labelsByVersion,
   messages,
 }: {
   item: AdminQueue["held"][number];
   rules: RuleOption[];
-  labels: Record<string, string>;
+  labelsByVersion: LabelsByVersion;
   messages: Messages;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
@@ -138,27 +171,7 @@ function HeldItem({
         {item.body}
       </p>
       {item.appealed ? <p className="text-xs font-medium text-amber-800">{messages.adminAppealed}</p> : null}
-      {item.history.length ? (
-        <details>
-          <summary className="cursor-pointer text-xs text-stone-600">
-            {messages.adminHistory} ({messages.adminTimeUtc})
-          </summary>
-          <ol className="mt-2 flex flex-col gap-2 text-xs text-stone-700">
-            {item.history.map((entry, index) => (
-              <li key={index}>
-                <span>{entry.createdAt.slice(0, 16).replace("T", " ")}</span>
-                {" · "}
-                <span>{messages[`adminSource_${entry.source}`]}</span>
-                {" · "}
-                <span>{decisionLabel(entry.decision, messages)}</span>
-                {entry.ruleIds.length ? <span>{" · " + entry.ruleIds.map((id) => labels[id] ?? id).join(", ")}</span> : null}
-                {entry.reason ? <p className="text-stone-600">{entry.reason}</p> : null}
-                {entry.message ? <p className="text-stone-600">{entry.message}</p> : null}
-              </li>
-            ))}
-          </ol>
-        </details>
-      ) : null}
+      <History history={item.history} labelsByVersion={labelsByVersion} messages={messages} />
       <fieldset className="flex flex-col gap-1">
         <legend className="mb-1 text-xs text-stone-600">{messages.adminRulesLegend}</legend>
         {rules.map((rule) => (
@@ -179,14 +192,14 @@ function HeldItem({
         <textarea value={message} maxLength={500} rows={2} onChange={(event) => setMessage(event.target.value)} className="rounded-lg border border-stone-300 p-2" />
       </label>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={primary} disabled={busy} onClick={() => decide({ decision: "publish", ...(trimmed ? { message: trimmed } : {}) })}>
+        <button type="button" className={primary} disabled={busy} onClick={() => decide({ decision: "publish", revision: item.revision, ...(trimmed ? { message: trimmed } : {}) })}>
           {messages.adminPublish}
         </button>
         <button
           type="button"
           className={secondary}
           disabled={busy || !selected.length}
-          onClick={() => decide({ decision: "reject", ruleIds: selected, ...(trimmed ? { message: trimmed } : {}) })}
+          onClick={() => decide({ decision: "reject", revision: item.revision, ruleIds: selected, ...(trimmed ? { message: trimmed } : {}) })}
         >
           {messages.adminReject}
         </button>
@@ -209,7 +222,15 @@ function decisionLabel(decision: string, messages: Messages): string {
   }
 }
 
-function ReportItem({ report, messages }: { report: AdminQueue["reports"][number]; messages: Messages }) {
+function ReportItem({
+  report,
+  labelsByVersion,
+  messages,
+}: {
+  report: AdminQueue["reports"][number];
+  labelsByVersion: LabelsByVersion;
+  messages: Messages;
+}) {
   const { busy, notice, run } = useAction(messages);
   const resolve = (resolution: "kept" | "unpublished") =>
     run(() => send(`/api/admin/reports/${report.reportId}/resolution`, "POST", { resolution }), () => null);
@@ -224,6 +245,7 @@ function ReportItem({ report, messages }: { report: AdminQueue["reports"][number
       <p className="text-xs text-stone-600">
         {messages.adminReportReason}: {messages[`report_${report.reason}`]} · {statusLabel}
       </p>
+      <History history={report.history} labelsByVersion={labelsByVersion} messages={messages} />
       <div className="flex flex-wrap gap-2">
         <button type="button" className={secondary} disabled={busy} onClick={() => resolve("kept")}>
           {messages.adminKeep}

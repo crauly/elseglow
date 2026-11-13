@@ -161,7 +161,7 @@ Step E (recipe steps followed by hand; Workflows not enabled in the IDE). Spec: 
 |---|---|---|
 | Types / lint | `npm run typecheck`, `npm run lint` | exit 0 / exit 0 (typecheck first caught handler types hidden by a cast in the new API test; fixed) |
 | Unit | `npm test` | 12 files, 170 tests passed |
-| Integration (PostgreSQL 17.11) | `npm run test:integration` | 14 files, 186 tests passed |
+| Integration (PostgreSQL 17.11) | `npm run test:integration` | 14 files, 188 tests passed |
 | Build | `npm run build` | succeeded; `/admin` partial prerender, admin APIs dynamic |
 | Screens (Playwright MCP, 390x844, `next dev` on a scratch DB, `MODERATION_PROVIDER=local-fake`) | reader on `/` | "ありがとう" → "届けました…"; second phrase → limit message (409), nothing added; report with a reason → "受け付けました…", report form closes |
 | | author on `/me` | "届いた気持ち" lists the post and the phrase, no sender, no count |

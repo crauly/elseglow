@@ -95,7 +95,7 @@ describe("admin endpoints", () => {
     const before = await database.owner`select status, updated_at from app_private.posts where id = ${post.id}`;
     const calls: [string, string, unknown?][] = [
       ["GET", "/api/admin/queue"],
-      ["POST", `/api/admin/posts/${post.id}/decision`, { decision: "publish" }],
+      ["POST", `/api/admin/posts/${post.id}/decision`, { decision: "publish", revision: 1 }],
       ["POST", `/api/admin/reports/${randomUUID()}/resolution`, { resolution: "kept" }],
       ["GET", "/api/admin/settings"],
       ["PUT", "/api/admin/settings", { postPointLimit: 100, appreciationLimitPerPost: 5 }],
@@ -114,8 +114,8 @@ describe("admin endpoints", () => {
     const post = await publish(await signedIn(), "これは何だろう？");
     const queue = adminQueueSchema.parse(await (await admin.fetch("/api/admin/queue")).json());
     expect(queue.held.map((item) => item.postId)).toContain(post.id);
-    expect((await send(admin, "POST", `/api/admin/posts/${post.id}/decision`, { decision: "publish" })).status).toBe(204);
-    expect((await send(admin, "POST", `/api/admin/posts/${post.id}/decision`, { decision: "publish" })).status).toBe(409);
+    expect((await send(admin, "POST", `/api/admin/posts/${post.id}/decision`, { decision: "publish", revision: 1 })).status).toBe(204);
+    expect((await send(admin, "POST", `/api/admin/posts/${post.id}/decision`, { decision: "publish", revision: 1 })).status).toBe(409);
     expect((await send(admin, "PUT", "/api/admin/settings", { postPointLimit: 400, appreciationLimitPerPost: 1 })).status).toBe(422);
   });
 });

@@ -31,9 +31,11 @@ export const settingsSchema = z.strictObject({
 export type Settings = z.infer<typeof settingsSchema>;
 
 export const adminDecisionRequestSchema = z.discriminatedUnion("decision", [
-  z.strictObject({ decision: z.literal("publish"), message: z.string().trim().max(500).optional() }),
+  // `revision`: the revision the moderator read; a newer one makes the decision stale (409).
+  z.strictObject({ decision: z.literal("publish"), revision: z.number().int().min(1), message: z.string().trim().max(500).optional() }),
   z.strictObject({
     decision: z.literal("reject"),
+    revision: z.number().int().min(1),
     ruleIds: z.array(z.string()).min(1).max(10),
     message: z.string().trim().max(500).optional(),
   }),
@@ -55,6 +57,8 @@ export const adminReviewSchema = z.strictObject({
   reason: z.string().nullable(),
   message: z.string().nullable(),
   revision: z.number(),
+  /** Rule version the decision used: its rule ids are labelled from that version. */
+  policyVersion: z.number().int(),
   createdAt: z.string(),
 });
 export const adminQueueSchema = z.strictObject({
@@ -63,6 +67,8 @@ export const adminQueueSchema = z.strictObject({
       postId: z.uuid(),
       body: z.string(),
       language: z.enum(["ja", "en"]),
+      /** The revision shown; the decision request sends it back. */
+      revision: z.number().int(),
       /** Rule version pinned to the post: a rejection may cite only its rules. */
       policyVersion: z.number().int(),
       appealed: z.boolean(),
@@ -77,6 +83,7 @@ export const adminQueueSchema = z.strictObject({
       postStatus: z.string(),
       reason: z.enum(REPORT_REASONS),
       createdAt: z.string(),
+      history: z.array(adminReviewSchema),
     }),
   ),
 });
