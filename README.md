@@ -24,14 +24,14 @@ Built for Kiroween 2026 with Kiro.
   - The whole UI is available in both languages.
   - A post written in one language is shown translated to readers of the other. The original is one tap away, and the screen says which one you are reading.
   - When no translation is available, the original is shown with its language.
-- **Accounts without personal data.**
+- **Accounts without names or e-mail.**
   - Signing in uses a secp256k1 key made in your browser, proven by challenge-response.
   - The key is kept encrypted with your passphrase (PBKDF2 + AES-GCM) and can be saved as a backup file and restored on another device.
   - No name, e-mail or phone number is collected. This keeps stored data minimal; it is not a claim that nothing can leak.
 
 ## Stack
 
-Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, PostgreSQL 17 (Supabase in production) through a least-privilege runtime role, `postgres.js`, `zod`, `@noble/curves`, Vitest and Playwright.
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, PostgreSQL 17 (Supabase in production) through a least-privilege runtime role, `postgres.js`, `zod`, `@noble/curves` and Vitest.
 
 ## Run locally
 
@@ -89,7 +89,7 @@ The `.kiro/` directory is part of the repository:
 - `agents/`: an implementation agent and a read-only reviewer agent;
 - `workflows/`: the delivery cycle (implement → independent Kiro review → PR → Codex review → fixes → gated merge).
 
-What was actually used, and how each step was verified, is recorded in `docs/kiro-harness-evidence.md`.
+Screens were checked in a browser through the Playwright MCP server. What was actually used, and how each step was verified, is recorded in `docs/kiro-harness-evidence.md`.
 
 The design source is `docs/Elseglow_設計正本.md`, and the provided assets are in `kiroween_kiro_handoff_v1/`.
 

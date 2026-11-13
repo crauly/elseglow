@@ -15,7 +15,7 @@ Human Gates kept:
 
 ## Tasks
 
-- [x] T1 Translation storage and service.
+- [x] T1 Translation storage and service. (Grant checks in `db-permissions.test.ts`, concurrent deletion in `translation.test.ts`.)
   - Migration `0006_translations.sql`: `post_translations` (`post_id`, `revision`, `target_language`, `engine`, `body`, `created_at`), primary key on (post, revision, target, engine). `app_runtime` gets select, insert and delete only.
   - Provider contract: body and source/target language only, timeout, strict output check.
   - Service: published posts only; same language returns the original; cache, else provider outside any transaction; a failure returns the original with its language. Deleting a post erases its translations in the deletion transaction.
@@ -61,5 +61,7 @@ Human Gates kept:
 ## Follow-ups
 
 - The static document starts with `lang="en"` until the client sets the UI language (Cache Components keep the root layout static); every screen's content has its own `lang` from the server render.
-- The public translation endpoint has no per-client limit yet; it costs nothing while no engine is connected. A limit belongs to the engine decision (Human Gate).
+- Precondition for connecting any translation engine (Human Gate): a per-client limit on the public translation endpoint, and a short negative cache so a failing or slow engine is not called again on every request (Kiro review, step F).
+- The document `lang` before hydration needs an owner decision: keep the static root layout (Cache Components) or render the root per request.
+- Display after a deletion during the provider call: the reader may see that one freshly generated text (at most the 5-second timeout window); nothing is stored.
 - Deployment checks (Vercel, Supabase pooler) and the video are outside the repository and wait for the owner.

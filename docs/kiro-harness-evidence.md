@@ -190,8 +190,8 @@ Step F (recipe steps followed by hand). Spec: `.kiro/specs/step-f/tasks.md` (T1-
 | Check | Command | Result |
 |---|---|---|
 | Types / lint | `npm run typecheck`, `npm run lint` | exit 0 / no errors in the repository sources |
-| Unit | `npm test` | 13 files, 173 tests passed |
-| Integration (PostgreSQL 17) | `npm run test:integration` | 15 files, 198 tests passed (`translation.test.ts`: reuse per version/target/engine, fallback on error/empty/invalid/timeout/no engine, nothing for held/unpublished/deleted, deletion erases, runtime role cannot rewrite, public API shape) |
+| Unit | `npm test` | 14 files, 176 tests passed (incl. icon checksums against `CHECKSUMS.sha256`, translation provider refused in production) |
+| Integration (PostgreSQL 17) | `npm run test:integration` | 15 files, 200 tests passed (runtime grants on `post_translations`; deletion racing a translation store in both orders; `translation.test.ts`: reuse per version/target/engine, fallback on error/empty/invalid/timeout/no engine, nothing for held/unpublished/deleted, deletion erases, runtime role cannot rewrite, public API shape) |
 | Build | `npm run build` | succeeded; `/account` partial prerender; built CSS has the page background |
 | Icons | sha256 of `public/icons/icon-*.png` vs `kiroween_kiro_handoff_v1/assets/app-icon/` | 6/6 identical |
 
@@ -211,6 +211,27 @@ Fixes found during the screen check:
 - sibling components in the feed shared a React key.
 
 Readability: post text sits on a white 80% backing over every background. Worst case, a black image under the backing gives a contrast ratio of about 9:1 with stone-800 text. The backgrounds themselves are not modified.
+
+Kiro review on ea4e947: CHANGES_REQUESTED.
+- MAJOR: "Create" and "Restore" could silently overwrite this device's only key copy.
+- MINOR:
+  - a key save failure after registration was reported as a connection error;
+  - the README listed Playwright in the stack and had a "without personal data" heading;
+  - grant and race tests were missing;
+  - the production refusal of the fake translator was untested.
+- NIT: the cookie name was duplicated; the engine "none" queried the cache; the translation query schema was strict.
+
+All fixed except the static root `lang` and the per-client limit, which are recorded as follow-ups for the owner.
+
+| Check | Command | Result |
+|---|---|---|
+| Mutation | remove the translation delete from `deleteOwnPost` | 2 failed, including the race test |
+
+Playwright (fresh profile, scratch DB) checked the replace-key fix:
+- the first visit shows no confirmation;
+- with a local key, "Create" is disabled until "Replace the key on this device" is ticked;
+- restoring another account's backup without the tick shows the replace message, and with it signs in;
+- restoring the same account's backup needs no confirmation.
 
 Not verified:
 - Real translation quality: no engine is connected (Human Gate).

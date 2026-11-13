@@ -5,6 +5,7 @@ import { cachedTranslation, publishedOriginal, storeTranslation } from "@/server
 import {
   translationOutputSchema,
   translationProviderFromEnv,
+  unconfiguredTranslationProvider,
   type TranslationProvider,
 } from "@/server/translation/provider";
 import type { Language } from "@/shared/posts/api";
@@ -53,6 +54,8 @@ export async function displayedPost(
   if (original.language === target) return ok(originalView);
 
   const provider = options.provider ?? translationProviderFromEnv();
+  // No engine configured: nothing can be cached or produced, so show the original at once.
+  if (provider === unconfiguredTranslationProvider) return ok({ ...originalView, fallback: true });
   const key = { postId, revision: original.revision, target, engine: provider.engine };
   const cached = await cachedTranslation(sql, key);
   if (cached !== undefined) return ok({ body: cached, language: target, originalLanguage: original.language, translated: true });

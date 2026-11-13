@@ -2,14 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { LOCALE_COOKIE_NAME } from "@/shared/i18n/messages";
 import { LANGUAGES, type Language } from "@/shared/posts/api";
-
-const LOCALE_COOKIE = "elseglow_lang";
 
 /** Stores the UI language for a year. A plain preference, not an identity or a secret. */
 function rememberLanguage(language: Language): void {
   const secure = location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${LOCALE_COOKIE}=${language}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  document.cookie = `${LOCALE_COOKIE_NAME}=${language}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
 }
 
 /**

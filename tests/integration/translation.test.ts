@@ -4,6 +4,7 @@ import type { AccountId, SessionId } from "@/server/domain/accounts";
 import type { Actor } from "@/server/services/authorization";
 import { createPost, deletePost } from "@/server/services/posts";
 import { decidePost } from "@/server/services/admin";
+import { storeTranslation } from "@/server/repositories/translations";
 import { displayedPost } from "@/server/services/translation";
 import type { TranslationProvider, TranslationRequest } from "@/server/translation/provider";
 import { displayedPostSchema } from "@/shared/translation";
@@ -130,6 +131,33 @@ describe("display translations", () => {
     expect((await deletePost(database.runtime, author, deletedLater.id)).ok).toBe(true);
     expect(await storedFor(deletedLater.id)).toHaveLength(0);
     expect(await displayedPost(database.runtime, deletedLater.id, "en", { provider })).toEqual({ ok: false, error: { code: "not_found" } });
+  });
+
+  it("leave no copy when a deletion races with storing a translation, in either order", async () => {
+    // Deletion first: storing afterwards finds no published post and writes nothing.
+    const { author: firstAuthor, post: first } = await post();
+    expect((await deletePost(database.runtime, firstAuthor, first.id)).ok).toBe(true);
+    await storeTranslation(database.runtime, { postId: first.id, revision: 1, target: "en", engine: "test-engine-1" }, "late");
+    expect(await storedFor(first.id)).toHaveLength(0);
+
+    // Store first: the same steps as storeTranslation, held open; the deletion waits for the
+    // share lock and then erases the row the store committed.
+    const { author, post: second } = await post();
+    let release: () => void = () => {};
+    let locked: () => void = () => {};
+    const isLocked = new Promise<void>((resolve) => (locked = resolve));
+    const store = database.runtime.begin(async (tx) => {
+      await tx`select id from app_private.posts where id = ${second.id} and status = 'published' for share`;
+      locked();
+      await new Promise<void>((resolve) => (release = resolve));
+      await tx`insert into app_private.post_translations (post_id, revision, target_language, engine, body) values (${second.id}, 1, 'en', 'test-engine-1', 'copy')`;
+    });
+    await isLocked;
+    const deletion = deletePost(database.runtime, author, second.id);
+    release();
+    await store;
+    expect((await deletion).ok).toBe(true);
+    expect(await storedFor(second.id)).toHaveLength(0);
   });
 
   it("are never rewritten by the runtime role", async () => {

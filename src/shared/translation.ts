@@ -15,4 +15,5 @@ export const displayedPostSchema = z.strictObject({
 });
 export type DisplayedPost = z.infer<typeof displayedPostSchema>;
 
-export const translationQuerySchema = z.strictObject({ to: z.enum(LANGUAGES) });
+/** Other query parameters (for example a cache buster) are ignored. */
+export const translationQuerySchema = z.object({ to: z.enum(LANGUAGES) });

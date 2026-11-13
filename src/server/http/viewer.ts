@@ -4,10 +4,9 @@ import { connection } from "next/server";
 import { SESSION_COOKIE_NAME } from "@/server/auth/session-token";
 import { db } from "@/server/db/client";
 import { resolveActor, type Actor } from "@/server/services/authorization";
-import { resolveLocale } from "@/shared/i18n/messages";
+import { LOCALE_COOKIE_NAME, resolveLocale } from "@/shared/i18n/messages";
 import type { Language } from "@/shared/posts/api";
 
-export const LOCALE_COOKIE_NAME = "elseglow_lang";
 
 /**
  * Who is looking at a page, for rendering only. Pages never change state, so no Origin check;

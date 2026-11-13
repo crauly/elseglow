@@ -155,6 +155,7 @@ export function AccountPanel({ signedIn, messages }: { signedIn: boolean; messag
       <CreateForm
         messages={messages}
         busy={busy}
+        replacesLocalKey={Boolean(local)}
         onSubmit={(passphrase, confirmation) =>
           run(async () => {
             if (passphrase !== confirmation) return errorKey("mismatch", "register");
@@ -163,10 +164,17 @@ export function AccountPanel({ signedIn, messages }: { signedIn: boolean; messag
             if (!record.ok) return errorKey(record.error, "register");
             const registered = await registerWithKey(keys, browserAuthDeps());
             if (!registered.ok) return errorKey(registered.error, "register");
-            // Kept only after the account exists, so a failed registration leaves no stray key.
-            await createIndexedDbKeyStore().save(record.value);
-            setLocal(record.value);
+            // The backup comes first: the account exists now, and the file is what restores it.
+            // The local copy is kept only after the account exists, so a failed registration
+            // leaves no stray key.
             downloadBackup(record.value);
+            try {
+              await createIndexedDbKeyStore().save(record.value);
+              setLocal(record.value);
+            } catch {
+              router.refresh();
+              return "accountErrorLocalSave";
+            }
             return null;
           })
         }
@@ -174,7 +182,8 @@ export function AccountPanel({ signedIn, messages }: { signedIn: boolean; messag
       <RestoreForm
         messages={messages}
         busy={busy}
-        onSubmit={(file, passphrase) =>
+        replacesLocalKey={Boolean(local)}
+        onSubmit={(file, passphrase, replaceConfirmed) =>
           run(async () => {
             let parsed: unknown;
             try {
@@ -182,6 +191,9 @@ export function AccountPanel({ signedIn, messages }: { signedIn: boolean; messag
             } catch {
               return "accountErrorFile";
             }
+            const otherAccount =
+              local && typeof parsed === "object" && parsed !== null && "publicKeyFingerprint" in parsed && parsed.publicKeyFingerprint !== local.publicKeyFingerprint;
+            if (otherAccount && !replaceConfirmed) return "accountErrorReplaceUnconfirmed";
             const restored = await restoreAndLogin(parsed, passphrase, browserAuthDeps());
             if (!restored.ok) return errorKey(restored.error, "login");
             // The file decrypted and matched an account: keep it as this device's local copy.
@@ -202,6 +214,19 @@ function PassphraseField({ id, label, value, onChange, autoComplete }: { id: str
       <span className="text-xs text-stone-600">{label}</span>
       <input id={id} type="password" required autoComplete={autoComplete} value={value} onChange={(event) => onChange(event.target.value)} className={field} />
     </label>
+  );
+}
+
+/** Replacing this device's only key copy is never silent: the reader confirms it explicitly. */
+function ReplaceConfirmation({ id, messages, checked, onChange }: { id: string; messages: Messages; checked: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-lg bg-amber-50 p-3 text-xs text-stone-800">
+      <p>{messages.accountReplaceWarning}</p>
+      <label htmlFor={id} className="flex items-center gap-2">
+        <input id={id} type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+        {messages.accountReplaceConfirm}
+      </label>
+    </div>
   );
 }
 
@@ -227,9 +252,20 @@ function SignInForm({ messages, busy, onSubmit }: { messages: Messages; busy: bo
   );
 }
 
-function CreateForm({ messages, busy, onSubmit }: { messages: Messages; busy: boolean; onSubmit: (passphrase: string, confirmation: string) => void }) {
+function CreateForm({
+  messages,
+  busy,
+  replacesLocalKey,
+  onSubmit,
+}: {
+  messages: Messages;
+  busy: boolean;
+  replacesLocalKey: boolean;
+  onSubmit: (passphrase: string, confirmation: string) => void;
+}) {
   const [passphrase, setPassphrase] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [replace, setReplace] = useState(false);
   return (
     <form
       aria-labelledby="create-title"
@@ -245,23 +281,35 @@ function CreateForm({ messages, busy, onSubmit }: { messages: Messages; busy: bo
       <PassphraseField id="create-passphrase" label={messages.accountPassphrase} value={passphrase} onChange={setPassphrase} autoComplete="new-password" />
       <PassphraseField id="create-confirmation" label={messages.accountPassphraseConfirm} value={confirmation} onChange={setConfirmation} autoComplete="new-password" />
       <p className="text-xs text-stone-600">{messages.accountBackupHint}</p>
-      <button type="submit" className={`${primary} self-start`} disabled={busy}>
+      {replacesLocalKey ? <ReplaceConfirmation id="create-replace" messages={messages} checked={replace} onChange={setReplace} /> : null}
+      <button type="submit" className={`${primary} self-start`} disabled={busy || (replacesLocalKey && !replace)}>
         {messages.accountCreate}
       </button>
     </form>
   );
 }
 
-function RestoreForm({ messages, busy, onSubmit }: { messages: Messages; busy: boolean; onSubmit: (file: File, passphrase: string) => void }) {
+function RestoreForm({
+  messages,
+  busy,
+  replacesLocalKey,
+  onSubmit,
+}: {
+  messages: Messages;
+  busy: boolean;
+  replacesLocalKey: boolean;
+  onSubmit: (file: File, passphrase: string, replaceConfirmed: boolean) => void;
+}) {
   const [file, setFile] = useState<File | null>(null);
   const [passphrase, setPassphrase] = useState("");
+  const [replace, setReplace] = useState(false);
   return (
     <form
       aria-labelledby="restore-title"
       className={panel}
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
-        if (file) onSubmit(file, passphrase);
+        if (file) onSubmit(file, passphrase, replace);
       }}
     >
       <h2 id="restore-title" className="font-medium">
@@ -273,6 +321,7 @@ function RestoreForm({ messages, busy, onSubmit }: { messages: Messages; busy: b
         <input id="restore-file" type="file" accept="application/json,.json" required onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="text-sm" />
       </label>
       <PassphraseField id="restore-passphrase" label={messages.accountPassphrase} value={passphrase} onChange={setPassphrase} autoComplete="current-password" />
+      {replacesLocalKey ? <ReplaceConfirmation id="restore-replace" messages={messages} checked={replace} onChange={setReplace} /> : null}
       <button type="submit" className={`${secondary} self-start`} disabled={busy || !file}>
         {messages.accountRestore}
       </button>

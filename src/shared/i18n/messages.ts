@@ -148,6 +148,10 @@ const ja = {
   accountErrorRateLimited: "試行が続いたため、少し時間をおいてお試しください。",
   accountErrorNetwork: "通信できませんでした。もう一度お試しください。",
   signInToContinue: "ログインまたは新しくはじめる",
+  accountReplaceWarning: "この端末にはすでに鍵があります。別のアカウントの鍵に置き換えると、今の鍵はこの端末から消えます。今の鍵のバックアップファイルがあることを確かめてください。",
+  accountReplaceConfirm: "この端末の鍵を置き換える",
+  accountErrorReplaceUnconfirmed: "このファイルは、この端末にある鍵とは別のアカウントのものです。置き換える場合は、確認の欄にチェックを入れてください。",
+  accountErrorLocalSave: "アカウントはできましたが、この端末に鍵を保存できませんでした。保存したバックアップファイルを大切に保管し、次回は「バックアップから戻す」を使ってください。",
   languageName_ja: "日本語",
   languageName_en: "英語",
   translatedFrom: "{lang}から翻訳しています",
@@ -312,6 +316,10 @@ const en: Messages = {
   accountErrorRateLimited: "There were many attempts. Please wait a little and try again.",
   accountErrorNetwork: "The connection failed. Please try again.",
   signInToContinue: "Sign in or start",
+  accountReplaceWarning: "This device already has a key. Replacing it with another account's key removes the current key from this device. Please make sure you have the current key's backup file.",
+  accountReplaceConfirm: "Replace the key on this device",
+  accountErrorReplaceUnconfirmed: "This file belongs to a different account than the key on this device. To replace it, please tick the confirmation box.",
+  accountErrorLocalSave: "The account was created, but the key could not be kept on this device. Keep the downloaded backup file safe and use \"Restore from a backup\" next time.",
   languageName_ja: "Japanese",
   languageName_en: "English",
   translatedFrom: "Translated from {lang}",
@@ -339,6 +347,9 @@ export const backgroundLabelKey = (id: string) => `background_${id}` as MessageK
 export function t(locale: Language, key: MessageKey, values: Record<string, string | number> = {}): string {
   return MESSAGES[locale][key].replace(/\{(\w+)\}/g, (_all, name: string) => String(values[name] ?? ""));
 }
+
+/** Cookie holding the reader's ja/en choice: a plain preference, not an identity. */
+export const LOCALE_COOKIE_NAME = "elseglow_lang";
 
 /** Picks ja or en: an explicit cookie choice first, then the browser's Accept-Language. */
 export function resolveLocale(cookieValue: string | undefined, acceptLanguage: string | null): Language {
