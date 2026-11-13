@@ -4,6 +4,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import type { MESSAGES } from "@/shared/i18n/messages";
 import { ownPostsResponseSchema, type Language, type OwnPost, type OwnPostsResponse } from "@/shared/posts/api";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { PostCard } from "../_components/post-card";
 import { ReviewOutcome, type RuleLabels } from "../_components/review-outcome";
 
@@ -41,6 +42,7 @@ export function OwnPostList({
   const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const hydrated = useHydrated();
+  const router = useRouter();
   const dateFormat = new Intl.DateTimeFormat(locale === "ja" ? "ja-JP" : "en-US", { dateStyle: "medium", timeStyle: "short" });
 
   async function remove(id: string) {
@@ -50,6 +52,8 @@ export function OwnPostList({
       const response = await fetch(`/api/posts/${id}`, { method: "DELETE", credentials: "same-origin" });
       if (response.status !== 204 && response.status !== 404) throw new Error("delete");
       setItems((current) => current.filter((item) => item.id !== id));
+      // The inbox above is server-rendered: reload it so the deleted text disappears there too.
+      router.refresh();
     } catch {
       setError(messages.mineDeleteFailed);
     }

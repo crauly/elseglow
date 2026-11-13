@@ -1,13 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import type { MESSAGES } from "@/shared/i18n/messages";
 import { feedResponseSchema, type FeedItem } from "@/shared/posts/api";
+import { PostActions } from "./post-actions";
 import { PostCard } from "./post-card";
 
 type Labels = { next: string; empty: string; error: string };
+type Messages = (typeof MESSAGES)["ja"];
 
-/** One post at a time; "next" moves through the batch and fetches a new random batch at the end. */
-export function FeedViewer({ initial, labels }: { initial: FeedItem[]; labels: Labels }) {
+/**
+ * One post at a time; "next" moves through the batch and fetches a new random batch at the end.
+ * `actionMessages` is set only for a signed-in reader, who may send a thank-you or a report.
+ */
+export function FeedViewer({
+  initial,
+  labels,
+  actionMessages,
+}: {
+  initial: FeedItem[];
+  labels: Labels;
+  actionMessages: Messages | null;
+}) {
   const [items, setItems] = useState(initial);
   const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -44,6 +58,7 @@ export function FeedViewer({ initial, labels }: { initial: FeedItem[]; labels: L
       <PostCard backgroundId={current.backgroundId} lang={current.language}>
         {current.body}
       </PostCard>
+      {actionMessages ? <PostActions key={current.id} postId={current.id} messages={actionMessages} /> : null}
       {failed ? (
         <p role="alert" className="text-center text-sm text-rose-700">
           {labels.error}
