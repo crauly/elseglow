@@ -5,6 +5,8 @@ import type { Policy, PolicyExamples } from "@/server/moderation/contract";
 import type { AdminQueue } from "@/shared/interactions";
 
 const QUEUE_LIMIT = 50;
+/** Upper bound for the batched histories of at most 2 x QUEUE_LIMIT posts (revisions and appeals per post are few). */
+const HISTORY_LIMIT = 2000;
 
 type HistoryRow = AdminQueue["held"][number]["history"][number] & { postId: string };
 
@@ -28,7 +30,7 @@ export async function loadQueue(sql: ISql): Promise<AdminQueue> {
     ? await sql<(Omit<HistoryRow, "createdAt"> & { createdAt: Date })[]>`
         select post_id as "postId", source, decision, rule_ids as "ruleIds", reason, user_message as message, revision,
                policy_version as "policyVersion", created_at as "createdAt"
-        from app_private.post_reviews where post_id = any(${ids}::uuid[]) order by created_at
+        from app_private.post_reviews where post_id = any(${ids}::uuid[]) order by created_at limit ${HISTORY_LIMIT}
       `
     : [];
   const historyOf = (postId: string) =>

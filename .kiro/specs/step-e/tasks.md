@@ -39,5 +39,7 @@ Admin retry of unfinished reviews and notifications (not required by the step); 
 
 ## Follow-ups
 
+- A pending report on a post that is no longer published (held again) can only be closed with "keep"; unpublishing it is stale (Kiro delta review on e74a65b, pre-existing).
+
 - For the user: confirm the moderator wording without a certainty sentence (AC07), no appeal of a moderator's rejection, immediate activation of rule versions, and abuse limits.
 - Defense in depth considered and not added (the design puts admin authority in the service): a DB check that `post_reviews.source='admin'` rows name an admin, and a stricter `moderation_rules` status guard.
