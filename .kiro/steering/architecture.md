@@ -8,7 +8,7 @@ Derived from ADR-001, ADR-002, Architecture v0.3 and Technical Design v0.1–v0.
 ## Stack (ADR-001, adopted)
 
 - Next.js App Router, React, TypeScript, Tailwind CSS. One full-stack codebase.
-- Vercel Hobby for app and functions. Supabase Free PostgreSQL for data.
+- Vercel Hobby for app and functions. PostgreSQL in the existing Supabase project `chef-ai-workspace`, shared with another application (decision "共有Supabaseプロジェクトでの運用", issue #12). No other or new paid project.
 - Server logic in Route Handlers and Server Actions, used only where needed.
 - No separate Python/Go backend. Identity comes from our own signature-verified sessions, so Supabase Auth is not the identity source (derived from ADR-002 and TD v0.4/v0.6).
 
@@ -30,8 +30,10 @@ External: AI moderation, AI translation  (called only from domain services on th
 
 ## Database access (TD v0.4, v0.6)
 
-- The browser never talks to Supabase or the database. Supabase Data API is disabled.
-- Business tables live in a non-public schema (design example: `app_private`).
+- The browser never talks to Supabase or the database. Elseglow uses no Supabase client and no Data API.
+- The Supabase project is shared. Its Data API stays enabled for the other application, so it is not disabled. Instead `app_private` is not an exposed schema, and PUBLIC and `anon`/`authenticated`/`service_role` hold no privilege on the schema or any object in it (migration 0007 seals them against global default privileges).
+- Elseglow changes nothing outside `app_private` and its own `app_runtime` role: no statement on `public`, other roles, default privileges outside `app_private`, extensions or system settings. Every migration seals the objects it creates. `tests/integration/shared-database.test.ts` enforces both rules, and `npm run db:verify-shared` checks the real project read-only (`docs/database.md`).
+- Business tables live in the non-public schema `app_private`.
 - The app connects with a dedicated LOGIN role (design example: `app_runtime`) with only USAGE and the needed SELECT/INSERT/UPDATE/DELETE and sequence grants. No DDL, no role grants, no superuser, no BYPASSRLS.
 - Migrations run with a separate, higher-privilege role, never from request handling.
 - RLS based on `auth.uid()` is not used. Authorization is enforced in the server services; the DB enforces integrity with constraints, conditional updates and transactions.

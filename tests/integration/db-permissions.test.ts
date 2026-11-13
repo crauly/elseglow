@@ -221,14 +221,19 @@ describe("Supabase API roles (pre-granted before migrating)", () => {
     ).rejects.toMatchObject(denied);
   });
 
-  it("tables created by later migrations do not inherit grants for the API roles", async () => {
+  // Default privileges set globally or by other roles are not removable per schema, so a table
+  // created without the sealing statements would inherit API grants. Every migration therefore
+  // seals what it creates; tests/integration/shared-database.test.ts checks all app_private
+  // objects after the migrations.
+  it("a table created outside the migrations would inherit the global default grants (why migrations seal)", async () => {
     await database.owner.unsafe("create table app_private.later_feature (id int)");
     try {
-      const rows = await database.owner<{ role: string; granted: boolean }[]>`
-        select r as role, has_table_privilege(r, 'app_private.later_feature', 'SELECT,INSERT,UPDATE,DELETE') as granted
-        from unnest(array['anon', 'authenticated', 'service_role']) r
+      const [row] = await database.owner<[{ granted: boolean }]>`
+        select has_table_privilege('anon', 'app_private.later_feature', 'SELECT') as granted
       `;
-      expect(rows.filter((row) => row.granted)).toEqual([]);
+      expect(row.granted).toBe(true);
+      // Without schema USAGE the grant is still unreachable.
+      expect((await database.owner<[{ usage: boolean }]>`select has_schema_privilege('anon', 'app_private', 'USAGE') as usage`)[0].usage).toBe(false);
     } finally {
       await database.owner.unsafe("drop table app_private.later_feature");
     }

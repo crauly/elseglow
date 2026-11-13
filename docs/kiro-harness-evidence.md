@@ -292,3 +292,40 @@ Not verified:
 - Real translation quality: no engine is connected (Human Gate).
 - Deployment.
 - In `next dev` the page background CSS stayed stale after an edit; it was checked in the production build instead.
+
+## 2026-11-13: Shared Supabase project (GitHub issue #12)
+
+Elseglow moves into the existing Supabase project `chef-ai-workspace`, which it shares with Chef AI. Its `public` schema, Data API and grants stay unchanged.
+
+Changes:
+- `0001_foundation.sql` no longer contains the database-wide `revoke create on schema public from public`. It had not been applied to the shared project (issue #12).
+- New `0007_shared_database.sql` seals every `app_private` object against PUBLIC and the API roles.
+- New read-only verifier `npm run db:verify-shared` (`db/verify-shared.ts`).
+- Docs: `docs/database.md`, `.kiro/steering/architecture.md`, the auth-boundary skill, and a dated decision in the design log.
+
+| Check | Command | Result |
+|---|---|---|
+| Types / lint | `npm run typecheck`, `npm run lint` | exit 0 / no problems |
+| Unit | `npm test` | 15 files, 185 passed |
+| Integration (PostgreSQL 17) | `npm run test:integration` | 16 files, 212 passed |
+| Build | `npm run build` | succeeded |
+| Mutation | remove `0007_shared_database.sql` | 2 failed (verification, sealing) |
+| Mutation | put the old `revoke create on schema public from public` back into 0001 | 1 failed (static check of 0001) |
+
+The integration run includes `shared-database.test.ts`:
+- a modelled `public` schema of the other application: tables with API-role grants, RLS, a policy, a function, default privileges, and `authenticator` exposing `public`;
+- a fingerprint of everything outside `app_private`, which is unchanged after all migrations;
+- the other application still readable as `anon`;
+- `app_private` unreachable for the API roles;
+- `app_runtime` without access to `public`;
+- the verifier flags an exposed `app_private` and a leaked grant;
+- a static check that no migration acts outside `app_private`.
+
+Every test database now starts with global default grants to the API roles. The old test "later tables do not inherit grants" was wrong under that condition: global defaults cannot be revoked per schema. It now documents why every migration seals what it creates.
+
+The old global revoke was a no-op on PostgreSQL 17, so the fingerprint did not change when it was put back. The static check caught it.
+
+Not verified, because these wait for the user to approve the PR and the operator to act:
+- the real project's exposed schemas;
+- the migrations on `chef-ai-workspace`;
+- the before/after fingerprint on the real project.

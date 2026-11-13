@@ -7,7 +7,9 @@
 
 create schema if not exists app_private;
 revoke all on schema app_private from public;
-revoke create on schema public from public;
+-- Nothing outside app_private is changed: the Supabase project and its public schema are shared
+-- with another application (issue #12). The runtime role relies on PostgreSQL 15+ defaults,
+-- under which PUBLIC cannot create objects in the public schema.
 
 -- Runtime role used by the Next.js server. LOGIN and the password are set by the
 -- operator outside of version control (see docs/database.md).
@@ -55,7 +57,7 @@ grant usage on schema app_private to app_runtime;
 grant select on app_private.accounts to app_runtime;
 grant select on app_private.sessions to app_runtime;
 
--- Supabase API roles must never reach business data (the Data API is disabled as well).
+-- Supabase API roles must never reach business data (app_private is also not an exposed Data API schema).
 -- Runs after the tables exist so that any default privileges they received are removed too.
 do $$
 declare
