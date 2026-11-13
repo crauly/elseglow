@@ -32,7 +32,7 @@ beforeAll(async () => {
     { method: "GET", path: "/api/admin/settings", handler: (await import("@/app/api/admin/settings/route")).GET },
     { method: "PUT", path: "/api/admin/settings", handler: (await import("@/app/api/admin/settings/route")).PUT },
     { method: "POST", path: "/api/admin/rules", handler: (await import("@/app/api/admin/rules/route")).POST },
-  ];
+  ] as Route[];
 });
 
 afterAll(async () => {
