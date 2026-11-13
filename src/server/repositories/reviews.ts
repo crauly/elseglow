@@ -127,7 +127,9 @@ class AppealExistsError extends Error {}
 
 /**
  * Owner appeal of a rejection: rejected -> held with an appeal record, in one transaction.
- * Returns false when the post is not the owner's rejected post (e.g. already appealed).
+ * Returns false when the post is not the owner's rejected post, when this revision was already
+ * appealed, or when a moderator made the rejection: the appeal goes to a moderator, so a
+ * moderator's own decision offers rewriting only (step E).
  */
 export async function appealRejected(sql: Sql, ownerId: AccountId, postId: string): Promise<boolean> {
   return sql.begin(async (tx) => {
@@ -137,6 +139,11 @@ export async function appealRejected(sql: Sql, ownerId: AccountId, postId: strin
       returning review_revision as revision, policy_version as "policyVersion"
     `;
     if (!row) return false;
+    const [decidedByModerator] = await tx`
+      select 1 from app_private.post_reviews
+      where post_id = ${postId} and revision = ${row.revision} and source = 'admin'
+    `;
+    if (decidedByModerator) throw new AppealExistsError();
     // One appeal per revision (unique index): a repeat is a conflict, not a server error.
     const inserted = await tx`
       insert into app_private.post_reviews (post_id, revision, source, decision, policy_version)
@@ -159,13 +166,15 @@ export type LatestReview = {
   ruleIds: string[];
   certainty: "certain" | "presumed" | null;
   message: string | null;
+  policyVersion: number;
 };
 
 /** The newest AI or admin decision per post, for a bounded set of posts, in one query. */
 export async function latestDecisions(sql: ISql, postIds: string[]): Promise<Map<string, LatestReview>> {
   if (!postIds.length) return new Map();
   const rows = await sql<LatestReview[]>`
-    select distinct on (post_id) post_id as "postId", source, decision, rule_ids as "ruleIds", certainty, user_message as message
+    select distinct on (post_id) post_id as "postId", source, decision, rule_ids as "ruleIds", certainty, user_message as message,
+           policy_version as "policyVersion"
     from app_private.post_reviews
     where post_id = any(${postIds}::uuid[]) and source in ('ai', 'admin')
     order by post_id, created_at desc

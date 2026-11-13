@@ -151,7 +151,27 @@ Step D (recipe steps followed by hand; Workflows not enabled in the IDE). Spec: 
 
 No production AI provider is connected (Human Gate): without `MODERATION_PROVIDER` every review fails safe and posts stay `reviewing`.
 
-### Not verified
+## 2026-11-13: Implementation Plan step D merged; step E (thank-yous, reports, moderator decisions, settings)
+
+Step D: PR #7, Kiro review MAJOR (AC07 certainty) fixed → APPROVED; Codex P2 (status button) fixed and resolved; merged by `merge-pr.mjs`.
+
+Step E (recipe steps followed by hand; Workflows not enabled in the IDE). Spec: `.kiro/specs/step-e/tasks.md` (T1-T7), with the reaction codes, report reasons, inbox without counts, rule-version activation and moderator rejection wording decided there.
+
+| Check | Command | Result |
+|---|---|---|
+| Types / lint | `npm run typecheck`, `npm run lint` | exit 0 / exit 0 (typecheck first caught handler types hidden by a cast in the new API test; fixed) |
+| Unit | `npm test` | 13 files, 173 tests passed |
+| Integration (PostgreSQL 17.11) | `npm run test:integration` | 14 files, 188 tests passed |
+| Build | `npm run build` | succeeded; `/admin` partial prerender, admin APIs dynamic |
+| Screens (Playwright MCP, 390x844, `next dev` on a scratch DB, `MODERATION_PROVIDER=local-fake`) | reader on `/` | "ありがとう" → "届けました…"; second phrase → limit message (409), nothing added; report with a reason → "受け付けました…", report form closes |
+| | author on `/me` | "届いた気持ち" lists the post and the phrase, no sender, no count |
+| | regular account on `/admin` | "このページは運営担当者だけが使えます。", no moderation link |
+| | admin on `/admin` | held post with the rules of its pinned version; reject with a rule and message; report kept; report unpublished; point limit saved; DB rows show `decided_by` on both admin reviews, both reports resolved, post `unpublished` |
+| | author on `/me` (en) | moderator rejection worded "After review, a moderator found…", no certainty sentence, no appeal button; AI rejection keeps the appeal |
+
+The dev server log was first written inside the repository, which made `next dev` recompile and reload in a loop; it now goes to the temp directory.
+
+### Not verified (harness, all steps)
 
 - Steering, skills and agents being loaded by the IDE after a reload.
 - Reviewer write/shell denial at run time.

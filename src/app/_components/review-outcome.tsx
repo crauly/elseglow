@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import type { MESSAGES } from "@/shared/i18n/messages";
+import { ruleLabel, type RuleLabels } from "@/shared/moderation/labels";
 import { createPostResponseSchema, type OwnPost } from "@/shared/posts/api";
 
 type Messages = (typeof MESSAGES)["ja"];
-/** Rule id -> label in the reader's language (policy rules from the active version, format rules). */
-export type RuleLabels = Record<string, string>;
+export type { RuleLabels };
 
 /**
  * The owner's view of a review (TD v0.5 §1 3, §2): published, rejected with the criteria and the
@@ -69,30 +69,39 @@ export function ReviewOutcome({
           {error ? <p className="text-rose-700">{error}</p> : null}
         </div>
       );
-    case "rejected":
+    case "rejected": {
+      // A moderator's decision has no certainty and is the answer to an appeal, so it is worded
+      // as the moderator's finding and offers rewriting only.
+      const byModerator = post.review?.source === "admin";
+      const lead = byModerator
+        ? messages.postRejectedByModerator
+        : post.review?.certainty === "presumed"
+          ? messages.postRejectedPresumed
+          : messages.postRejectedCertain;
       return (
         <div role="status" className="flex flex-col gap-2 rounded-2xl bg-rose-50 p-4 text-left text-sm text-stone-800">
           <p className="font-medium">{messages.postRejectedTitle}</p>
           {post.review?.ruleIds.length ? (
             <div>
-              <p className="text-stone-600">
-                {post.review.certainty === "presumed" ? messages.postRejectedPresumed : messages.postRejectedCertain}
-              </p>
+              <p className="text-stone-600">{lead}</p>
               <ul className="list-disc pl-5">
                 {post.review.ruleIds.map((rule) => (
-                  <li key={rule}>{ruleLabels[rule] ?? rule}</li>
+                  <li key={rule}>{ruleLabel(ruleLabels, rule, post.review?.policyVersion ?? null)}</li>
                 ))}
               </ul>
             </div>
           ) : null}
           {post.review?.message ? <p>{post.review.message}</p> : null}
-          <p className="text-stone-600">{messages.postRejectedHint}</p>
-          <button type="button" className={`${button} self-start`} disabled={busy} onClick={() => act("appeal")}>
-            {messages.postAppeal}
-          </button>
+          <p className="text-stone-600">{byModerator ? messages.postRejectedByModeratorHint : messages.postRejectedHint}</p>
+          {byModerator ? null : (
+            <button type="button" className={`${button} self-start`} disabled={busy} onClick={() => act("appeal")}>
+              {messages.postAppeal}
+            </button>
+          )}
           {error ? <p className="text-rose-700">{error}</p> : null}
         </div>
       );
+    }
     default:
       return null;
   }

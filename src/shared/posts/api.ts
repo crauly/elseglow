@@ -36,6 +36,8 @@ export const ownReviewSchema = z.strictObject({
   /** AC07: certain or presumed, for rejections. */
   certainty: z.enum(["certain", "presumed"]).nullable(),
   message: z.string().nullable(),
+  /** Rule version the decision was made under; its rule ids are labelled from that version. */
+  policyVersion: z.number().int(),
 });
 
 const ownPostBase = {

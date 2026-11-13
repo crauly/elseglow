@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import type { MESSAGES } from "@/shared/i18n/messages";
+import { ruleLabel } from "@/shared/moderation/labels";
 import { createPostResponseSchema, formatErrorSchema, type Language, type OwnPost } from "@/shared/posts/api";
 import { pointUsage } from "@/shared/posts/points";
 import { afterConflict, keyForSend, type DraftKeyState } from "@/client/posts/draft-key";
@@ -179,7 +180,7 @@ export function Composer({
           <p>{messages.formatIntro}</p>
           <ul className="mt-2 list-disc pl-5">
             {formatRules.map((rule) => (
-              <li key={rule}>{ruleLabels[rule] ?? rule}</li>
+              <li key={rule}>{ruleLabel(ruleLabels, rule, null)}</li>
             ))}
           </ul>
         </div>

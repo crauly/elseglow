@@ -126,6 +126,11 @@ export async function deleteOwnPost(sql: Sql, ownerId: AccountId, postId: string
       update app_private.post_reviews set reason = null, user_message = null
       where post_id = ${postId} and (reason is not null or user_message is not null)
     `;
+    // Open reports about it have nothing left to decide.
+    await tx`
+      update app_private.reports set status = 'resolved', resolution = 'post_gone', resolved_at = now()
+      where post_id = ${postId} and status = 'pending'
+    `;
     return true;
   });
 }
