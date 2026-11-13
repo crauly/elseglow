@@ -307,7 +307,7 @@ Changes:
 |---|---|---|
 | Types / lint | `npm run typecheck`, `npm run lint` | exit 0 / no problems |
 | Unit | `npm test` | 15 files, 185 passed |
-| Integration (PostgreSQL 17) | `npm run test:integration` | 16 files, 226 passed |
+| Integration (PostgreSQL 17) | `npm run test:integration` | 16 files, 231 passed |
 | Build | `npm run build` | succeeded |
 | Mutation | remove `0007_shared_database.sql` | 2 failed (verification, sealing) |
 | Mutation | put the old `revoke create on schema public from public` back into 0001 | 1 failed (static check of 0001) |

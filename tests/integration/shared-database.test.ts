@@ -194,7 +194,7 @@ function outsideStatements(sql: string): string[] {
     [/\b(create|drop|alter)\s+schema\s+(?!(if\s+(not\s+)?exists\s+)?app_private\b)/i, "schema other than app_private"],
     [/\balter\s+default\s+privileges(?![^;]*\bin\s+schema\s+app_private\b)/i, "default privileges outside app_private"],
     [/\bin\s+schema\s+app_private\s*,/i, "default privileges for more than app_private"],
-    [/\bgrant\b[^;]*\bto\s+(anon|authenticated|service_role|public)\b/i, "grant to PUBLIC or an API role"],
+    [/\bgrant\b[^;]*\bto\s+[^;]*\b(anon|authenticated|service_role|public)\b/i, "grant to PUBLIC or an API role"],
   ];
   for (const [pattern, label] of patterns) if (pattern.test(text)) found.push(label);
   // A grant without ON grants role membership.
@@ -206,6 +206,11 @@ function outsideStatements(sql: string): string[] {
     ...text.matchAll(/\bcreate\s+(?:or\s+replace\s+)?(?:unique\s+)?(?:table|view|materialized\s+view|sequence|function|procedure|type|domain)\s+(?:if\s+not\s+exists\s+)?([\w."]+)/gi),
     ...text.matchAll(/\bcreate\s+(?:unique\s+)?index\s+(?:if\s+not\s+exists\s+)?[\w"]*\s*on\s+(?:only\s+)?([\w."]+)/gi),
     ...text.matchAll(/\bcreate\s+(?:or\s+replace\s+)?(?:constraint\s+)?trigger\s+[\w"]+[^;]*?\bon\s+([\w."]+)/gi),
+    ...text.matchAll(/\bcreate\s+(?:or\s+replace\s+)?(?:policy|rule)\s+[\w"]+[^;]*?\bon\s+([\w."]+)/gi),
+    // Statements on existing objects: an unqualified name would resolve through search_path.
+    ...text.matchAll(/\b(?:alter|drop|truncate)\s+(?:table|view|materialized\s+view|sequence|function|procedure|type|domain|index)\s+(?:if\s+exists\s+)?(?:only\s+)?([\w."]+)/gi),
+    // "update" also appears as a trigger event or a privilege ("before update on", "grant update on").
+    ...text.matchAll(/\b(?:insert\s+into|update|delete\s+from)\s+(?:only\s+)?(?!(?:on|of|or|skip|nowait)\b)([a-z_"][\w."]*)/gi),
   ];
   for (const match of created) if (!/^app_private\./i.test(match[1] ?? "")) found.push(`unqualified or foreign object ${match[1]}`);
   return found;
@@ -229,6 +234,11 @@ describe("migration files", () => {
     ["alter default privileges in schema app_private, public grant all on tables to app_runtime;", "default privileges for more than app_private"],
     ["create event trigger t on ddl_command_end execute function app_private.f();", "event trigger"],
     ["select '--'; create table recipes (id int);", "unqualified or foreign object recipes"],
+    ["grant select on app_private.posts to app_runtime, anon;", "grant to PUBLIC or an API role"],
+    ["alter table recipes add column x int;", "unqualified or foreign object recipes"],
+    ["insert into recipes values (1);", "unqualified or foreign object recipes"],
+    ["update recipes set title = null;", "unqualified or foreign object recipes"],
+    ["create policy p on recipes using (true);", "unqualified or foreign object recipes"],
   ])("the scan catches %s", (sql, label) => {
     expect(outsideStatements(sql)).toContain(label);
   });
