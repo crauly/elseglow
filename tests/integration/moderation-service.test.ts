@@ -47,13 +47,23 @@ const failing: ModerationProvider = {
   },
 };
 
-/** A provider whose answer the test releases later, to model a slow AI call. */
+/**
+ * A provider whose answers the test releases by hand, to model a slow AI call. `waitForCalls(n)` resolves once n reviews
+ * reached the provider, so tests never guess how long the code under test takes to get there.
+ */
 function deferred() {
   const calls: { request: ReviewRequest; resolve: (value: unknown) => void }[] = [];
+  const waiters: { count: number; resolve: () => void }[] = [];
   const provider: ModerationProvider = {
-    review: (request) => new Promise((resolve) => calls.push({ request, resolve })),
+    review: (request) =>
+      new Promise((resolve) => {
+        calls.push({ request, resolve });
+        for (const waiter of waiters.filter((entry) => calls.length >= entry.count)) waiter.resolve();
+      }),
   };
-  return { provider, calls };
+  const waitForCalls = (count: number) =>
+    calls.length >= count ? Promise.resolve() : new Promise<void>((resolve) => waiters.push({ count, resolve }));
+  return { provider, calls, waitForCalls };
 }
 
 async function create(actor: Actor, body: string, provider: ModerationProvider) {
@@ -136,7 +146,7 @@ describe("review outcomes", () => {
     const actor = await newActor();
     const slow = deferred();
     const pending = createPost(database.runtime, actor, input("空がきれい"), { provider: slow.provider });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await slow.waitForCalls(1);
     const call = slow.calls[0];
     expect(call?.request.body).toBe("空がきれい");
     expect(Object.keys(call?.request ?? {}).sort()).toEqual(["body", "language", "policy"]);
@@ -152,7 +162,8 @@ describe("races and late answers", () => {
     const id = await reviewingPost(actor);
     const slow = deferred();
     const attempts = [runReview(database.runtime, id, { provider: slow.provider }), runReview(database.runtime, id, { provider: slow.provider })];
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await slow.waitForCalls(1);
+    await Promise.race(attempts);
     expect(slow.calls).toHaveLength(1);
     slow.calls[0]?.resolve(answer("publish"));
     await Promise.all(attempts);
@@ -165,7 +176,7 @@ describe("races and late answers", () => {
     const id = await reviewingPost(actor);
     const slow = deferred();
     const attempt = runReview(database.runtime, id, { provider: slow.provider });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await slow.waitForCalls(1);
     expect((await deletePost(database.runtime, actor, id)).ok).toBe(true);
     slow.calls[0]?.resolve(answer("publish"));
     await attempt;
@@ -179,7 +190,7 @@ describe("races and late answers", () => {
     // Attempt A on revision 1 is slow; its lease expires and attempt B rejects.
     const slow = deferred();
     const stale = runReview(database.runtime, id, { provider: slow.provider });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await slow.waitForCalls(1);
     await database.owner`update app_private.posts set review_lease_until = now() - interval '1 second' where id = ${id}`;
     await runReview(database.runtime, id, { provider: fixed(answer("reject", ["off_purpose"])) });
     // The owner revises: revision 2 is under review now.
@@ -197,7 +208,7 @@ describe("races and late answers", () => {
     const id = await reviewingPost(actor);
     const slow = deferred();
     const attempt = runReview(database.runtime, id, { provider: slow.provider });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await slow.waitForCalls(1);
     await database.owner`update app_private.posts set status = 'held', review_attempt_id = null, review_lease_until = null where id = ${id}`;
     slow.calls[0]?.resolve(answer("publish"));
     await attempt;
@@ -209,10 +220,10 @@ describe("races and late answers", () => {
     const id = await reviewingPost(actor);
     const slow = deferred();
     const first = runReview(database.runtime, id, { provider: slow.provider });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await slow.waitForCalls(1);
     await database.owner`update app_private.posts set review_lease_until = now() - interval '1 second' where id = ${id}`;
     const second = runReview(database.runtime, id, { provider: slow.provider });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await slow.waitForCalls(2);
     expect(slow.calls).toHaveLength(2);
     slow.calls[0]?.resolve(answer("publish"));
     await first;
@@ -256,7 +267,7 @@ describe("retry, revision and appeal", () => {
     const id = await reviewingPost(owner);
     const slow = deferred();
     const running = runReview(database.runtime, id, { provider: slow.provider });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await slow.waitForCalls(1);
     const retried = await retryReview(database.runtime, owner, id, { provider: fixed(answer("reject", ["attack"])) });
     expect(retried.ok && retried.value).toMatchObject({ status: "reviewing", reviewInProgress: true });
     slow.calls[0]?.resolve(answer("publish"));
