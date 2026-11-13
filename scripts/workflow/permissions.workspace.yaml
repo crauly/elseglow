@@ -12,7 +12,7 @@
 # scripts/workflow/permissions.test.mjs checks that this file and .kiro/agents/elseglow-builder.md
 # allow every command the recipe uses and keep the Human Gates below.
 rules:
-  # Human Gates: never from the agent session.
+  # Human Gates: never from the agent (also with extra arguments or another --repo).
   - capability: shell
     effect: deny
     match:
@@ -30,12 +30,17 @@ rules:
       - "gh repo*"
       - "gh secret*"
       - "gh release*"
+      - "gh*--repo*"
+      - "gh* -R *"
       - "npm publish*"
       - "vercel*"
       - "npx vercel*"
       - "supabase*"
       - "npx supabase*"
-  # Other writes to shared state and destructive local operations ask the user.
+      - "node*..*"
+  # Other shared-state writes and destructive local operations ask the user. The two routine
+  # merges with origin/main are excluded because ask would override their allow; the recipe runs
+  # them on feature branches (conflicts) and on main (fast-forward after a merge).
   - capability: shell
     effect: ask
     match:
@@ -52,14 +57,18 @@ rules:
     exclude:
       - "git merge --ff-only origin/main"
       - "git merge origin/main"
-  # Routine delivery cycle (steering workflow.md "Delivery cycle"). push-branch.mjs pushes only the
-  # current feat/, fix/ or chore/ branch without force; merge-pr.mjs merges only when the gate
-  # loaded from origin/main passes and refuses approval-path PRs.
+  # Routine delivery cycle (workflow.md "Delivery cycle"), exact forms only, one per shell call.
+  # Excluded: redirects, command substitution, --output, and flags that force, discard work,
+  # skip hooks or amend. push-branch.mjs pushes only the current feat/, fix/ or chore/ branch
+  # without force; merge-pr.mjs merges only when the gate from origin/main passes and refuses
+  # approval-path PRs. npm scripts and tests run code from the branch: this is a guardrail
+  # against wrong commands, not a sandbox (see workflow.md "Permissions").
   - capability: shell
     effect: allow
     match:
       - "node scripts/workflow/push-branch.mjs"
-      - "node scripts/workflow/codex-watch.mjs*"
+      - "node scripts/workflow/codex-watch.mjs"
+      - "node scripts/workflow/codex-watch.mjs --input .kiro/workflow-output/watch-input.json"
       - "node scripts/workflow/merge-gate.mjs https://github.com/crauly/elseglow/pull/*"
       - "node scripts/workflow/merge-pr.mjs https://github.com/crauly/elseglow/pull/*"
       - "node scripts/workflow/pr-thread.mjs reply *"
@@ -72,19 +81,52 @@ rules:
       - "gh pr diff*"
       - "git merge --ff-only origin/main"
       - "git merge origin/main"
-      # Local work on a branch (pushes and other merges are covered by the rules above).
-      - "git status*"
-      - "git diff*"
-      - "git log*"
-      - "git show*"
-      - "git rev-parse*"
-      - "git fetch origin*"
-      - "git switch *"
+      - "git status"
+      - "git status --short"
+      - "git log --oneline*"
+      - "git diff --stat*"
+      - "git diff --name-only*"
+      - "git rev-parse HEAD"
+      - "git rev-parse --abbrev-ref HEAD"
+      - "git fetch origin"
+      - "git fetch origin main"
+      - "git switch main"
+      - "git switch -c *"
       - "git add *"
       - "git commit *"
-      - "npm run *"
-      - "npm test*"
       - "npm ci"
+      - "npm test"
+      - "npm run typecheck"
+      - "npm run lint"
+      - "npm run build"
+      - "npm run test:db:up"
+      - "npm run test:db:down"
+      - "TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres npm run test:integration"
+    exclude:
+      - "*>*"
+      - "*<*"
+      - "*$(*"
+      - "*`*"
+      - "*--output*"
+      - "* -f*"
+      - "*--force*"
+      - "*--discard-changes*"
+      - "* -C *"
+      - "*--no-verify*"
+      - "* -n *"
+      - "*--amend*"
+  # Review inputs for the read-only reviewer, written only to these two files.
+  - capability: shell
+    effect: allow
+    match:
+      - "git diff --output=.kiro/workflow-output/review.diff origin/main...HEAD*"
+      - "git diff --output=.kiro/workflow-output/review-delta.diff *"
+    exclude:
+      - "*>*"
+      - "*<*"
+      - "*$(*"
+      - "*`*"
+      - "*--output=*--output*"
   - capability: subagent
     effect: allow
     match:

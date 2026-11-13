@@ -151,34 +151,52 @@ Step D (recipe steps followed by hand; Workflows not enabled in the IDE). Spec: 
 
 No production AI provider is connected (Human Gate): without `MODERATION_PROVIDER` every review fails safe and posts stay `reviewing`.
 
+### Not verified
+
+- Steering, skills and agents being loaded by the IDE after a reload.
+- Reviewer write/shell denial at run time.
+- Whether the agent permission globs match Windows paths as intended.
+
 ## 2026-11-13: Permissions for the unattended delivery cycle
 
 Stop observed: before pushing step E and opening its PR, Kiro blocked a chained command (heredoc, `node.exe`, `gh pr create`) with "Kiro blocked this action".
 
 Cause:
 
-- The session policy was the user-scoped `permissions.yaml`, built from earlier "Always allow" clicks. It had no rule for `gh` or for `node scripts/workflow/*`, so those calls went to the "Approve for me" classifier.
-- The builder agent's `allow` rules do not lift that: a sub-agent call also needs the parent policy (kiro.dev/docs/custom-agents/subagents.md).
+- The session policy was the user-scoped `permissions.yaml`, built from earlier "Always allow" clicks (`git *`, `node.exe *`, `npm *` and others). It had no rule for `gh` or for `node scripts/workflow/*`, so those calls went to the "Approve for me" classifier.
+- The builder agent's `allow` rules do not lift that, because a sub-agent call also needs the parent policy (kiro.dev/docs/custom-agents/subagents.md).
 - The builder's own `ask` on `git merge*` would also have stopped the routine `git merge --ff-only origin/main`, because deny > ask > allow.
 - `codex-watch.mjs` had no rule.
+- The broad user rules also let pushes to `main`, force pushes and `npm publish` through without asking.
 
-Fix:
+Fix (approval-path PR):
 
-- New session template `scripts/workflow/permissions.workspace.yaml` (the user installs it).
-- The builder rules are aligned with the template, using `exclude` for the two routine merges.
-- The recipe runs one entry point per shell call and passes the PR body with `--body-file`.
+- One shell rule set lives in `.kiro/agents/elseglow-builder.md` and in the session template `scripts/workflow/permissions.workspace.yaml`, which the user installs.
+- It allows the recipe's exact command forms. It excludes redirects, command substitution, `--output` (except the two review-diff files) and flags that force, discard, skip hooks or amend. It denies the Human Gates.
+- The recipe runs one command per call, writes review diffs with `git diff --output=...` and passes the PR body with `--body-file`.
+- `codex-watch.mjs --input <file>` lets the hand-run watch work without a pipe.
 - `workflow.md` gained a "Permissions" bullet.
-- `scripts/workflow/permissions.test.mjs` checks that every recipe command is allowed by both rule sets, that the Human Gates are deny/ask in both, and that a template deny wins over a broad user `git *` allow.
+- `scripts/workflow/permissions.test.mjs` checks:
+  - both copies are identical;
+  - every recipe command is allowed;
+  - the npm scripts named in the rules exist;
+  - Human Gates are deny or ask;
+  - write, discard and other-repo variants of allowed prefixes are not allowed.
+
+Kiro review on 4ccc1d9: CHANGES_REQUESTED (allowed `git diff*`/`git show*` could write through redirects or `--output`; `npm run *` ran any script; over-broad `git switch`/`add`/`commit`/`fetch`; the test splitter and the evidence structure). All addressed in the next commit.
 
 | Check | Command | Result |
 |---|---|---|
-| Consistency | `npx vitest run --project unit scripts/workflow/permissions.test.mjs` | 6 passed |
-| Mutation | drop the `git merge` exclusion from the builder | test fails, naming both merges |
+| Consistency | `npx vitest run --project unit scripts/workflow/permissions.test.mjs` | 8 passed |
+| Mutation | drop the `git merge` exclusion from the builder | 1 failed: `expected [ 'git merge origin/main', …(1) ] to deeply equal []` |
+| Mutation | drop the `*>*` exclusion from both copies | 2 failed (Human Gates cases name `git diff --stat > scripts/workflow/merge-pr.mjs`) |
+| Mutation | drop `node*..*` from the template only | 2 failed, including "uses one shell rule set for the builder agent and the session template" |
 
 Kiro docs used (through the `introspect` agent and web fetch): permissions.md, custom-agents/subagents.md, workflows.md.
 
-### Not verified
+### Not verified (permissions)
 
-- Steering, skills and agents being loaded by the IDE after a reload.
-- Reviewer write/shell denial at run time.
-- Whether the agent permission globs match Windows paths as intended.
+- That Kiro loads the workspace `permissions.yaml` from `~/.kiro/workspace-roots/<hash>/` for this workspace, and which hash that is.
+- That `exclude`, the `subagent` capability and `fs_write` `ask` behave as documented in that file.
+- That Kiro's parser splits compound and quoted commands the way the test models it.
+- An unattended run with the template installed. This is checked after the user installs it.

@@ -17,7 +17,13 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { loadPr, resolvePrUrl } from "./github.mjs";
 
+/**
+ * The workflow engine passes the request on stdin. When the recipe is followed by hand,
+ * `--input <file>` reads the same JSON from a file, so the call needs no pipe (permission rules
+ * match each piped sub-command separately).
+ */
 async function readStdin() {
+  if (process.argv[2] === "--input" && process.argv[3]) return JSON.parse(await readFile(process.argv[3], "utf8"));
   let input = "";
   for await (const chunk of process.stdin) input += chunk;
   return JSON.parse(input);

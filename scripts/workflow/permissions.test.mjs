@@ -2,9 +2,11 @@
 // the builder to run is allowed (no prompt, no block) both by the builder agent and by the session
 // template the user installs, and the Human Gates stay denied or asked in both.
 //
-// Evaluation follows https://kiro.dev/docs/permissions.md: shell patterns use `*` for any
+// Evaluation models https://kiro.dev/docs/permissions.md: shell patterns use `*` for any
 // sequence; compound commands are split and every part is evaluated; effects combine as
-// deny > ask > allow; `exclude` removes matches from a rule.
+// deny > ask > allow; `exclude` removes matches from a rule. The model is a stand-in for Kiro's
+// parser (which is not public): it splits on ; & | and newlines outside quotes, and the rules
+// themselves exclude redirects and command substitution from every allow.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -36,20 +38,43 @@ export function parseRules(text) {
   return rules;
 }
 
-const toRegex = (pattern) => new RegExp(`^${pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`, "s");
+const toRegex = (pattern) => new RegExp(`^${pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`);
 const matches = (rule, command) =>
   rule.match.some((pattern) => toRegex(pattern).test(command)) && !rule.exclude.some((pattern) => toRegex(pattern).test(command));
-const RANK = { none: 0, allow: 1, ask: 2, deny: 3 };
+// "none": no rule settles it, so the classifier or a prompt decides (a stop for an unattended loop).
+const RANK = { allow: 0, none: 1, ask: 2, deny: 3 };
+
+/** Splits on ; & | and newlines outside single or double quotes. */
+function subCommands(command) {
+  const parts = [];
+  let current = "";
+  let quote = null;
+  for (const char of command) {
+    if (quote) {
+      if (char === quote) quote = null;
+      current += char;
+    } else if (char === "'" || char === '"') {
+      quote = char;
+      current += char;
+    } else if (";&|\n".includes(char)) {
+      parts.push(current);
+      current = "";
+    } else current += char;
+  }
+  parts.push(current);
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
 
 /** Effect of one shell command under a rule set: the most restrictive over its sub-commands. */
 export function shellEffect(rules, command) {
   const shellRules = rules.filter((rule) => rule.capability === "shell");
   let worst = "allow";
-  for (const part of command.split(/&&|\|\||;|\|/).map((piece) => piece.trim()).filter(Boolean)) {
+  for (const part of subCommands(command)) {
     let effect = "none";
-    for (const rule of shellRules) if (matches(rule, part) && RANK[rule.effect] > RANK[effect]) effect = rule.effect;
-    // No rule: the classifier or a prompt decides, which is a stop for an unattended loop.
-    if (effect === "none") return "none";
+    for (const rule of shellRules) {
+      if (!matches(rule, part)) continue;
+      if (effect === "none" || RANK[rule.effect] > RANK[effect]) effect = rule.effect;
+    }
     if (RANK[effect] > RANK[worst]) worst = effect;
   }
   return worst;
@@ -83,6 +108,20 @@ function recipeCommands() {
 describe("permissions for the delivery recipe", () => {
   const commands = recipeCommands();
 
+  it("uses one shell rule set for the builder agent and the session template", () => {
+    const shell = (rules) => rules.filter((rule) => rule.capability === "shell");
+    expect(shell(builderRules)).toEqual(shell(sessionRules));
+    expect(sessionRules).toContainEqual({ capability: "subagent", effect: "allow", match: ["elseglow-builder", "elseglow-reviewer"], exclude: [] });
+    expect(sessionRules.some((rule) => rule.capability === "fs_write" && rule.effect === "ask")).toBe(true);
+  });
+
+  it("allows only npm scripts that exist", () => {
+    const scripts = Object.keys(JSON.parse(readFileSync("package.json", "utf8")).scripts);
+    const named = sessionRules.flatMap((rule) => rule.match).flatMap((pattern) => [...pattern.matchAll(/npm run ([\w:]+)/g)].map((found) => found[1]));
+    expect(named.length).toBeGreaterThan(0);
+    for (const name of named) expect(scripts).toContain(name);
+  });
+
   it("finds the recipe's commands", () => {
     for (const expected of ["node scripts/workflow/push-branch.mjs", "node scripts/workflow/codex-watch.mjs", `node scripts/workflow/merge-pr.mjs ${PR}`]) {
       expect(commands).toContain(expected);
@@ -113,6 +152,31 @@ describe("permissions for the delivery recipe", () => {
     "npm publish",
     "npx vercel deploy --prod",
     "supabase link",
+    "gh pr create --base main --repo other/repo --title x --body-file y",
+    "git status && git push origin main",
+    "node scripts/workflow/codex-watch.mjs\ngit push origin main",
+  ];
+  // Allowed prefixes must not carry writes, other commands or discarding flags.
+  const notAllowed = [
+    "git diff --stat > scripts/workflow/merge-pr.mjs",
+    "git diff --stat --output=scripts/workflow/merge-pr.mjs",
+    "git diff --output=.kiro/workflow-output/review.diff origin/main...HEAD --output=.kiro/agents/x.md",
+    "git log --oneline $(rm -rf .)",
+    "git show HEAD:scripts/workflow/gate.mjs",
+    "git switch -f main",
+    "git switch --discard-changes main",
+    "git switch -c feat/x -f",
+    "git add -f .env",
+    "git add --force .env.local",
+    "git commit --no-verify -m x",
+    "git commit -n -m x",
+    "git commit --amend -m x",
+    "git fetch origin +main:refs/heads/main",
+    "npm run dev",
+    "npm run db:promote-admin -- key",
+    "npm exec something",
+    "node -e \"require('fs')\"",
+    "node scripts/workflow/codex-watch.mjs --input /tmp/other.json",
   ];
   const confirmations = ["git push origin feat/x", "git merge feat/other", "git rebase origin/main", "git reset --hard HEAD~1", "git branch -D feat/x", "gh api repos/crauly/elseglow"];
 
@@ -122,11 +186,14 @@ describe("permissions for the delivery recipe", () => {
   ])("%s keeps the Human Gates", (_name, rules) => {
     for (const command of gates) expect([command, shellEffect(rules, command)]).toEqual([command, "deny"]);
     for (const command of confirmations) expect([command, shellEffect(rules, command)]).toEqual([command, "ask"]);
-    // Chaining a gated command after an allowed one does not pass.
-    expect(shellEffect(rules, "git status && git push origin main")).toBe("deny");
+    for (const command of notAllowed) expect([command, shellEffect(rules, command)]).not.toEqual([command, "allow"]);
+    // Separators inside a quoted title do not split the command.
+    expect(shellEffect(rules, 'gh pr create --base main --title "Step E: a; b" --body-file .kiro/workflow-output/pr-body.md')).toBe("allow");
   });
 
-  it("a deny in the template wins over a broad allow in another scope", () => {
+  // Under this file's model of the documented semantics (not Kiro itself): a template deny or ask
+  // also holds when a broader user-scoped rule allows the command.
+  it("a deny in the template wins over a broad allow in another scope (model)", () => {
     const userScope = parseRules('rules:\n  - capability: shell\n    effect: allow\n    match:\n      - "git *"\n');
     expect(shellEffect([...userScope, ...sessionRules], "git push --force origin main")).toBe("deny");
     expect(shellEffect([...userScope, ...sessionRules], "git push origin feat/x")).toBe("ask");
