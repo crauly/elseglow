@@ -68,7 +68,7 @@ These change an external, shared service and are done by the operator after the 
    - `app_private` is not in the `pgrst.db_schemas` of `authenticator`;
    - PUBLIC and the API roles hold no privilege on the schema or its tables, sequences and functions;
    - no API role or `app_runtime` owns, or inherits the owner of, an `app_private` object;
-   - `app_runtime` has no elevated attributes or memberships, no privilege on tables outside `app_private`, and no CREATE elsewhere.
+   - `app_runtime` has no elevated attributes or memberships, no table or column privilege outside `app_private` (column grants to PUBLIC count), and no CREATE elsewhere.
 
    It also lists, without failing:
    - the default privileges that would reach new `app_private` objects (owned by the shared project);

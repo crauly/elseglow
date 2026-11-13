@@ -307,7 +307,7 @@ Changes:
 |---|---|---|
 | Types / lint | `npm run typecheck`, `npm run lint` | exit 0 / no problems |
 | Unit | `npm test` | 15 files, 185 passed |
-| Integration (PostgreSQL 17) | `npm run test:integration` | 16 files, 231 passed |
+| Integration (PostgreSQL 17) | `npm run test:integration` | 16 files, 233 passed |
 | Build | `npm run build` | succeeded |
 | Mutation | remove `0007_shared_database.sql` | 2 failed (verification, sealing) |
 | Mutation | put the old `revoke create on schema public from public` back into 0001 | 1 failed (static check of 0001) |
@@ -342,6 +342,18 @@ All fixed:
 - the static scanner is quote-aware, requires `app_private`-qualified creates, and has a test per caught case;
 - `--outside-only` reports `appRuntimeExists`;
 - PUBLIC EXECUTE on other applications' functions is reported and documented as an accepted residual.
+
+Codex on 5d5b34f (PR #13) raised 2 findings:
+- P1: the documented pre-migration baseline (`--outside-only`) failed because the default-privilege query cast `'app_private'::regnamespace` before the schema existed.
+- P2: the runtime isolation check ignored column grants to PUBLIC.
+
+Both are fixed:
+- the query uses `to_regnamespace`;
+- a new test runs the real procedure on a database without `app_private`: baseline, migrate, the same fingerprint, no failed check;
+- the runtime check also uses `has_any_column_privilege`;
+- a test with a PUBLIC column grant on the modelled `public.menus` makes it fail.
+
+Mutation: restoring the cast fails the new test with `schema "app_private" does not exist`.
 
 Not verified, because these wait for the user to approve the PR and the operator to act:
 - the real project's exposed schemas;

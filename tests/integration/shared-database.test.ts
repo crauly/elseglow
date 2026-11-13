@@ -1,5 +1,7 @@
+import { randomBytes } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
-import type { Sql } from "postgres";
+import postgres, { type Sql } from "postgres";
+import { migrate } from "../../db/migrate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fingerprint, outsideSnapshot, runtimeRoleExists, verifySharedDatabase } from "../../db/verify-shared";
 import { createTestDatabase, type TestDatabase } from "./test-database";
@@ -135,6 +137,16 @@ describe("Elseglow in a shared Supabase project", () => {
     expect(await runtimeRoleExists(database.owner)).toBe(true);
   });
 
+  it("flags a column the other application opened to PUBLIC, which app_runtime could use", async () => {
+    await database.owner.unsafe("grant select (name) on public.menus to public");
+    try {
+      const failed = (await verifySharedDatabase(database.owner)).checks.filter((check) => check.status === "fail").map((check) => check.name);
+      expect(failed).toEqual(["app_runtime has no table or column privilege or CREATE outside app_private"]);
+    } finally {
+      await database.owner.unsafe("revoke select (name) on public.menus from public");
+    }
+  });
+
   it("gives the runtime role no table privilege and no CREATE in the other application's schema", async () => {
     await expect(database.runtime`select title from public.recipes`).rejects.toMatchObject({ code: "42501" });
     await expect(database.runtime.unsafe("create table public.elseglow_probe (id int)")).rejects.toMatchObject({ code: "42501" });
@@ -215,6 +227,41 @@ function outsideStatements(sql: string): string[] {
   for (const match of created) if (!/^app_private\./i.test(match[1] ?? "")) found.push(`unqualified or foreign object ${match[1]}`);
   return found;
 }
+
+describe("the operator procedure on a project without app_private", () => {
+  it("records the baseline before the first migration and finds it unchanged afterwards", async () => {
+    const base = new URL(process.env.TEST_DATABASE_URL ?? "");
+    const name = `elseglow_fresh_${randomBytes(6).toString("hex")}`;
+    const admin = postgres(base.toString(), { max: 1, onnotice: () => {} });
+    await admin.unsafe(`create database ${name}`);
+    await admin.end();
+    const url = new URL(base);
+    url.pathname = `/${name}`;
+    const owner = postgres(url.toString(), { max: 1, onnotice: () => {} });
+    try {
+      await owner.unsafe(`
+        do $$ begin
+          if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+          if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+          if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin; end if;
+        end $$;
+        alter default privileges grant all on tables to anon, authenticated, service_role;
+      `);
+      await otherApplication(owner);
+      expect((await owner`select to_regnamespace('app_private') as schema`)[0]?.schema).toBeNull();
+      const baseline = await owner.begin("read only", async (tx) => fingerprint(await outsideSnapshot(tx)));
+      await migrate(owner);
+      expect(fingerprint(await outsideSnapshot(owner))).toBe(baseline);
+      const report = await verifySharedDatabase(owner);
+      expect(report.checks.filter((check) => check.status === "fail")).toEqual([]);
+    } finally {
+      await owner.end();
+      const cleanup = postgres(base.toString(), { max: 1, onnotice: () => {} });
+      await cleanup.unsafe(`drop database if exists ${name} with (force)`);
+      await cleanup.end();
+    }
+  });
+});
 
 describe("migration files", () => {
   const files = readdirSync("db/migrations").filter((name) => name.endsWith(".sql"));

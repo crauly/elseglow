@@ -81,7 +81,8 @@ export async function outsideSnapshot(sql: ISql): Promise<unknown[]> {
     select defaclrole::regrole::text as role, coalesce(defaclnamespace::regnamespace::text, '') as schema,
            defaclobjtype::text as type, defaclacl::text as acl
     from pg_default_acl
-    where defaclnamespace = 0 or defaclnamespace <> ${PRIVATE_SCHEMA}::regnamespace
+    -- to_regnamespace: before the first migration app_private does not exist yet.
+    where defaclnamespace = 0 or defaclnamespace <> coalesce(to_regnamespace(${PRIVATE_SCHEMA}), 0::oid)
     order by 1, 2, 3
   `;
   const roles = await sql`
@@ -257,13 +258,14 @@ export async function verifySharedDatabase(sql: Sql, options: VerifyOptions = {}
       where n.nspname <> ${PRIVATE_SCHEMA} and n.nspname not like 'pg\\_%' and n.nspname <> 'information_schema'
         and c.relkind in ('r', 'p', 'v', 'm', 'f')
         and exists (select 1 from pg_roles where rolname = 'app_runtime')
-        and has_table_privilege('app_runtime', c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
+        and (has_table_privilege('app_runtime', c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
+             or has_any_column_privilege('app_runtime', c.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))
       union all
       select n.nspname || ' (CREATE)' from pg_namespace n
       where n.nspname <> ${PRIVATE_SCHEMA} and n.nspname not like 'pg\\_%' and n.nspname <> 'information_schema'
         and exists (select 1 from pg_roles where rolname = 'app_runtime') and has_schema_privilege('app_runtime', n.oid, 'CREATE')
     `;
-    add("app_runtime has no table privilege or CREATE outside app_private", runtimeOutside.length === 0, runtimeOutside);
+    add("app_runtime has no table or column privilege or CREATE outside app_private", runtimeOutside.length === 0, runtimeOutside);
 
     // 7. Accepted residual, reported only: PostgreSQL gives PUBLIC (and so app_runtime) EXECUTE on
     // functions unless their owner revoked it. Elseglow does not change other applications'
