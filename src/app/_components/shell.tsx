@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { t } from "@/shared/i18n/messages";
 import type { Language } from "@/shared/posts/api";
 import { BRAND } from "@/shared/brand";
+import { DocumentLanguage, LanguageSelector } from "./language-selector";
 
 /** Brand hierarchy: Elseglow as the heading, ひと灯り smaller beneath, then the subtitle. */
 export function BrandHeader({ compact = false }: { compact?: boolean }) {
@@ -19,7 +20,7 @@ export function BrandHeader({ compact = false }: { compact?: boolean }) {
  * Page frame. The bottom navigation exists only for a signed-in viewer: logged-out screens have
  * no tab bar and no floating post button (START HERE v2.0, UI Design Pack).
  */
-type Screen = "feed" | "post" | "mine" | "admin";
+type Screen = "feed" | "post" | "mine" | "admin" | "account";
 
 export function Shell({
   locale,
@@ -37,6 +38,18 @@ export function Shell({
 }) {
   return (
     <div lang={locale} className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-[#fbf8f1] text-stone-800">
+      <DocumentLanguage locale={locale} />
+      <div className="flex items-center justify-between px-4 pt-3">
+        <LanguageSelector
+          locale={locale}
+          label={t(locale, "languageSelector")}
+          names={{ ja: t(locale, "languageLabel_ja"), en: t(locale, "languageLabel_en") }}
+        />
+        {/* Logged-out screens reach sign-in from the top (UI Design Pack); signed-in, the account page. */}
+        <Link href="/account" aria-current={current === "account" ? "page" : undefined} className="rounded-full px-2.5 py-1 text-xs text-emerald-800 underline underline-offset-2">
+          {t(locale, signedIn ? "navAccount" : "navSignIn")}
+        </Link>
+      </div>
       <BrandHeader compact={current !== "feed"} />
       <main className={`flex flex-1 flex-col px-4 ${signedIn ? "pb-24" : "pb-8"}`}>{children}</main>
       {signedIn ? <BottomNav locale={locale} current={current} admin={admin} /> : null}
@@ -67,5 +80,17 @@ function BottomNav({ locale, current, admin }: { locale: Language; current: Scre
         ))}
       </ul>
     </nav>
+  );
+}
+
+/** Where sign-in is needed: the reason and a direct way to sign in or start (UI Design Pack). */
+export function SignInPrompt({ locale, message }: { locale: Language; message: string }) {
+  return (
+    <div className="mt-10 flex flex-col items-center gap-4 text-center text-sm text-stone-600">
+      <p>{message}</p>
+      <Link href="/account" className="rounded-full bg-emerald-700 px-5 py-2 font-medium text-white">
+        {t(locale, "signInToContinue")}
+      </Link>
+    </div>
   );
 }

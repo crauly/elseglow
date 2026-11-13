@@ -90,5 +90,10 @@ describe("backgrounds", () => {
       const digest = createHash("sha256").update(served).digest("hex");
       expect(digest, background.id).toBe(checksums.get(`assets/post-backgrounds/${background.id}.png`));
     }
+    // The app icon "やさしいつながり": the provided resized PNGs, served unchanged (README-ICON.md).
+    for (const size of [16, 32, 48, 180, 192, 512]) {
+      const digest = createHash("sha256").update(readFileSync(`public/icons/icon-${size}.png`)).digest("hex");
+      expect(digest, `icon-${size}`).toBe(checksums.get(`assets/app-icon/icon-${size}.png`));
+    }
   });
 });

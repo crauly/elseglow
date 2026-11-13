@@ -8,7 +8,7 @@ import { getPostPointLimit } from "@/server/repositories/settings";
 import { withLatestReview } from "@/server/services/review";
 import { backgroundLabelKey, MESSAGES, t } from "@/shared/i18n/messages";
 import { BACKGROUNDS } from "@/shared/posts/backgrounds";
-import { BrandHeader, Shell } from "../_components/shell";
+import { BrandHeader, Shell, SignInPrompt } from "../_components/shell";
 import { Composer } from "./composer";
 
 /** Composer (AC03, AC04, AC07). `?revise=<id>` opens one of the owner's rejected posts for rewriting. */
@@ -25,7 +25,7 @@ async function PostScreen({ searchParams }: { searchParams: PageProps<"/post">["
   if (actor.kind !== "account") {
     return (
       <Shell locale={locale} signedIn={false} current="post">
-        <p className="mt-10 text-center text-sm text-stone-600">{t(locale, "postSignInRequired")}</p>
+        <SignInPrompt locale={locale} message={t(locale, "postSignInRequired")} />
       </Shell>
     );
   }
