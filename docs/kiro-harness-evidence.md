@@ -151,6 +151,32 @@ Step D (recipe steps followed by hand; Workflows not enabled in the IDE). Spec: 
 
 No production AI provider is connected (Human Gate): without `MODERATION_PROVIDER` every review fails safe and posts stay `reviewing`.
 
+## 2026-11-13: Permissions for the unattended delivery cycle
+
+Stop observed: before pushing step E and opening its PR, Kiro blocked a chained command (heredoc, `node.exe`, `gh pr create`) with "Kiro blocked this action".
+
+Cause:
+
+- The session policy was the user-scoped `permissions.yaml`, built from earlier "Always allow" clicks. It had no rule for `gh` or for `node scripts/workflow/*`, so those calls went to the "Approve for me" classifier.
+- The builder agent's `allow` rules do not lift that: a sub-agent call also needs the parent policy (kiro.dev/docs/custom-agents/subagents.md).
+- The builder's own `ask` on `git merge*` would also have stopped the routine `git merge --ff-only origin/main`, because deny > ask > allow.
+- `codex-watch.mjs` had no rule.
+
+Fix:
+
+- New session template `scripts/workflow/permissions.workspace.yaml` (the user installs it).
+- The builder rules are aligned with the template, using `exclude` for the two routine merges.
+- The recipe runs one entry point per shell call and passes the PR body with `--body-file`.
+- `workflow.md` gained a "Permissions" bullet.
+- `scripts/workflow/permissions.test.mjs` checks that every recipe command is allowed by both rule sets, that the Human Gates are deny/ask in both, and that a template deny wins over a broad user `git *` allow.
+
+| Check | Command | Result |
+|---|---|---|
+| Consistency | `npx vitest run --project unit scripts/workflow/permissions.test.mjs` | 6 passed |
+| Mutation | drop the `git merge` exclusion from the builder | test fails, naming both merges |
+
+Kiro docs used (through the `introspect` agent and web fetch): permissions.md, custom-agents/subagents.md, workflows.md.
+
 ### Not verified
 
 - Steering, skills and agents being loaded by the IDE after a reload.
