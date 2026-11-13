@@ -69,7 +69,7 @@ permissions:
         - "gh api*"
       exclude:
         - "git merge --ff-only origin/main"
-        - "git merge origin/main"
+        - "git merge --no-edit origin/main"
       effect: ask
     # Routine delivery cycle (workflow.md "Delivery cycle"), exact forms only, one per shell call.
     # Excluded: redirects, command substitution, --output, and flags that force, discard work,
@@ -93,7 +93,7 @@ permissions:
         - "gh pr list*"
         - "gh pr diff*"
         - "git merge --ff-only origin/main"
-        - "git merge origin/main"
+        - "git merge --no-edit origin/main"
         - "git status"
         - "git status --short"
         - "git log --oneline*"

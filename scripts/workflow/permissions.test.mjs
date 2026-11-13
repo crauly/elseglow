@@ -188,7 +188,7 @@ describe("permissions for the delivery recipe", () => {
     "node -e \"require('fs')\"",
     "node scripts/workflow/codex-watch.mjs --input /tmp/other.json",
   ];
-  const confirmations = ["git push origin feat/x", "git merge feat/other", "git rebase origin/main", "git reset --hard HEAD~1", "git branch -D feat/x", "gh api repos/crauly/elseglow"];
+  const confirmations = ["git merge origin/main", "git push origin feat/x", "git merge feat/other", "git rebase origin/main", "git reset --hard HEAD~1", "git branch -D feat/x", "gh api repos/crauly/elseglow"];
 
   it.each([
     ["builder agent", builderRules],
