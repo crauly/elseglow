@@ -63,7 +63,16 @@ const panel = "flex flex-col gap-3 rounded-2xl bg-white/90 p-4 text-sm";
  * never leave the browser; only the encrypted record is kept in IndexedDB. A restore only ever
  * signs in, so a wrong backup can never create a second account.
  */
-export function AccountPanel({ signedIn, messages }: { signedIn: boolean; messages: Messages }) {
+export function AccountPanel({
+  signedIn,
+  sessionFingerprint,
+  messages,
+}: {
+  signedIn: boolean;
+  /** Fingerprint of the signed-in account's key, so another account's backup is never offered. */
+  sessionFingerprint: string | null;
+  messages: Messages;
+}) {
   const router = useRouter();
   const [local, setLocal] = useState<KeyBackupV1 | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -114,11 +123,11 @@ export function AccountPanel({ signedIn, messages }: { signedIn: boolean; messag
             {messages.accountBackupTitle}
           </h2>
           <p className="text-stone-700">{messages.accountBackupHint}</p>
-          {local ? (
+          {local && local.publicKeyFingerprint === sessionFingerprint ? (
             <button type="button" className={`${primary} self-start`} onClick={() => downloadBackup(local)}>
               {messages.accountDownload}
             </button>
-          ) : local === null ? (
+          ) : local !== undefined ? (
             <p className="text-stone-600">{messages.accountNoLocalKey}</p>
           ) : null}
         </section>

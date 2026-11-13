@@ -233,6 +233,14 @@ Playwright (fresh profile, scratch DB) checked the replace-key fix:
 - restoring another account's backup without the tick shows the replace message, and with it signs in;
 - restoring the same account's backup needs no confirmation.
 
+Codex on e77a472 raised 1 P2: after a failed local save, "save the backup" could hand out the previous account's key. The fix:
+- the signed-in account's record is kept in memory whether or not saving succeeds;
+- the account page passes the session key's fingerprint, so a backup is offered only when the device key matches.
+
+Playwright checked it in a fresh profile, scratch DB:
+- with the session's own key, the backup is offered;
+- with account A's record forced into IndexedDB while signed in as B, no backup is offered and "This device does not hold this account's key…" is shown.
+
 Not verified:
 - Real translation quality: no engine is connected (Human Gate).
 - Deployment.
