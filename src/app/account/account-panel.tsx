@@ -197,8 +197,13 @@ export function AccountPanel({ signedIn, messages }: { signedIn: boolean; messag
             const restored = await restoreAndLogin(parsed, passphrase, browserAuthDeps());
             if (!restored.ok) return errorKey(restored.error, "login");
             // The file decrypted and matched an account: keep it as this device's local copy.
-            await createIndexedDbKeyStore().save(parsed as KeyBackupV1);
-            setLocal(parsed as KeyBackupV1);
+            try {
+              await createIndexedDbKeyStore().save(parsed as KeyBackupV1);
+              setLocal(parsed as KeyBackupV1);
+            } catch {
+              router.refresh();
+              return "accountErrorRestoreLocalSave";
+            }
             return null;
           })
         }
