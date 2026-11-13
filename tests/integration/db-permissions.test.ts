@@ -184,6 +184,24 @@ describe("runtime role app_runtime", () => {
   });
 });
 
+describe("runtime role on display translations (step F)", () => {
+  it("can read, add and erase translations but not rewrite or truncate them", async () => {
+    const rows = await database.owner<{ privilege: string; granted: boolean }[]>`
+      select privilege, has_table_privilege('app_runtime', 'app_private.post_translations', privilege) as granted
+      from unnest(array['SELECT', 'INSERT', 'DELETE', 'UPDATE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) as privilege
+    `;
+    expect(Object.fromEntries(rows.map((row) => [row.privilege, row.granted]))).toEqual({
+      SELECT: true,
+      INSERT: true,
+      DELETE: true,
+      UPDATE: false,
+      TRUNCATE: false,
+      REFERENCES: false,
+      TRIGGER: false,
+    });
+  });
+});
+
 describe("Supabase API roles (pre-granted before migrating)", () => {
   it.each(["anon", "authenticated", "service_role"])("%s loses all access to the private schema", async (role) => {
     const [privilege] = await database.owner<[{ usage: boolean; accounts: boolean; sessions: boolean; challenges: boolean }]>`

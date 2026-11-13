@@ -18,3 +18,11 @@ export async function findAccountIdByPublicKey(sql: ISql, publicKey: Uint8Array)
   `;
   return row?.id;
 }
+
+/** The account's own public key, for the owner's account screen only. */
+export async function publicKeyOf(sql: ISql, accountId: AccountId): Promise<Uint8Array | undefined> {
+  const [row] = await sql<[{ publicKey: Uint8Array }?]>`
+    select public_key as "publicKey" from app_private.accounts where id = ${accountId}
+  `;
+  return row?.publicKey;
+}

@@ -7,7 +7,7 @@ import { ownPosts } from "@/server/services/posts";
 import { MESSAGES, t } from "@/shared/i18n/messages";
 import type { InboxItem } from "@/shared/interactions";
 import type { Language } from "@/shared/posts/api";
-import { BrandHeader, Shell } from "../_components/shell";
+import { BrandHeader, Shell, SignInPrompt } from "../_components/shell";
 import { OwnPostList } from "./own-post-list";
 
 /**
@@ -29,7 +29,7 @@ async function MineScreen() {
   if (!page.ok || !inbox.ok || actor.kind !== "account") {
     return (
       <Shell locale={locale} signedIn={false} current="mine">
-        <p className="mt-10 text-center text-sm text-stone-600">{t(locale, "mineSignInRequired")}</p>
+        <SignInPrompt locale={locale} message={t(locale, "mineSignInRequired")} />
       </Shell>
     );
   }
