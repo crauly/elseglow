@@ -108,6 +108,12 @@ function recipeCommands() {
 describe("permissions for the delivery recipe", () => {
   const commands = recipeCommands();
 
+  it("keeps the builder agent file a single document", () => {
+    const text = readFileSync(".kiro/agents/elseglow-builder.md", "utf8");
+    expect(text.match(/^---$/gm)).toHaveLength(2);
+    expect(text.match(/^name: /gm)).toHaveLength(1);
+  });
+
   it("uses one shell rule set for the builder agent and the session template", () => {
     const shell = (rules) => rules.filter((rule) => rule.capability === "shell");
     expect(shell(builderRules)).toEqual(shell(sessionRules));
@@ -153,6 +159,8 @@ describe("permissions for the delivery recipe", () => {
     "npx vercel deploy --prod",
     "supabase link",
     "gh pr create --base main --repo other/repo --title x --body-file y",
+    "gh pr create --base main -Rother/repo --title x --body-file y",
+    "gh pr view 1 -R other/repo",
     "git status && git push origin main",
     "node scripts/workflow/codex-watch.mjs\ngit push origin main",
   ];
@@ -170,6 +178,8 @@ describe("permissions for the delivery recipe", () => {
     "git add --force .env.local",
     "git commit --no-verify -m x",
     "git commit -n -m x",
+    "git commit -m x -n",
+    "git commit -nm x",
     "git commit --amend -m x",
     "git fetch origin +main:refs/heads/main",
     "npm run dev",

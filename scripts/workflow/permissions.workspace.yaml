@@ -31,7 +31,7 @@ rules:
       - "gh secret*"
       - "gh release*"
       - "gh*--repo*"
-      - "gh* -R *"
+      - "gh*-R*"
       - "npm publish*"
       - "vercel*"
       - "npx vercel*"
@@ -113,7 +113,7 @@ rules:
       - "*--discard-changes*"
       - "* -C *"
       - "*--no-verify*"
-      - "* -n *"
+      - "* -n*"
       - "*--amend*"
   # Review inputs for the read-only reviewer, written only to these two files.
   - capability: shell

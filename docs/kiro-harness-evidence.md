@@ -183,11 +183,12 @@ Fix (approval-path PR):
   - Human Gates are deny or ask;
   - write, discard and other-repo variants of allowed prefixes are not allowed.
 
-Kiro review on 4ccc1d9: CHANGES_REQUESTED (allowed `git diff*`/`git show*` could write through redirects or `--output`; `npm run *` ran any script; over-broad `git switch`/`add`/`commit`/`fetch`; the test splitter and the evidence structure). All addressed in the next commit.
+Kiro review on 4ccc1d9: CHANGES_REQUESTED (allowed `git diff*`/`git show*` could write through redirects or `--output`; `npm run *` ran any script; over-broad `git switch`/`add`/`commit`/`fetch`; the test splitter and the evidence structure). All addressed in ba0f9cb. Delta review on ba0f9cb: CHANGES_REQUESTED. A `String.replace` replacement containing `$` and a backtick had pasted a copy of the builder file into its prose (BLOCKER), and `-Rowner/repo` passed the `gh* -R *` deny (MAJOR). Fixed in the next commit: the builder file is rebuilt with the write tool, a test asserts one frontmatter block, the deny is `gh*-R*`, and commit `-n` is excluded at the end of the command too.
 
 | Check | Command | Result |
 |---|---|---|
-| Consistency | `npx vitest run --project unit scripts/workflow/permissions.test.mjs` | 8 passed |
+| Consistency | `npx vitest run --project unit scripts/workflow/permissions.test.mjs` | 9 passed |
+| Mutation | append a second frontmatter block to the builder file | 1 failed: "keeps the builder agent file a single document" |
 | Mutation | drop the `git merge` exclusion from the builder | 1 failed: `expected [ 'git merge origin/main', …(1) ] to deeply equal []` |
 | Mutation | drop the `*>*` exclusion from both copies | 2 failed (Human Gates cases name `git diff --stat > scripts/workflow/merge-pr.mjs`) |
 | Mutation | drop `node*..*` from the template only | 2 failed, including "uses one shell rule set for the builder agent and the session template" |
