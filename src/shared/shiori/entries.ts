@@ -37,8 +37,151 @@ export type ShioriEntry = z.infer<typeof shioriEntrySchema>;
 /** Below this many entries the page and its link stay hidden (ADR-003 5.5, SH-13). */
 export const SHIORI_MIN_ENTRIES = 10;
 
-/** The entries approved by the user. Added only through a data PR the user merges. */
-export const SHIORI_ENTRIES: readonly ShioriEntry[] = [];
+// Each original below was compared character by character with the edition in `record.edition`
+// on `record.checkedOn`. Translations are Elseglow's own (ADR-003 5.3).
+const AOZORA = "青空文庫";
+const GUTENBERG = "Project Gutenberg";
+const CHECKED = "2026-11-14";
+const TRANSLATOR = "Elseglow (Kiro draft, checked by the operator)";
+
+/** The entries approved by the user. Changed only through a data PR the user merges. */
+export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
+  {
+    id: "hojoki-river",
+    original: { language: "ja", text: "行く川のながれは絶えずして、しかも本の水にあらず。よどみに浮ぶうたかたは、かつ消えかつ結びて久しくとゞまることなし。" },
+    translation: "The flowing river never stops, and yet its water is never the same water. The foam that floats on its still pools vanishes and forms again, and never stays for long.",
+    author: { ja: "鴨長明", en: "Kamo no Chōmei" },
+    work: { ja: "方丈記", en: "Hōjōki" },
+    era: { ja: "鎌倉時代", en: "Kamakura period, 13th century" },
+    record: { locator: "冒頭", edition: `${AOZORA} 図書カード975（底本：國文大觀 日記草子部、明文社）`, checkedOn: CHECKED, rights: "Author died 1216; written 1212.", translator: TRANSLATOR },
+  },
+  {
+    id: "hosomichi-tsukihi",
+    original: { language: "ja", text: "月日は百代の過客にして、行かふ年も又旅人也。" },
+    translation: "The months and days are travelers of a hundred ages, and the years that come and go are travelers too.",
+    author: { ja: "松尾芭蕉", en: "Matsuo Bashō" },
+    work: { ja: "おくのほそ道", en: "Oku no Hosomichi" },
+    era: { ja: "江戸時代", en: "Edo period, 17th century" },
+    record: { locator: "冒頭", edition: `${AOZORA} 図書カード61619（杉浦正一郎校註、底本：素龍清書本）`, checkedOn: CHECKED, rights: "Author died 1694; first printed 1702.", translator: TRANSLATOR },
+  },
+  {
+    id: "hosomichi-shizukasa",
+    original: { language: "ja", text: "閑さや岩にしみ入蝉の聲" },
+    translation: "Stillness:\ninto the rocks it seeps,\nthe cicada's voice",
+    author: { ja: "松尾芭蕉", en: "Matsuo Bashō" },
+    work: { ja: "おくのほそ道", en: "Oku no Hosomichi" },
+    era: { ja: "江戸時代", en: "Edo period, 17th century" },
+    record: { locator: "立石寺", edition: `${AOZORA} 図書カード61619（杉浦正一郎校註、底本：素龍清書本）`, checkedOn: CHECKED, rights: "Author died 1694; first printed 1702.", translator: TRANSLATOR },
+  },
+  {
+    id: "hosomichi-samidare",
+    original: { language: "ja", text: "五月雨をあつめて早し最上川" },
+    translation: "Gathering the early summer rains,\nhow swiftly it runs,\nthe Mogami River",
+    author: { ja: "松尾芭蕉", en: "Matsuo Bashō" },
+    work: { ja: "おくのほそ道", en: "Oku no Hosomichi" },
+    era: { ja: "江戸時代", en: "Edo period, 17th century" },
+    record: { locator: "最上川", edition: `${AOZORA} 図書カード61619（杉浦正一郎校註、底本：素龍清書本）`, checkedOn: CHECKED, rights: "Author died 1694; first printed 1702.", translator: TRANSLATOR },
+  },
+  {
+    id: "hosomichi-araumi",
+    original: { language: "ja", text: "荒海や佐渡によこたふ天河" },
+    translation: "A rough sea,\nand lying across to Sado Island,\nthe Milky Way",
+    author: { ja: "松尾芭蕉", en: "Matsuo Bashō" },
+    work: { ja: "おくのほそ道", en: "Oku no Hosomichi" },
+    era: { ja: "江戸時代", en: "Edo period, 17th century" },
+    record: { locator: "越後路", edition: `${AOZORA} 図書カード61619（杉浦正一郎校註、底本：素龍清書本）`, checkedOn: CHECKED, rights: "Author died 1694; first printed 1702.", translator: TRANSLATOR },
+  },
+  {
+    id: "kusamakura-yamaji",
+    original: { language: "ja", text: "山路を登りながら、こう考えた。\n智に働けば角が立つ。情に棹させば流される。意地を通せば窮屈だ。とかくに人の世は住みにくい。" },
+    translation: "Climbing a mountain path, I thought this.\nIf you act by reason, you rub people the wrong way. If you pole along on feeling, you are swept away. If you hold to your own will, you feel cramped. One way or another, the world of people is hard to live in.",
+    author: { ja: "夏目漱石", en: "Natsume Sōseki" },
+    work: { ja: "草枕", en: "Kusamakura" },
+    era: { ja: "明治時代", en: "Meiji period, early 20th century" },
+    record: { locator: "一", edition: `${AOZORA} 図書カード776（底本：夏目漱石全集3、ちくま文庫）`, checkedOn: CHECKED, rights: "Author died 1916; first published 1906 (新小説).", translator: TRANSLATOR },
+  },
+  {
+    id: "kusamakura-haru",
+    original: { language: "ja", text: "春は眠くなる。猫は鼠を捕る事を忘れ、人間は借金のある事を忘れる。" },
+    translation: "In spring one grows sleepy. The cat forgets to catch mice, and people forget that they owe money.",
+    author: { ja: "夏目漱石", en: "Natsume Sōseki" },
+    work: { ja: "草枕", en: "Kusamakura" },
+    era: { ja: "明治時代", en: "Meiji period, early 20th century" },
+    record: { locator: "一", edition: `${AOZORA} 図書カード776（底本：夏目漱石全集3、ちくま文庫）`, checkedOn: CHECKED, rights: "Author died 1916; first published 1906 (新小説).", translator: TRANSLATOR },
+  },
+  {
+    id: "ichiaku-furusato",
+    original: { language: "ja", text: "ふるさとの訛なつかし\n停車場の人ごみの中に\nそを聴きにゆく" },
+    translation: "Missing the accent of home,\nI go into the crowds at the station\nto hear it spoken",
+    author: { ja: "石川啄木", en: "Ishikawa Takuboku" },
+    work: { ja: "一握の砂", en: "A Handful of Sand" },
+    era: { ja: "明治時代", en: "Meiji period, early 20th century" },
+    record: { locator: "煙 二", edition: `${AOZORA} 図書カード816（底本：日本文学全集12、集英社。親本：一握の砂、東雲堂書店）`, checkedOn: CHECKED, rights: "Author died 1912; first published 1910.", translator: TRANSLATOR },
+  },
+  {
+    id: "walden-lake",
+    original: { language: "en", text: "A lake is the landscape’s most beautiful and expressive feature. It is earth’s eye; looking into which the beholder measures the depth of his own nature." },
+    translation: "湖は、風景のなかでいちばん美しく、表情ゆたかなものだ。それは大地の瞳であり、のぞきこむ人は、自分自身の深さを測る。",
+    author: { ja: "ヘンリー・デイヴィッド・ソロー", en: "Henry David Thoreau" },
+    work: { ja: "ウォールデン", en: "Walden" },
+    era: { ja: "19世紀", en: "19th century" },
+    record: { locator: "The Ponds", edition: `${GUTENBERG} eBook #205`, checkedOn: CHECKED, rights: "Author died 1862; first published 1854.", translator: TRANSLATOR },
+  },
+  {
+    id: "leaves-grass-journey-work",
+    original: { language: "en", text: "I believe a leaf of grass is no less than the journey work of the stars," },
+    translation: "一枚の草の葉も、星々の手仕事に劣らないものだと、わたしは思う。",
+    author: { ja: "ウォルト・ホイットマン", en: "Walt Whitman" },
+    work: { ja: "草の葉", en: "Leaves of Grass" },
+    era: { ja: "19世紀", en: "19th century" },
+    record: { locator: "Song of Myself, 31", edition: `${GUTENBERG} eBook #1322`, checkedOn: CHECKED, rights: "Author died 1892; this edition 1891–92.", translator: TRANSLATOR },
+  },
+  {
+    id: "endymion-beauty",
+    original: { language: "en", text: "A thing of beauty is a joy for ever:\nIts loveliness increases; it will never\nPass into nothingness;" },
+    translation: "美しいものは、いつまでも喜びとなる。\nその愛らしさは深まってゆき、\n決して無に帰することはない。",
+    author: { ja: "ジョン・キーツ", en: "John Keats" },
+    work: { ja: "エンディミオン", en: "Endymion" },
+    era: { ja: "19世紀", en: "19th century" },
+    record: { locator: "Book I, lines 1–3", edition: `${GUTENBERG} eBook #24280`, checkedOn: CHECKED, rights: "Author died 1821; first published 1818.", translator: TRANSLATOR },
+  },
+  {
+    id: "dickinson-hope",
+    original: { language: "en", text: "Hope is the thing with feathers\nThat perches in the soul,\nAnd sings the tune without the words,\nAnd never stops at all," },
+    translation: "希望は、羽根をもつもの\n魂にとまって\nことばのない歌をうたい\nけっしてやむことがない",
+    author: { ja: "エミリー・ディキンソン", en: "Emily Dickinson" },
+    work: { ja: "詩集 第二集", en: "Poems, Second Series" },
+    era: { ja: "19世紀", en: "19th century" },
+    record: { locator: "I. Life, VI. Hope", edition: `${GUTENBERG} eBook #12242 (Second Series, 1891)`, checkedOn: CHECKED, rights: "Author died 1886; first published 1891.", translator: TRANSLATOR },
+  },
+  {
+    id: "dickinson-autumn",
+    original: { language: "en", text: "The morns are meeker than they were,\nThe nuts are getting brown;\nThe berry's cheek is plumper,\nThe rose is out of town." },
+    translation: "朝は前よりおだやかになり\n木の実は茶色くなってゆく\nベリーの頬はふっくらとして\nバラはもう町を出ていった",
+    author: { ja: "エミリー・ディキンソン", en: "Emily Dickinson" },
+    work: { ja: "詩集", en: "Poems" },
+    era: { ja: "19世紀", en: "19th century" },
+    record: { locator: "III. Nature, XXVIII. Autumn", edition: `${GUTENBERG} eBook #12242 (First Series, 1890)`, checkedOn: CHECKED, rights: "Author died 1886; first published 1890.", translator: TRANSLATOR },
+  },
+  {
+    id: "singsong-wind",
+    original: { language: "en", text: "Who has seen the wind?\nNeither I nor you:\nBut when the leaves hang trembling\nThe wind is passing thro’." },
+    translation: "風を見たのはだれでしょう\nわたしもあなたも見ていない\nけれど木の葉がふるえているとき\n風はそこを通っている",
+    author: { ja: "クリスティーナ・ロセッティ", en: "Christina Rossetti" },
+    work: { ja: "シング・ソング", en: "Sing-Song" },
+    era: { ja: "19世紀", en: "19th century" },
+    record: { locator: "Who has seen the wind?", edition: `${GUTENBERG} eBook #76703 (Macmillan, 1893)`, checkedOn: CHECKED, rights: "Author died 1894; first published 1872.", translator: TRANSLATOR },
+  },
+  {
+    id: "nature-attentive-eye",
+    original: { language: "en", text: "To the attentive eye, each moment of the year has its own beauty, and in the same field, it beholds, every hour, a picture which was never seen before, and which shall never be seen again." },
+    translation: "注意深い目には、一年のどの瞬間にも、その瞬間だけの美しさがある。同じ野原にも、その目は刻々と、これまで一度も見られたことがなく、二度と見られることのない一枚の絵を見る。",
+    author: { ja: "ラルフ・ウォルドー・エマソン", en: "Ralph Waldo Emerson" },
+    work: { ja: "自然", en: "Nature" },
+    era: { ja: "19世紀", en: "19th century" },
+    record: { locator: "III. Beauty", edition: `${GUTENBERG} eBook #29433`, checkedOn: CHECKED, rights: "Author died 1882; first published 1836.", translator: TRANSLATOR },
+  },
+];
 
 export function shioriAvailable(entries: readonly ShioriEntry[] = SHIORI_ENTRIES): boolean {
   return entries.length >= SHIORI_MIN_ENTRIES;
