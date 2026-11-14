@@ -386,3 +386,29 @@ Fix: effective access now requires a table or column privilege **and** USAGE on 
 The model gained an `extensions` schema with USAGE for the API roles only and a view SELECT-able by PUBLIC.
 - Without schema USAGE: no failure, the view is listed as latent, and PostgreSQL denies `app_runtime`.
 - With USAGE granted to PUBLIC: the check fails naming the view, and `app_runtime` can read it.
+
+## 2026-11-14: Runtime login enabled on chef-ai-workspace (operator step 5)
+
+Before this step, `docs/database.md` still said `app_runtime` "cannot read `app_settings`". That sentence was written in step B and was out of date, so the step stopped and the user decided. The user confirmed the grants from 0003 and 0005 are required (AC04, AC10, admin settings). PR #15 replaced the sentence with a table of all runtime grants. No DB permission was changed.
+
+Step 5, with the user's approval:
+- A password of 32 random bytes was generated locally and kept only in a user-only file outside the repository.
+- The database received a SCRAM-SHA-256 verifier, never the plaintext: `alter role app_runtime with login password '<verifier>'`. The verifier format was first checked on the local test server, where the right password logged in and a wrong one was refused.
+- One transaction checked before and after that the role is plain. Only LOGIN changed: no superuser, inherit, createrole, createdb, replication, bypassrls or memberships.
+- The owner connection file was deleted by the user afterwards.
+
+| Check | Connection | Result |
+|---|---|---|
+| Least privilege (8 checks) | `app_runtime` through the session pooler (PostgreSQL 17) | all pass |
+| `db:verify-shared --exposed-schemas-confirmed` | owner, READ ONLY | `ok: true` |
+| `outsideFingerprint` | owner, READ ONLY | unchanged, `1d94bf3a…5fb8fffb9` |
+
+The 8 least-privilege checks:
+- current and session user `app_runtime`;
+- `app_settings`: read, update of `value` only; no key update, insert or delete;
+- `accounts`: no update, no `role`;
+- no post deletion;
+- no CREATE in `app_private` or `public`;
+- `schema_migrations`, Chef AI's `public` tables and the `extensions` views denied with 42501.
+
+Not done: Vercel `DATABASE_URL`, deployment (Human Gates).
