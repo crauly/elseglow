@@ -147,7 +147,7 @@ describe("Elseglow in a shared Supabase project", () => {
   it("does not fail on a PUBLIC privilege behind a schema without USAGE, and lists it as latent", async () => {
     const report = await verifySharedDatabase(database.owner);
     expect(report.checks.filter((check) => check.status === "fail")).toEqual([]);
-    const latent = report.checks.find((check) => check.name.startsWith("privileges outside app_private that app_runtime cannot use"));
+    const latent = report.checks.find((check) => check.name.startsWith("privileges outside app_private that app_runtime cannot reference by name"));
     expect(latent?.details).toEqual([{ object: "extensions.stats_model" }]);
     // The verifier agrees with PostgreSQL: the view cannot be reached.
     await expect(database.runtime`select calls from extensions.stats_model`).rejects.toMatchObject({ code: "42501" });
@@ -161,10 +161,21 @@ describe("Elseglow in a shared Supabase project", () => {
       const failed = report.checks.filter((check) => check.status === "fail");
       expect(failed.map((check) => check.name)).toEqual(["app_runtime has no effective table or column access, and no CREATE, outside app_private"]);
       expect(failed[0]?.details).toEqual([{ object: "extensions.stats_model" }]);
-      const latent = report.checks.find((check) => check.name.startsWith("privileges outside app_private that app_runtime cannot use"));
+      const latent = report.checks.find((check) => check.name.startsWith("privileges outside app_private that app_runtime cannot reference by name"));
       expect(latent?.details).toEqual([]);
     } finally {
       await database.owner.unsafe("revoke usage on schema extensions from public");
+    }
+  });
+
+  it("also fails when the schema USAGE is granted to app_runtime directly", async () => {
+    await database.owner.unsafe("grant usage on schema extensions to app_runtime");
+    try {
+      const failed = (await verifySharedDatabase(database.owner)).checks.filter((check) => check.status === "fail");
+      expect(failed.map((check) => check.name)).toEqual(["app_runtime has no effective table or column access, and no CREATE, outside app_private"]);
+      expect(failed[0]?.details).toEqual([{ object: "extensions.stats_model" }]);
+    } finally {
+      await database.owner.unsafe("revoke usage on schema extensions from app_runtime");
     }
   });
 

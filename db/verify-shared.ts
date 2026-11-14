@@ -280,9 +280,10 @@ export async function verifySharedDatabase(sql: Sql, options: VerifyOptions = {}
       runtimeEffective,
     );
     // Reported, not failed: a privilege (often from PUBLIC, e.g. extension views) behind a schema
-    // app_runtime cannot use. It becomes effective if the schema's owner grants USAGE later.
+    // app_runtime cannot reference by name: USAGE gates name lookup, not access by OID. It becomes
+    // effective if the schema's owner grants USAGE later (the fingerprint also changes then).
     add(
-      "privileges outside app_private that app_runtime cannot use for lack of schema USAGE (informational)",
+      "privileges outside app_private that app_runtime cannot reference by name for lack of schema USAGE (informational)",
       true,
       outsideRelations.filter((row) => !row.schemaUsage).map((row) => ({ object: row.object })),
     );

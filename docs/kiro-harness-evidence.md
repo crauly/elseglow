@@ -380,7 +380,7 @@ Fix: effective access now requires a table or column privilege **and** USAGE on 
 |---|---|---|
 | Types / lint | `npm run typecheck`, `npx eslint src db tests scripts` | exit 0 / exit 0 |
 | Unit | `npm test` | 15 files, 185 passed |
-| Integration (local PostgreSQL 17) | `npm run test:integration` | 16 files, 235 passed |
+| Integration (local PostgreSQL 17) | `npm run test:integration` | 16 files, 236 passed (incl. USAGE granted directly to `app_runtime`) |
 | Mutation | drop the schema-USAGE condition | 5 failed, including the fresh-project procedure |
 
 The model gained an `extensions` schema with USAGE for the API roles only and a view SELECT-able by PUBLIC.
