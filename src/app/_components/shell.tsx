@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { t } from "@/shared/i18n/messages";
 import type { Language } from "@/shared/posts/api";
 import { BRAND } from "@/shared/brand";
+import { shioriAvailable } from "@/shared/shiori/entries";
 import { DocumentLanguage, LanguageSelector } from "./language-selector";
 
 /** Brand hierarchy: Elseglow as the heading, ひと灯り smaller beneath, then the subtitle. */
@@ -20,7 +21,7 @@ export function BrandHeader({ compact = false }: { compact?: boolean }) {
  * Page frame. The bottom navigation exists only for a signed-in viewer: logged-out screens have
  * no tab bar and no floating post button (START HERE v2.0, UI Design Pack).
  */
-type Screen = "feed" | "post" | "mine" | "admin" | "account";
+type Screen = "feed" | "post" | "mine" | "admin" | "account" | "shiori";
 
 export function Shell({
   locale,
@@ -39,16 +40,24 @@ export function Shell({
   return (
     <div lang={locale} className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-[#fbf8f1] text-stone-800">
       <DocumentLanguage locale={locale} />
-      <div className="flex items-center justify-between px-4 pt-3">
+      <div className="flex items-center justify-between gap-2 px-4 pt-3">
         <LanguageSelector
           locale={locale}
           label={t(locale, "languageSelector")}
           names={{ ja: t(locale, "languageLabel_ja"), en: t(locale, "languageLabel_en") }}
         />
-        {/* Logged-out screens reach sign-in from the top (UI Design Pack); signed-in, the account page. */}
-        <Link href="/account" aria-current={current === "account" ? "page" : undefined} className="rounded-full px-2.5 py-1 text-xs text-emerald-800 underline underline-offset-2">
-          {t(locale, signedIn ? "navAccount" : "navSignIn")}
-        </Link>
+        <div className="flex items-center">
+          {/* 言の葉のしおり (ADR-003 4.2): a quiet top-bar link for every viewer, shown once enough entries are approved. */}
+          {shioriAvailable() ? (
+            <Link href="/shiori" aria-current={current === "shiori" ? "page" : undefined} className="whitespace-nowrap rounded-full px-2 py-1 text-xs text-stone-700 underline underline-offset-2">
+              {t(locale, "navShiori")}
+            </Link>
+          ) : null}
+          {/* Logged-out screens reach sign-in from the top (UI Design Pack); signed-in, the account page. */}
+          <Link href="/account" aria-current={current === "account" ? "page" : undefined} className="whitespace-nowrap rounded-full px-2 py-1 text-xs text-emerald-800 underline underline-offset-2">
+            {t(locale, signedIn ? "navAccount" : "navSignIn")}
+          </Link>
+        </div>
       </div>
       <BrandHeader compact={current !== "feed"} />
       <main className={`flex flex-1 flex-col px-4 ${signedIn ? "pb-24" : "pb-8"}`}>{children}</main>
