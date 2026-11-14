@@ -51,6 +51,10 @@ permissions:
         - "supabase*"
         - "npx supabase*"
         - "node*..*"
+        # Credentials: the approval separation (AGENTS.md merge policy) depends on them.
+        - "gh auth*"
+        - "git credential*"
+        - "cmdkey*"
       effect: deny
     # Other shared-state writes and destructive local operations ask the user. The two routine
     # merges with origin/main are excluded because ask would override their allow; the recipe runs

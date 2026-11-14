@@ -57,6 +57,17 @@ Per Implementation Plan step, in order A→F: spec (`.kiro/specs/step-<x>/tasks.
 - **CI:** `.github/workflows/ci.yml` (job `validate`: typecheck, lint, unit, integration against PostgreSQL 17, build) runs on every PR push; the merge gate requires it to pass on the head. Each round makes one commit and one push; the builder never reruns checks it did not fix. The repository is private, so runs use the account's free Actions minutes; no billing is configured.
 - **Merge policy:** `scripts/workflow/merge-pr.mjs <url>` is the only way the builder merges. It loads `gate.mjs` and `policy.mjs` from `origin/main` (and refuses if the local `scripts/workflow` differs), evaluates them for the current head (open, mergeable and CLEAN; Kiro APPROVED recorded for the head; Codex completed on the head; no unresolved Codex thread including outdated ones; CI `validate` passed; no failed or pending checks; complete changed-file list) and then runs `gh pr merge --merge --match-head-commit <head>`. The user pre-authorized this for regular development PRs (`AGENTS.md`). The gate refuses a PR that touches the approval path listed in `scripts/workflow/policy.mjs` unless an account in `APPROVERS` has approved its current head in a GitHub review, and the workflow's `gh` account is not itself an approver (`AGENTS.md` merge policy). Without both conditions, approval-path PRs wait for the user. When the gate fails, nothing is merged and the loop pauses or continues fixing as in the recipe. No branch deletion.
 - **Recommended (repository setting, user action):** branch protection on `main` that blocks direct and force pushes. Agent rules are a second layer, not a replacement.
+- **Approval-path merges (user setup, external account change).** The gate merges an approval-path PR only when it has an approving review on its head from an `APPROVERS` account, and the workflow's `gh` account is not an approver. The user completes this setup before relying on it:
+  1. Create a separate GitHub account for the agent. Add it to the repository as a collaborator with write access, not as an owner or admin. Give it a fine-grained token for this repository only, with Contents and Pull requests set to read and write.
+  2. Remove every approver credential from this machine:
+     - `gh auth logout --user <approver>`, so the bot is the only `gh` account;
+     - replace the github.com entry in Git Credential Manager with the bot's;
+     - leave no approver token, SSH key, `GH_TOKEN` or `GITHUB_TOKEN` in the environment or in `~/.config/gh/hosts.yml`.
+  3. Approve from a browser or a device signed in as the approver, using GitHub's **Approve** review on the PR's current head.
+  4. Enable branch protection on `main`: one approving review for approval-path changes where GitHub allows it, stale approvals dismissed on push, and the `validate` check required. These hold on GitHub's side whatever the agent does.
+  5. After the switch, Kiro verdict comments must be posted by the bot account, so verdicts recorded earlier must be recorded again. PRs opened under the approver account cannot be approved by that account, so the bot reopens them from the same branch.
+
+  The shell rules also deny `gh auth*`, `git credential*` and `cmdkey*`. These are a guardrail only.
 - **Run artifacts** live in `.kiro/workflow-output/` (gitignored); the step's spec, evidence summary and PR comments are the durable record.
 
 ## Tests: necessary and sufficient

@@ -3,7 +3,11 @@
 import { APPROVERS, protectedChanges } from "./policy.mjs";
 
 const login = (value) => String(value ?? "").toLowerCase();
-const approvers = new Set(APPROVERS.map(login));
+const approverLogins = new Set(APPROVERS.map((approver) => login(approver.login)));
+const approverIds = new Set(APPROVERS.map((approver) => approver.id));
+/** An approver is a user account matched by its numeric id (stable across renames) and login. */
+const isApprover = (author) =>
+  author?.type === "User" && approverIds.has(author.id) && approverLogins.has(login(author.login));
 
 /** The CI job that must pass on the head (.github/workflows/ci.yml). */
 export const REQUIRED_CHECK = "validate";
@@ -31,9 +35,11 @@ export function evaluateGate(pr) {
     // The Human Gate: an approver's approving review on this exact head, given from an account
     // other than the one that merges. Without that separation the user merges.
     const files = protectedFiles.join(", ");
-    if (approvers.has(login(pr.viewerLogin))) {
+    if (!login(pr.viewerLogin)) {
+      failures.push(`touches approval-path files, so the user must approve the merge; the merging account is unknown: ${files}`);
+    } else if (approverLogins.has(login(pr.viewerLogin))) {
       failures.push(`touches approval-path files, so the user must approve the merge; the merging account ${pr.viewerLogin} is an approver, so approval and merge are not separated: ${files}`);
-    } else if (!(pr.userApprovals ?? []).some((author) => approvers.has(login(author)))) {
+    } else if (!(pr.userApprovals ?? []).some(isApprover)) {
       failures.push(`touches approval-path files, so the user must approve the merge with an approving review on the head: ${files}`);
     }
   }

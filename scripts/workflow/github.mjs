@@ -42,7 +42,7 @@ query($owner: String!, $repo: String!, $number: Int!) {
       mergeable
       mergeStateStatus
       comments(last: 100) { nodes { author { login } authorAssociation body createdAt } }
-      reviews(last: 30) { nodes { author { login } state body submittedAt commit { oid } } }
+      reviews(last: 100) { nodes { author { __typename login ... on User { databaseId } } state body submittedAt commit { oid } } }
       commits(last: 1) { nodes { commit { statusCheckRollup {
         contexts(first: 100) { nodes {
           __typename
@@ -166,11 +166,14 @@ function codexState(comments) {
  */
 export function approvalsOnHead(reviews, headSha) {
   const latest = new Map();
-  for (const review of reviews) {
+  const ordered = [...reviews].sort((a, b) => String(a.submittedAt ?? "").localeCompare(String(b.submittedAt ?? "")));
+  for (const review of ordered) {
     const author = review.author?.login;
-    if (author && ["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(review.state)) latest.set(author, review);
+    if (author && ["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(review.state)) latest.set(author.toLowerCase(), review);
   }
-  return [...latest.values()].filter((review) => review.state === "APPROVED" && review.commit?.oid === headSha).map((review) => review.author.login);
+  return [...latest.values()]
+    .filter((review) => review.state === "APPROVED" && review.commit?.oid === headSha)
+    .map((review) => ({ login: review.author.login, id: review.author.databaseId ?? null, type: review.author.__typename ?? null }));
 }
 const truncate = (text, max = 1500) => (text.length > max ? `${text.slice(0, max)}…` : text);
 

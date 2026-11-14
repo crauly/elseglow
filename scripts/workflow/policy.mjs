@@ -30,7 +30,7 @@ export const PROTECTED_PREFIXES = [
  * decision for an approval-path PR. The merging account (the `gh` identity the workflow runs as)
  * must not be one of them, so the approval and the merge always come from different accounts.
  */
-export const APPROVERS = ["crauly"];
+export const APPROVERS = [{ login: "crauly", id: 71797584 }];
 /**
  * Case-insensitive and Unicode-normalized, so a look-alike path that a Windows or macOS
  * checkout would map onto a protected file is protected too.
