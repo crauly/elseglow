@@ -120,6 +120,18 @@ describe("display translations", () => {
     expect(provider.calls).toHaveLength(1);
   });
 
+  it("fall back instead of failing when the configured engine has no key", async () => {
+    const { post: original } = await post();
+    process.env.TRANSLATION_PROVIDER = "gemini";
+    delete process.env.GEMINI_API_KEY;
+    try {
+      const shown = await displayedPost(database.runtime, original.id, "en");
+      expect(shown.ok && shown.value).toMatchObject({ body: original.body, translated: false, fallback: true });
+    } finally {
+      delete process.env.TRANSLATION_PROVIDER;
+    }
+  });
+
   it("fall back when no engine is configured (the default)", async () => {
     const { post: original } = await post();
     const shown = await displayedPost(database.runtime, original.id, "en");

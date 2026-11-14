@@ -59,7 +59,13 @@ export async function displayedPost(
   const originalView: DisplayedPost = { body: original.body, language: original.language, originalLanguage: original.language, translated: false };
   if (original.language === target) return ok(originalView);
 
-  const provider = options.provider ?? translationProviderFromEnv();
+  // A misconfigured engine (e.g. no key) is a failure like any other: the reader gets the original.
+  let provider: TranslationProvider;
+  try {
+    provider = options.provider ?? translationProviderFromEnv();
+  } catch {
+    return ok({ ...originalView, fallback: true });
+  }
   // No engine configured: nothing can be cached or produced, so show the original at once.
   if (provider === unconfiguredTranslationProvider) return ok({ ...originalView, fallback: true });
   const key = { postId, revision: original.revision, target, engine: provider.engine };
