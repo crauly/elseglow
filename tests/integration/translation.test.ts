@@ -6,6 +6,7 @@ import { createPost, deletePost } from "@/server/services/posts";
 import { decidePost } from "@/server/services/admin";
 import { storeTranslation } from "@/server/repositories/translations";
 import { displayedPost } from "@/server/services/translation";
+import { createTranslationGuard } from "@/server/translation/guard";
 import type { TranslationProvider, TranslationRequest } from "@/server/translation/provider";
 import { displayedPostSchema } from "@/shared/translation";
 import { newDevice, TEST_ORIGIN, type Route } from "./http-device";
@@ -106,6 +107,17 @@ describe("display translations", () => {
       value: { body: original.body, language: "ja", originalLanguage: "ja", translated: false, fallback: true },
     });
     expect(await storedFor(original.id)).toHaveLength(0);
+  });
+
+  it("do not call a failing engine again for the same post while the guard remembers the failure", async () => {
+    const { post: original } = await post();
+    const provider = recording(() => Promise.reject(new Error("quota")));
+    const guard = createTranslationGuard({ perMinute: 100, failureTtlMs: 60_000 });
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const shown = await displayedPost(database.runtime, original.id, "en", { provider, guard });
+      expect(shown.ok && shown.value).toMatchObject({ translated: false, fallback: true });
+    }
+    expect(provider.calls).toHaveLength(1);
   });
 
   it("fall back when no engine is configured (the default)", async () => {

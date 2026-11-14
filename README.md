@@ -54,6 +54,20 @@ npm run dev
 
 `local-fake` providers are deterministic stand-ins for development and tests, and they are refused in production. With the providers unset, every review fails safe (the post stays unpublished) and every translation falls back to the original.
 
+### AI review and translation with Gemini
+
+For the hackathon demo, both providers can use the Gemini API free quota with Gemini 3.1 Flash-Lite:
+
+```bash
+MODERATION_PROVIDER=gemini TRANSLATION_PROVIDER=gemini GEMINI_API_KEY=<key> npm run dev
+```
+
+- The free quota is an unpaid service. Google may use what is sent and returned to improve its products, and people may review it. Use it only with test posts that contain no personal or confidential information.
+- Costs nothing without a billing account on the key's Cloud project. When the free quota runs out, the API answers 429: reviews stay `reviewing` and translations show the original. Nothing retries automatically, and nothing switches to a paid tier.
+- The model receives only the post text with its language, and for review the pinned rule version. It never receives ids, accounts or other posts. Requests are sent with `store: false`.
+- Every answer is validated strictly. A malformed answer never publishes a post and never replaces the original.
+- Translation calls are limited per server instance: 20 per minute, and a failed post is not retried for 10 minutes.
+
 ## Tests
 
 ```bash
@@ -95,6 +109,6 @@ The design source is `docs/Elseglow_設計正本.md`, and the provided assets ar
 
 ## Not done yet (owner decisions)
 
-- No production AI moderation or translation engine is connected, and no cost limits are set.
+- The Gemini providers are implemented but not connected to a deployment. Setting the key on a deployment is a separate approval. A paid tier would be needed before real users, with a target of USD 5 per month, and it is not set up.
 - Not deployed. Hosting, the judging URL, the video and the hackathon submission are still open.
 - The open-source license is not chosen yet.
