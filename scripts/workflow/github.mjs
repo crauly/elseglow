@@ -42,7 +42,7 @@ query($owner: String!, $repo: String!, $number: Int!) {
       mergeable
       mergeStateStatus
       comments(last: 100) { nodes { author { login } authorAssociation body createdAt } }
-      reviews(last: 30) { nodes { author { login } state body submittedAt commit { oid } } }
+      reviews(last: 100) { nodes { author { __typename login ... on User { databaseId } } state body submittedAt commit { oid } } }
       commits(last: 1) { nodes { commit { statusCheckRollup {
         contexts(first: 100) { nodes {
           __typename
@@ -116,6 +116,8 @@ export async function loadPr(url) {
     codex: codexState(pr.comments.nodes),
     codexFindings: codexFindings(pr),
     kiroReview: kiroReviewFor(pr.comments.nodes, pr.headRefOid, data.viewer.login),
+    viewerLogin: data.viewer.login,
+    userApprovals: approvalsOnHead(pr.reviews.nodes, pr.headRefOid),
     failedChecks,
     pendingChecks,
     passingChecks,
@@ -157,6 +159,22 @@ function codexState(comments) {
   };
 }
 
+/**
+ * Accounts whose latest deciding review (approve, request changes or dismissed; comments do not
+ * decide) is an approval of exactly this head commit. A later request for changes or a dismissal
+ * withdraws an approval, and an approval of an older commit does not carry over to a new push.
+ */
+export function approvalsOnHead(reviews, headSha) {
+  const latest = new Map();
+  const ordered = [...reviews].sort((a, b) => String(a.submittedAt ?? "").localeCompare(String(b.submittedAt ?? "")));
+  for (const review of ordered) {
+    const author = review.author?.login;
+    if (author && ["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(review.state)) latest.set(author.toLowerCase(), review);
+  }
+  return [...latest.values()]
+    .filter((review) => review.state === "APPROVED" && review.commit?.oid === headSha)
+    .map((review) => ({ login: review.author.login, id: review.author.databaseId ?? null, type: review.author.__typename ?? null }));
+}
 const truncate = (text, max = 1500) => (text.length > max ? `${text.slice(0, max)}…` : text);
 
 /**
