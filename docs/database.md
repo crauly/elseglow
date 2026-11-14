@@ -68,10 +68,11 @@ These change an external, shared service and are done by the operator after the 
    - `app_private` is not in the `pgrst.db_schemas` of `authenticator`;
    - PUBLIC and the API roles hold no privilege on the schema or its tables, sequences and functions;
    - no API role or `app_runtime` owns, or inherits the owner of, an `app_private` object;
-   - `app_runtime` has no elevated attributes or memberships, no table or column privilege outside `app_private` (column grants to PUBLIC count), and no CREATE elsewhere.
+   - `app_runtime` has no elevated attributes or memberships, no *effective* table or column access outside `app_private`, and no CREATE elsewhere. Effective means a table or column privilege (also through PUBLIC) together with USAGE on the object's schema.
 
    It also lists, without failing:
    - the default privileges that would reach new `app_private` objects (owned by the shared project);
+   - privileges outside `app_private` that `app_runtime` holds but cannot use because it lacks USAGE on their schema. On Supabase these are the `pg_stat_statements` views in `extensions`, which the extension grants to PUBLIC. They would become effective only if the schema's owner granted USAGE to PUBLIC or `app_runtime`; Elseglow does not change that schema;
    - functions outside `app_private` that `app_runtime` may execute because PostgreSQL gives PUBLIC EXECUTE on functions by default. This is an accepted residual: Elseglow does not change other applications' functions, and such a function still needs table privileges that `app_runtime` lacks, unless it is SECURITY DEFINER. Review that list for SECURITY DEFINER functions. `app_runtime` connects only from the server.
 5. **Enable the runtime login** with a generated password that is stored only in the Vercel server environment:
    ```sql

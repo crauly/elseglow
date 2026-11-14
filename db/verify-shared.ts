@@ -251,21 +251,41 @@ export async function verifySharedDatabase(sql: Sql, options: VerifyOptions = {}
       runtime ?? "missing",
     );
 
-    // 6. app_runtime outside app_private: no object privileges and no CREATE in any other schema.
-    const runtimeOutside = await tx<{ object: string }[]>`
-      select n.nspname || '.' || c.relname as object
+    // 6. app_runtime outside app_private. Reaching a table or view needs both a privilege on it
+    // (table or column, also through PUBLIC) and USAGE on its schema, so effective access is the
+    // combination; CREATE in any other schema fails on its own.
+    const outsideRelations = await tx<{ object: string; schemaUsage: boolean }[]>`
+      select n.nspname || '.' || c.relname as object, has_schema_privilege('app_runtime', n.oid, 'USAGE') as "schemaUsage"
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname <> ${PRIVATE_SCHEMA} and n.nspname not like 'pg\\_%' and n.nspname <> 'information_schema'
         and c.relkind in ('r', 'p', 'v', 'm', 'f')
         and exists (select 1 from pg_roles where rolname = 'app_runtime')
         and (has_table_privilege('app_runtime', c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
              or has_any_column_privilege('app_runtime', c.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))
-      union all
-      select n.nspname || ' (CREATE)' from pg_namespace n
+      order by 1
+    `;
+    const outsideCreate = await tx<{ object: string }[]>`
+      select n.nspname || ' (CREATE)' as object from pg_namespace n
       where n.nspname <> ${PRIVATE_SCHEMA} and n.nspname not like 'pg\\_%' and n.nspname <> 'information_schema'
         and exists (select 1 from pg_roles where rolname = 'app_runtime') and has_schema_privilege('app_runtime', n.oid, 'CREATE')
+      order by 1
     `;
-    add("app_runtime has no table or column privilege or CREATE outside app_private", runtimeOutside.length === 0, runtimeOutside);
+    const runtimeEffective = outsideRelations
+      .filter((row) => row.schemaUsage)
+      .map((row) => ({ object: row.object }))
+      .concat(outsideCreate);
+    add(
+      "app_runtime has no effective table or column access, and no CREATE, outside app_private",
+      runtimeEffective.length === 0,
+      runtimeEffective,
+    );
+    // Reported, not failed: a privilege (often from PUBLIC, e.g. extension views) behind a schema
+    // app_runtime cannot use. It becomes effective if the schema's owner grants USAGE later.
+    add(
+      "privileges outside app_private that app_runtime cannot use for lack of schema USAGE (informational)",
+      true,
+      outsideRelations.filter((row) => !row.schemaUsage).map((row) => ({ object: row.object })),
+    );
 
     // 7. Accepted residual, reported only: PostgreSQL gives PUBLIC (and so app_runtime) EXECUTE on
     // functions unless their owner revoked it. Elseglow does not change other applications'
