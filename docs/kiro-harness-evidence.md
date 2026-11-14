@@ -478,4 +478,22 @@ No code, tests or settings were changed; no tests were run. `scripts/workflow/po
 | Unit | `npm test` | 17 files, 220 passed |
 | Types / lint / build | `npm run typecheck`, `npx eslint src db tests scripts`, `npm run build` | exit 0 / clean / succeeded (`/shiori` 404 without data, ◐ with data) |
 
-Not verified: the signed-in view of `/shiori` (bottom nav code unchanged).
+The signed-in view was checked later; see the next entry.
+
+## 2026-11-14: 言の葉のしおり entries revised; merge procedure for the data PR
+
+| Used | What it produced | How it was verified |
+|---|---|---|
+| ADR-003 5.1 re-check (Kiro builder, then `elseglow-reviewer`) | Four PR #21 entries changed: `kusamakura-yamaji` → `ichiaku-shibutami` (a verdict on the world), `dickinson-hope` → `dickinson-a-day` (named an emotion, cut at a comma), `leaves-grass-journey-work` → `leaves-grass-child` (cut at a comma), `endymion-beauty` extended to its complete first sentence | Originals compared with the downloaded Aozora Bunko and Project Gutenberg texts; reviewer APPROVED 100b7ee and b44e013 |
+| Codex Code Review | PR #19 at e574786 and PR #21 at b44e013: completed, no findings | `codex-review-state:v1` commit equals each head; no unresolved threads; CI `validate` passed |
+| ADR-003 amendment (PR #19) | The data PR merges through `merge-pr.mjs` after the user's content approval is recorded on the PR for its head; the ADR PR itself still waits for the user (design SSOT is on the approval path) | `policy.mjs` and `merge-pr.mjs` unchanged |
+| Playwright MCP, local `next start` on PR #21's head with a migrated local database | Signed-in `/shiori` at 375 px: bottom tabs shown with no item current, the しおり link `aria-current="page"`, no horizontal overflow | Screenshot and DOM check |
+| `curl`, same server | 150 consecutive picks following the "another" link: all 15 ids appeared, 0 consecutive repeats; English title "Leaves of Words" with the `en` cookie | Command output |
+| Contrast (WCAG formula, Tailwind colors approximated in hex) | Smallest text: stone-500 on the card 4.71:1; stone-600 7.51:1; white on the button 5.36:1 | All at or above AA 4.5:1 |
+
+| Check | Command | Result |
+|---|---|---|
+| Unit (shiori) | `npx vitest run --project unit src/shared/shiori` | 17 passed (15 entries: schema, unique ids, `checkFormat`) |
+| CI | `validate` on PR #21 b44e013 | passed |
+
+Not verified: the hosted deployment (not deployed).
