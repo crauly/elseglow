@@ -450,5 +450,5 @@ The full results are in local, gitignored files and contain no key.
 | Check | Command | Result |
 |---|---|---|
 | Unit | `npm test` | 16 files, 203 passed |
-| Integration | `npm run test:integration` | 16 files, 238 passed |
+| Integration | `npm run test:integration` | 16 files, 240 passed (incl. an empty message end to end) |
 | Types / lint / build | `npm run typecheck`, `npx eslint src db tests scripts`, `npm run build` | exit 0 / exit 0 / succeeded |

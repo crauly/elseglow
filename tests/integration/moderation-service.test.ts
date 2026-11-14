@@ -156,6 +156,27 @@ describe("review outcomes", () => {
   });
 });
 
+describe("an empty author message (seen live with Gemini)", () => {
+  it("publishes with the message stored as null, and the owner view shows no message", async () => {
+    const actor = await newActor();
+    const post = await create(actor, "空がきれいだった", fixed({ ...answer("publish"), user_message: "" }));
+    expect(post.status).toBe("published");
+    const [row] = await database.owner<[{ user_message: string | null }]>`
+      select user_message from app_private.post_reviews where post_id = ${post.id}
+    `;
+    expect(row.user_message).toBeNull();
+    const own = await ownPosts(database.runtime, actor, null);
+    expect(own.ok && own.value.items.find((item) => item.id === post.id)?.review?.message).toBeNull();
+  });
+
+  it("keeps a rejection without a message reviewing, so the author always gets an explanation", async () => {
+    const actor = await newActor();
+    const post = await create(actor, "誰か相談に乗って", fixed({ ...answer("reject", ["off_purpose"]), user_message: "" }));
+    expect(post.status).toBe("reviewing");
+    expect(await reviewsOf(post.id)).toEqual([]);
+  });
+});
+
 describe("races and late answers", () => {
   it("lets only one of concurrent reviews apply a result", async () => {
     const actor = await newActor();

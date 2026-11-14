@@ -13,8 +13,10 @@ import type { Language } from "@/shared/posts/api";
 import type { DisplayedPost } from "@/shared/translation";
 import { err, ok, type Result } from "@/shared/result";
 
-/** Shorter than a page's patience; a slow engine never blocks the original from being read. */
-/** Same as the review timeout: live Gemini answers mostly take about 1 s, with occasional spikes over 5 s. */
+/**
+ * Same as the review timeout: live Gemini answers mostly take about 1 s, with occasional spikes
+ * over 5 s. The reader sees the original while waiting, so a slow engine never blocks reading.
+ */
 export const TRANSLATION_TIMEOUT_MS = 8_000;
 
 export type TranslationOptions = {
