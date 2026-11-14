@@ -27,6 +27,7 @@ async function ShioriScreen({ searchParams }: Pick<PageProps<"/shiori">, "search
   const { actor, locale } = await viewer();
   const { after } = await searchParams;
   const entry = pickEntry(SHIORI_ENTRIES, typeof after === "string" ? after : undefined, Math.random);
+  // Unreachable above the threshold; it narrows the type. Inside Suspense it could not set a 404 status.
   if (!entry) notFound();
   const view = shioriView(entry, locale);
   return (

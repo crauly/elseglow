@@ -109,12 +109,13 @@ describe("threshold (SH-13)", () => {
     const many = Array.from({ length: SHIORI_MIN_ENTRIES }, (_, index) => entry(`e${index}`));
     expect(shioriAvailable(many.slice(1))).toBe(false);
     expect(shioriAvailable(many)).toBe(true);
-    expect(shioriAvailable(SHIORI_ENTRIES)).toBe(SHIORI_ENTRIES.length >= SHIORI_MIN_ENTRIES);
   });
 });
 
 describe("no runtime AI, translation or post data (SH-05)", () => {
-  const forbidden = ["@/server/translation", "@/server/moderation", "@/server/ai", "@/server/repositories", "@/server/services/posts"];
+  // The DB is reached only through viewer() (session and locale for the shell, read-only), which the
+  // page imports from @/server/http/viewer. Direct imports only: transitive ones are not traced.
+  const forbidden = ["@/server/translation", "@/server/moderation", "@/server/ai", "@/server/repositories", "@/server/services", "@/server/db"];
   const sources = (dir: string) =>
     readdirSync(dir)
       .filter((name) => /\.tsx?$/.test(name) && !name.endsWith(".test.ts"))
@@ -124,7 +125,8 @@ describe("no runtime AI, translation or post data (SH-05)", () => {
     const files = [...sources(path.resolve("src/app/shiori")), ...sources(path.resolve("src/shared/shiori"))];
     expect(files.length).toBeGreaterThanOrEqual(3);
     for (const file of files) {
-      const imports = [...readFileSync(file, "utf8").matchAll(/from\s+["']([^"']+)["']/g)].map((match) => match[1] ?? "");
+      // Static (`from "x"`), side-effect (`import "x"`) and dynamic (`import("x")`) imports.
+      const imports = [...readFileSync(file, "utf8").matchAll(/(?:from\s+|import\s*\(?\s*)["']([^"']+)["']/g)].map((match) => match[1] ?? "");
       for (const specifier of imports) {
         expect(forbidden.some((prefix) => specifier === prefix || specifier.startsWith(`${prefix}/`)), `${file}: ${specifier}`).toBe(false);
       }
