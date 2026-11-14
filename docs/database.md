@@ -28,7 +28,22 @@ RLS was evaluated as an extra layer for `app_private` and is not used. `service_
 | `app_runtime` | Next.js server at runtime | `DATABASE_URL` | `USAGE` on `app_private` and only the grants for operations the code performs |
 | Supabase `anon`, `authenticated`, `service_role` | Chef AI through the Data API | none (not Elseglow's) | No access to `app_private`: schema, table, sequence and function privileges are revoked, including those from global default privileges (0007). Their rights in `public` are unchanged |
 
-`app_runtime` is created `NOLOGIN NOINHERIT` without superuser, CREATEROLE, CREATEDB, REPLICATION or BYPASSRLS. Its grants are column-limited and added step by step (TD v0.6 A). After step B it can: read `accounts`, `sessions` and `auth_challenges`; create an account with a `public_key` only (never a `role`); create a session (`account_id`, `token_hash`, `expires_at`, at most 7 days by CHECK) and set its `revoked_at`; create a challenge (at most 5 minutes by CHECK), mark it consumed and delete expired ones. Database triggers stop `revoked_at` and `consumed_at` from being cleared by `app_runtime` and the API roles (a superuser or the table owner could still disable the trigger). It cannot run DDL, set or change `accounts.role` or `public_key`, extend a session, delete accounts or sessions, or read `app_settings` and `schema_migrations`. The integration tests in `tests/integration/db-permissions.test.ts` check each of these, including Supabase API roles that held privileges before the migration ran.
+`app_runtime` is created `NOLOGIN NOINHERIT` without superuser, CREATEROLE, CREATEDB, REPLICATION or BYPASSRLS; the operator enables LOGIN later (step 5 below). It has `USAGE` on `app_private` and only the grants the code uses, most of them column-limited, added by the migration of each step (TD v0.6 A). The migrations are the source of truth; in summary:
+
+| Table | Read | Write |
+|---|---|---|
+| `accounts` | yes | insert `public_key` only (never `role`) |
+| `sessions` | yes | insert `account_id`, `token_hash`, `expires_at` (at most 7 days by CHECK); update `revoked_at` |
+| `auth_challenges` | yes | insert (at most 5 minutes by CHECK); update `consumed_at`; delete |
+| `app_settings` | yes (post point limit AC04, thank-you limit AC10, admin settings) | update `value`, `updated_at` only |
+| `posts` | yes | insert the author's columns; update status, body, review lease and revision columns |
+| `post_reviews` | yes | insert history rows; update `reason`, `user_message` (erased on deletion) |
+| `moderation_rules` | yes | insert a version; update `status` |
+| `appreciations`, `reports` | yes | insert; reports: update the resolution columns |
+| `post_translations` | yes | insert, delete |
+| `schema_migrations` | no | no |
+
+It cannot run DDL, change `accounts.role` or `public_key`, extend a session, add, remove or rename settings, rewrite rule versions or translations, or delete accounts, sessions, posts or settings. Database triggers stop `revoked_at` and `consumed_at` from being cleared and guard the post, review, report and rule state machines (a superuser or the table owner could still disable a trigger). The integration tests in `tests/integration/db-permissions.test.ts` and the step tests check these, including Supabase API roles that held privileges before the migration ran.
 
 The browser never connects to the database. All business tables are in the `app_private` schema.
 
