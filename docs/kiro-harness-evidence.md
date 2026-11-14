@@ -463,3 +463,19 @@ The full results are in local, gitignored files and contain no key.
 | Agent `elseglow-reviewer`, after the user's revision request (decide technical items in the ADR, keep only human approvals, keep the approval boundary) | Two wording notes, applied as suggested | `VERDICT: APPROVED` |
 
 No code, tests or settings were changed; no tests were run. `scripts/workflow/policy.mjs` is unchanged. The ADR is not adopted: adoption is a Human Gate, and the builder does not merge this PR.
+
+## 2026-11-14: ADR-003 adopted; 言の葉のしおり implemented (PR #20 merged, PR #21 data)
+
+| Used | What it produced | How it was verified |
+|---|---|---|
+| Spec `.kiro/specs/shiori/tasks.md` | Page, data schema, selection, threshold, tests (PR #20) | `elseglow-reviewer`: APPROVED with minor findings on b47604e; fixes on 74d7c6a APPROVED in a delta review, recorded with `pr-thread.mjs kiro-verdict` |
+| Codex Code Review, `codex-watch.mjs`, `merge-pr.mjs` | Codex clean on 74d7c6a; gate passed; PR #20 merged into `main` (4b03b06) | Watch payload `codex-clean`, `mergeStateStatus` CLEAN, CI `validate` passed |
+| Web sources (Aozora Bunko, Project Gutenberg), downloaded and compared character by character | 15 entries with edition, locator and rights basis (PR #21) | SH-04 schema and `checkFormat` over all entries; the user checks translations and rights before merging #21 |
+| Playwright MCP | Logged-out page at 375 px and 1280 px, ja and en | One-row top bar, no overflow, no bottom nav, `lang` on quote and original; `Cache-Control: private, no-store`; random per request; `after` excluded |
+
+| Check | Command | Result |
+|---|---|---|
+| Unit | `npm test` | 17 files, 220 passed |
+| Types / lint / build | `npm run typecheck`, `npx eslint src db tests scripts`, `npm run build` | exit 0 / clean / succeeded (`/shiori` 404 without data, ◐ with data) |
+
+Not verified: the signed-in view of `/shiori` (bottom nav code unchanged).
