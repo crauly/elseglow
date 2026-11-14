@@ -116,6 +116,8 @@ export async function loadPr(url) {
     codex: codexState(pr.comments.nodes),
     codexFindings: codexFindings(pr),
     kiroReview: kiroReviewFor(pr.comments.nodes, pr.headRefOid, data.viewer.login),
+    viewerLogin: data.viewer.login,
+    userApprovals: approvalsOnHead(pr.reviews.nodes, pr.headRefOid),
     failedChecks,
     pendingChecks,
     passingChecks,
@@ -157,6 +159,19 @@ function codexState(comments) {
   };
 }
 
+/**
+ * Accounts whose latest deciding review (approve, request changes or dismissed; comments do not
+ * decide) is an approval of exactly this head commit. A later request for changes or a dismissal
+ * withdraws an approval, and an approval of an older commit does not carry over to a new push.
+ */
+export function approvalsOnHead(reviews, headSha) {
+  const latest = new Map();
+  for (const review of reviews) {
+    const author = review.author?.login;
+    if (author && ["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(review.state)) latest.set(author, review);
+  }
+  return [...latest.values()].filter((review) => review.state === "APPROVED" && review.commit?.oid === headSha).map((review) => review.author.login);
+}
 const truncate = (text, max = 1500) => (text.length > max ? `${text.slice(0, max)}…` : text);
 
 /**
