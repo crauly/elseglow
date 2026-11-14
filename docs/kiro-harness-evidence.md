@@ -452,3 +452,14 @@ The full results are in local, gitignored files and contain no key.
 | Unit | `npm test` | 16 files, 203 passed |
 | Integration | `npm run test:integration` | 16 files, 240 passed (incl. an empty message end to end) |
 | Types / lint / build | `npm run typecheck`, `npx eslint src db tests scripts`, `npm run build` | exit 0 / exit 0 / succeeded |
+
+## 2026-11-14: ADR-003 proposal (「言の葉のしおり」page), documentation only
+
+| Used | What it produced | How it was verified |
+|---|---|---|
+| Steering (`project.md`, `architecture.md`, `coding-standards.md`, `workflow.md`), design SSOT | `docs/adr/ADR-003-kotonoha-shiori.md`, a proposal checked section by section against the SSOT headings | Section 2 table cites each SSOT heading |
+| Agent `elseglow-reviewer` (with `acceptance-review`), round 1 | 3 MEDIUM, 5 LOW findings and acceptance-criteria gaps | `VERDICT: CHANGES_REQUESTED`; all findings fixed |
+| Agent `elseglow-reviewer`, delta round | All findings confirmed fixed; one minor note on SH-05, folded in | `VERDICT: APPROVED` |
+| Agent `elseglow-reviewer`, after the user's revision request (decide technical items in the ADR, keep only human approvals, keep the approval boundary) | Two wording notes, applied as suggested | `VERDICT: APPROVED` |
+
+No code, tests or settings were changed; no tests were run. `scripts/workflow/policy.mjs` is unchanged. The ADR is not adopted: adoption is a Human Gate, and the builder does not merge this PR.
