@@ -34,7 +34,7 @@ This PR ships an empty entry list, so `/shiori` returns 404 and no link is shown
   - SH-05: no direct import of the translation, moderation, AI, repositories or posts service modules from `src/app/shiori` or `src/shared/shiori`.
   - SH-13: the threshold function.
   - Fixtures live in the test only.
-- [ ] T7 (deferred to the data PR, where the page is visible) Check the rendered page in a browser on the data branch, where the page is visible:
+- [x] T7 (done on the data PR) Check the rendered page in a browser on the data branch, where the page is visible:
   - logged out at 375 px and 1280 px, in ja and en;
   - the "another" link, and that the top bar does not wrap;
   - no post data, no bottom tabs.
