@@ -359,3 +359,30 @@ Not verified, because these wait for the user to approve the PR and the operator
 - the real project's exposed schemas;
 - the migrations on `chef-ai-workspace`;
 - the before/after fingerprint on the real project.
+
+## 2026-11-14: Migrations applied to chef-ai-workspace; verifier fix for schema USAGE
+
+The user approved it, then the operator procedure in `docs/database.md` ran from the agent session:
+- The owner connection string was entered by the user with hidden input into a file outside the repository. It was passed only to child processes and never shown or stored elsewhere.
+- Every step began with a target check that does not connect: project ref `dfvryaybdelgjxihdmth`, role `postgres`, session pooler.
+- Step 2 baseline: `appRuntimeExists` false, `outsideFingerprint` `1d94bf3a…5fb8fffb9`.
+- Step 3: the 7 migrations from `origin/main` 8cf7f99 were applied in one transaction. The tree was clean and the fingerprint was re-checked just before.
+- Step 4, using the user's dashboard confirmation (exposed schemas `graphql_public` and `public`):
+  - the fingerprint is unchanged;
+  - every `app_private` check passed;
+  - one check failed: `app_runtime` "privilege outside app_private" on `extensions.pg_stat_statements` and `extensions.pg_stat_statements_info`.
+- A read-only inspection showed both views belong to the `pg_stat_statements` extension and are SELECT for PUBLIC. `app_runtime` has no USAGE on `extensions` and is not in `pg_read_all_stats`, so it cannot reach them. The failure was a false positive: the check ignored schema USAGE.
+- The runtime login (step 5) was not enabled.
+
+Fix: effective access now requires a table or column privilege **and** USAGE on the object's schema. Privileges without schema USAGE are listed in a new informational check, as latent.
+
+| Check | Command | Result |
+|---|---|---|
+| Types / lint | `npm run typecheck`, `npx eslint src db tests scripts` | exit 0 / exit 0 |
+| Unit | `npm test` | 15 files, 185 passed |
+| Integration (local PostgreSQL 17) | `npm run test:integration` | 16 files, 236 passed (incl. USAGE granted directly to `app_runtime`) |
+| Mutation | drop the schema-USAGE condition | 5 failed, including the fresh-project procedure |
+
+The model gained an `extensions` schema with USAGE for the API roles only and a view SELECT-able by PUBLIC.
+- Without schema USAGE: no failure, the view is listed as latent, and PostgreSQL denies `app_runtime`.
+- With USAGE granted to PUBLIC: the check fails naming the view, and `app_runtime` can read it.

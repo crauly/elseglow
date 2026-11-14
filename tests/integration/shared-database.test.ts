@@ -32,6 +32,13 @@ async function otherApplication(owner: Sql): Promise<void> {
     grant select (name) on public.menus to authenticator;
     grant anon to authenticator;
     insert into public.recipes (title) values ('既存のレシピ');
+    -- Like Supabase's extensions schema: a view readable by PUBLIC (as pg_stat_statements is),
+    -- in a schema whose USAGE is granted to the API roles only, not to PUBLIC.
+    create schema extensions;
+    revoke all on schema extensions from public;
+    grant usage on schema extensions to anon, authenticated, service_role;
+    create view extensions.stats_model as select 1 as calls;
+    grant select on extensions.stats_model to public;
   `);
 }
 
@@ -137,11 +144,46 @@ describe("Elseglow in a shared Supabase project", () => {
     expect(await runtimeRoleExists(database.owner)).toBe(true);
   });
 
+  it("does not fail on a PUBLIC privilege behind a schema without USAGE, and lists it as latent", async () => {
+    const report = await verifySharedDatabase(database.owner);
+    expect(report.checks.filter((check) => check.status === "fail")).toEqual([]);
+    const latent = report.checks.find((check) => check.name.startsWith("privileges outside app_private that app_runtime cannot reference by name"));
+    expect(latent?.details).toEqual([{ object: "extensions.stats_model" }]);
+    // The verifier agrees with PostgreSQL: the view cannot be reached.
+    await expect(database.runtime`select calls from extensions.stats_model`).rejects.toMatchObject({ code: "42501" });
+  });
+
+  it("fails once the schema USAGE makes that privilege effective", async () => {
+    await database.owner.unsafe("grant usage on schema extensions to public");
+    try {
+      expect(await database.runtime`select calls from extensions.stats_model`).toEqual([{ calls: 1 }]);
+      const report = await verifySharedDatabase(database.owner);
+      const failed = report.checks.filter((check) => check.status === "fail");
+      expect(failed.map((check) => check.name)).toEqual(["app_runtime has no effective table or column access, and no CREATE, outside app_private"]);
+      expect(failed[0]?.details).toEqual([{ object: "extensions.stats_model" }]);
+      const latent = report.checks.find((check) => check.name.startsWith("privileges outside app_private that app_runtime cannot reference by name"));
+      expect(latent?.details).toEqual([]);
+    } finally {
+      await database.owner.unsafe("revoke usage on schema extensions from public");
+    }
+  });
+
+  it("also fails when the schema USAGE is granted to app_runtime directly", async () => {
+    await database.owner.unsafe("grant usage on schema extensions to app_runtime");
+    try {
+      const failed = (await verifySharedDatabase(database.owner)).checks.filter((check) => check.status === "fail");
+      expect(failed.map((check) => check.name)).toEqual(["app_runtime has no effective table or column access, and no CREATE, outside app_private"]);
+      expect(failed[0]?.details).toEqual([{ object: "extensions.stats_model" }]);
+    } finally {
+      await database.owner.unsafe("revoke usage on schema extensions from app_runtime");
+    }
+  });
+
   it("flags a column the other application opened to PUBLIC, which app_runtime could use", async () => {
     await database.owner.unsafe("grant select (name) on public.menus to public");
     try {
       const failed = (await verifySharedDatabase(database.owner)).checks.filter((check) => check.status === "fail").map((check) => check.name);
-      expect(failed).toEqual(["app_runtime has no table or column privilege or CREATE outside app_private"]);
+      expect(failed).toEqual(["app_runtime has no effective table or column access, and no CREATE, outside app_private"]);
     } finally {
       await database.owner.unsafe("revoke select (name) on public.menus from public");
     }
