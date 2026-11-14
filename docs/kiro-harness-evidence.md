@@ -386,3 +386,28 @@ Fix: effective access now requires a table or column privilege **and** USAGE on 
 The model gained an `extensions` schema with USAGE for the API roles only and a view SELECT-able by PUBLIC.
 - Without schema USAGE: no failure, the view is listed as latent, and PostgreSQL denies `app_runtime`.
 - With USAGE granted to PUBLIC: the check fails naming the view, and `app_runtime` can read it.
+
+## 2026-11-14: Runtime login enabled on chef-ai-workspace (operator step 5)
+
+Before this step, `docs/database.md` still said `app_runtime` "cannot read `app_settings`", a sentence from step B. The step stopped for the user. The user confirmed that the grants from 0003 and 0005 are required (AC04, AC10, admin settings). PR #15 replaced the sentence with the runtime grants table. No DB permission was changed.
+
+Step 5, with the user's approval:
+- The password was generated locally (`crypto.randomBytes(32)`) and kept only in a user-only file outside the repository.
+- The database received a SCRAM-SHA-256 verifier, not the plaintext: `alter role app_runtime with login password '<verifier>'`, run once.
+- Before applying, a throwaway role on the local test server confirmed the verifier format. Recorded: `{"storedAsScram":true,"correctPasswordLogsIn":true,"wrongPasswordRefused":true}`.
+- The guard and the statement ran in one transaction. Role state after (recorded): `login` true; `super`, `inherit`, `createrole`, `createdb`, `replication`, `bypassrls` false; `memberships` 0; `connlimit` -1; `validUntil` null.
+- The user deleted the owner connection file afterwards.
+
+Verification as `app_runtime` through its own connection (session pooler, `server_version_num` 170011). These 8 checks were recorded, all `pass`:
+1. connected as app_runtime through the runtime connection (`current_user` and `session_user` `app_runtime`)
+2. reads only what the grants allow in app_private (`app_settings` 2 rows readable; no update on `accounts`, no insert of `accounts.role`, no read of `schema_migrations`)
+3. app_settings: read and value updates only. Privilege functions for `value` UPDATE true; `key` UPDATE, INSERT, DELETE false. `updated_at` was not tested separately.
+4. cannot delete posts
+5. cannot create objects in app_private or public
+6. denied: migration bookkeeping (42501)
+7. denied: the other application's tables in public (42501)
+8. denied: extensions views, no schema USAGE (42501)
+
+Owner connection, READ ONLY: `db:verify-shared --exposed-schemas-confirmed` gave `ok: true`. `outsideFingerprint` `1d94bf3a…5fb8fffb9` is unchanged.
+
+Not done: Vercel `DATABASE_URL`, deployment (Human Gates).
