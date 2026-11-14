@@ -94,7 +94,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
   {
     id: "ichiaku-shibutami",
     original: { language: "ja", text: "かにかくに渋民村は恋しかり\nおもひでの山\nおもひでの川" },
-    translation: "One way or another,\nI long for Shibutami village,\nthe mountains of memory,\nthe river of memory",
+    translation: "One way or another,\nI long for Shibutami village,\nthe mountain of memory,\nthe river of memory",
     author: { ja: "石川啄木", en: "Ishikawa Takuboku" },
     work: { ja: "一握の砂", en: "A Handful of Sand" },
     era: { ja: "明治時代", en: "Meiji period, early 20th century" },
@@ -139,7 +139,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
   {
     id: "endymion-beauty",
     original: { language: "en", text: "A thing of beauty is a joy for ever:\nIts loveliness increases; it will never\nPass into nothingness; but still will keep\nA bower quiet for us, and a sleep\nFull of sweet dreams, and health, and quiet breathing." },
-    translation: "美しいものは、いつまでも喜びとなる。\nその愛らしさは増してゆき、\n決して無に帰することはない。それは変わらず\nわたしたちのために静かな木陰を保ち、\n甘い夢と、健やかさと、静かな息づかいに満ちた眠りを保ってくれる。",
+    translation: "美しいものは、いつまでも喜びとなる。\nそのうるわしさは増してゆき、\n決して無に帰することはない。それは変わらず\nわたしたちのために静かな木陰を保ち、\n甘い夢と、健やかさと、静かな息づかいに満ちた眠りを保ってくれる。",
     author: { ja: "ジョン・キーツ", en: "John Keats" },
     work: { ja: "エンディミオン", en: "Endymion" },
     era: { ja: "19世紀", en: "19th century" },
