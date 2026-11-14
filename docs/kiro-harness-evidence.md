@@ -497,3 +497,17 @@ The signed-in view was checked later; see the next entry.
 | CI | `validate` on PR #21 b44e013 | passed |
 
 Not verified: the hosted deployment (not deployed).
+
+## 2026-11-15: 言の葉のしおり integrated into main
+
+| What | Result | How it was verified |
+|---|---|---|
+| PR #19 (ADR-003, design SSOT adoption record) | Merged by the user as 9a84271, head 7ad2f02 | `gh pr view`; on PR #19, the comment `kiro-review:v1 sha=7ad2f02… verdict=APPROVED` and the Codex `codex-review-state:v1` with `commit_sha` 7ad2f02, `status` completed, no findings |
+| PR #21 (15 entries) | Merged by the user as e831f52, head b44e013. The user's merge is the content approval of the 15 entries (ADR-003 5.5) | Same; CI `validate` passed on b44e013 |
+| Code on `main` | Identical to the verified PR #21 head: `git diff b44e013 origin/main -- src db tests .kiro/specs` is empty; docs identical to 7ad2f02 | Command output |
+
+Approval route for #21: before merging, the builder said the merge of #21 would be recorded as approval of its 15 entries; the user replied "取り敢えずオープンのPR全てmergeするよ" and merged head b44e013 from GitHub. This user merge takes the place of the ADR-003 5.5 steps (an approval comment recorded by the builder, then `merge-pr.mjs`); the approval is recorded here.
+
+The page checks recorded on 2026-11-14 (random over all 15, no consecutive repeat, ja/en, original toggle, logged out and signed in, 375 px and 1280 px, contrast) were run on that head and apply to `main` unchanged.
+
+Open: PR #22 (approval-path merges through an approver's GitHub review) waits for the user. Not verified: the hosted deployment (not deployed).
