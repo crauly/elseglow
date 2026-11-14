@@ -2,6 +2,7 @@ import "server-only";
 import type { Sql } from "postgres";
 import { appError, type AppError } from "@/server/errors";
 import { cachedTranslation, publishedOriginal, storeTranslation } from "@/server/repositories/translations";
+import { defaultTranslationGuard, type TranslationGuard } from "@/server/translation/guard";
 import {
   translationOutputSchema,
   translationProviderFromEnv,
@@ -15,7 +16,12 @@ import { err, ok, type Result } from "@/shared/result";
 /** Shorter than a page's patience; a slow engine never blocks the original from being read. */
 export const TRANSLATION_TIMEOUT_MS = 5_000;
 
-export type TranslationOptions = { provider?: TranslationProvider; timeoutMs?: number };
+export type TranslationOptions = {
+  provider?: TranslationProvider;
+  timeoutMs?: number;
+  /** Defaults to the shared guard for the configured engine, and to none for an injected provider. */
+  guard?: TranslationGuard | null;
+};
 
 async function callProvider(provider: TranslationProvider, text: string, from: Language, to: Language, timeoutMs: number): Promise<string | null> {
   const controller = new AbortController();
@@ -53,15 +59,28 @@ export async function displayedPost(
   const originalView: DisplayedPost = { body: original.body, language: original.language, originalLanguage: original.language, translated: false };
   if (original.language === target) return ok(originalView);
 
-  const provider = options.provider ?? translationProviderFromEnv();
+  // A misconfigured engine (e.g. no key) is a failure like any other: the reader gets the original.
+  let provider: TranslationProvider;
+  try {
+    provider = options.provider ?? translationProviderFromEnv();
+  } catch {
+    return ok({ ...originalView, fallback: true });
+  }
   // No engine configured: nothing can be cached or produced, so show the original at once.
   if (provider === unconfiguredTranslationProvider) return ok({ ...originalView, fallback: true });
   const key = { postId, revision: original.revision, target, engine: provider.engine };
   const cached = await cachedTranslation(sql, key);
   if (cached !== undefined) return ok({ body: cached, language: target, originalLanguage: original.language, translated: true });
 
+  // The configured engine is guarded (rate and failure cache); an injected provider only if asked.
+  const guard = options.guard !== undefined ? options.guard : options.provider ? null : defaultTranslationGuard;
+  const guardKey = `${postId}:${original.revision}:${target}:${provider.engine}`;
+  if (guard && !guard.allow(guardKey)) return ok({ ...originalView, fallback: true });
   const text = await callProvider(provider, original.body, original.language, target, options.timeoutMs ?? TRANSLATION_TIMEOUT_MS);
-  if (text === null) return ok({ ...originalView, fallback: true });
+  if (text === null) {
+    guard?.failed(guardKey);
+    return ok({ ...originalView, fallback: true });
+  }
   await storeTranslation(sql, key, text);
   return ok({ body: text, language: target, originalLanguage: original.language, translated: true });
 }

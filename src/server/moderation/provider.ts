@@ -1,11 +1,12 @@
 import "server-only";
+import { geminiConfigFromEnv, geminiText, type GeminiConfig } from "@/server/ai/gemini";
 import { buildReviewPrompt, type ReviewRequest } from "./contract";
 
 /**
  * A moderation provider returns the model's raw answer (validated by the caller).
- * No production provider is connected: choosing a model, an API key and a cost limit is a Human
- * Gate (project.md). Until then `MODERATION_PROVIDER` is unset and every review fails safe, so
- * posts stay `reviewing` and are never published by mistake.
+ * `MODERATION_PROVIDER=gemini` selects Gemini (user decision 2026-11-14); setting it and its key
+ * on a deployment is a separate Human Gate. Unset, every review fails safe, so posts stay
+ * `reviewing` and are never published by mistake.
  */
 export interface ModerationProvider {
   review(request: ReviewRequest, signal: AbortSignal): Promise<unknown>;
@@ -48,7 +49,38 @@ export const localFakeProvider: ModerationProvider = {
   },
 };
 
+/** JSON Schema of the answer; the rule ids are limited to the pinned policy version. */
+export function reviewAnswerSchema(request: ReviewRequest): Record<string, unknown> {
+  return {
+    type: "object",
+    properties: {
+      decision: { type: "string", enum: ["publish", "reject", "hold"] },
+      rule_ids: { type: "array", items: { type: "string", enum: request.policy.policy.rules.map((rule) => rule.id) } },
+      certainty: { type: ["string", "null"], enum: ["certain", "presumed", null] },
+      reason: { type: "string" },
+      user_message: { type: "string" },
+    },
+    required: ["decision", "rule_ids", "certainty", "reason", "user_message"],
+  };
+}
+
+/**
+ * Gemini (user decision 2026-11-14: Gemini 3.1 Flash-Lite, free quota, test posts only). It gets
+ * exactly what buildReviewPrompt builds: the pinned policy as instructions and the post text with
+ * its language. The answer is returned as text; validateReviewOutput in the review service decides
+ * whether it counts, so a malformed answer keeps the post `reviewing`.
+ */
+export function geminiModerationProvider(config: GeminiConfig): ModerationProvider {
+  return {
+    async review(request, signal) {
+      const prompt = buildReviewPrompt(request);
+      return geminiText(config, { system: prompt.system, input: prompt.input, schema: reviewAnswerSchema(request), maxOutputTokens: 1024 }, signal);
+    },
+  };
+}
+
 export function providerFromEnv(env: Record<string, string | undefined> = process.env): ModerationProvider {
+  if (env.MODERATION_PROVIDER === "gemini") return geminiModerationProvider(geminiConfigFromEnv(env));
   if (env.MODERATION_PROVIDER === "local-fake") {
     if (env.NODE_ENV === "production") {
       throw new Error("MODERATION_PROVIDER=local-fake is not allowed in production");
