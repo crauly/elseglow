@@ -411,3 +411,44 @@ Verification as `app_runtime` through its own connection (session pooler, `serve
 Owner connection, READ ONLY: `db:verify-shared --exposed-schemas-confirmed` gave `ok: true`. `outsideFingerprint` `1d94bf3a…5fb8fffb9` is unchanged.
 
 Not done: Vercel `DATABASE_URL`, deployment (Human Gates).
+
+## 2026-11-14: First live Gemini calls (free quota, test posts)
+
+The user created a Gemini API key, which is an authorization key, the default for new AI Studio keys since 2026-05-28. The key was entered with hidden input into a user-only file outside the repository and was never shown. The calls ran from the local machine against `gemini-3.1-flash-lite`, using fictional test posts only. No deployment and no billing were involved. Rule version 1 came from a throwaway local test database.
+
+First run, on `main` 86377b2, 8 calls:
+- Both rejections were valid: `off_purpose` and `advertising`, certainty `certain`. The structured-output form of the nullable `certainty` field is accepted by the API.
+- Both posts that should publish failed validation as `malformed`. A diagnostic call showed the cause: the correct verdict, `publish` with `certainty: null`, carried `user_message: ""`.
+- 2 of 4 translations hit the 5 s timeout. The other calls took about 1.0 to 1.5 s, and a re-measured translation took 1.2 s. Both timed-out translations fell back to the original as designed.
+
+Fix:
+- An empty `user_message` is accepted for publish and hold and stored as null. The screen shows its own catalog text for those verdicts.
+- A rejection still needs a message, because the author is shown it (AC07). A new failure code `reject_without_message` covers this.
+- The prompt asks for a one-sentence message, never empty for a rejection.
+- The translation timeout is now 8 s, the same as the review timeout.
+
+Second run, with the fix, 8 calls: all valid.
+
+| Case | Result | Time |
+|---|---|---|
+| ja small joy | publish | 1.6 s |
+| ja asks for advice | reject `off_purpose`, certain | 3.6 s |
+| en small joy | publish | 1.3 s |
+| en advertising | reject `advertising`, certain | 3.5 s |
+
+Translations kept the tone, including the ambiguous "なんとなく…" and the understated "That's all." → "それだけ。":
+
+| Direction | Time |
+|---|---|
+| ja → en | 3.4 s |
+| ja → en | 1.1 s |
+| en → ja | 1.7 s |
+| en → ja | 0.8 s |
+
+The full results are in local, gitignored files and contain no key.
+
+| Check | Command | Result |
+|---|---|---|
+| Unit | `npm test` | 16 files, 203 passed |
+| Integration | `npm run test:integration` | 16 files, 238 passed |
+| Types / lint / build | `npm run typecheck`, `npx eslint src db tests scripts`, `npm run build` | exit 0 / exit 0 / succeeded |

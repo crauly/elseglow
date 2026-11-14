@@ -17,6 +17,24 @@ const policy: PinnedPolicy = {
 
 const ok = { decision: "publish", rule_ids: [], certainty: null, reason: "fine", user_message: "ok" };
 
+describe("validateReviewOutput: author message", () => {
+  // Seen live with Gemini: publish answers may carry an empty user_message.
+  it("accepts an empty message for publish and hold and stores it as null", () => {
+    expect(validateReviewOutput({ ...ok, user_message: "" }, policy)).toEqual({ ok: true, value: { ...ok, user_message: null } });
+    expect(validateReviewOutput({ ...ok, decision: "hold", user_message: "  " }, policy)).toEqual({
+      ok: true,
+      value: { ...ok, decision: "hold", user_message: null },
+    });
+  });
+
+  it("still requires a message for a rejection, because the author is shown it (AC07)", () => {
+    expect(validateReviewOutput({ ...ok, decision: "reject", rule_ids: ["attack"], certainty: "certain", user_message: "" }, policy)).toEqual({
+      ok: false,
+      error: "reject_without_message",
+    });
+  });
+});
+
 describe("validateReviewOutput", () => {
   it("accepts the three decisions with known rules", () => {
     expect(validateReviewOutput(ok, policy)).toEqual({ ok: true, value: ok });
@@ -37,7 +55,8 @@ describe("validateReviewOutput", () => {
     ["a missing reason", { decision: "publish", rule_ids: [], certainty: null, user_message: "x" }],
     ["a missing certainty", { decision: "publish", rule_ids: [], reason: "r", user_message: "x" }],
     ["an unknown certainty", { ...ok, certainty: "maybe" }],
-    ["a blank message", { ...ok, user_message: "   " }],
+    ["a missing message", { decision: "publish", rule_ids: [], certainty: null, reason: "r" }],
+    ["an over-long message", { ...ok, user_message: "x".repeat(501) }],
     ["an over-long reason", { ...ok, reason: "x".repeat(501) }],
   ])("rejects %s as malformed", (_label, raw) => {
     expect(validateReviewOutput(raw, policy)).toEqual({ ok: false, error: "malformed" });

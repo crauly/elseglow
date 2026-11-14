@@ -74,7 +74,7 @@ export type AiResult = {
   ruleIds: string[];
   certainty: "certain" | "presumed" | null;
   reason: string;
-  userMessage: string;
+  userMessage: string | null;
 };
 
 const STATUS_FOR = { publish: "published", reject: "rejected", hold: "held" } as const;
