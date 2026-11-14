@@ -452,3 +452,48 @@ The full results are in local, gitignored files and contain no key.
 | Unit | `npm test` | 16 files, 203 passed |
 | Integration | `npm run test:integration` | 16 files, 240 passed (incl. an empty message end to end) |
 | Types / lint / build | `npm run typecheck`, `npx eslint src db tests scripts`, `npm run build` | exit 0 / exit 0 / succeeded |
+
+## 2026-11-14: ADR-003 proposal (「言の葉のしおり」page), documentation only
+
+| Used | What it produced | How it was verified |
+|---|---|---|
+| Steering (`project.md`, `architecture.md`, `coding-standards.md`, `workflow.md`), design SSOT | `docs/adr/ADR-003-kotonoha-shiori.md`, a proposal checked section by section against the SSOT headings | Section 2 table cites each SSOT heading |
+| Agent `elseglow-reviewer` (with `acceptance-review`), round 1 | 3 MEDIUM, 5 LOW findings and acceptance-criteria gaps | `VERDICT: CHANGES_REQUESTED`; all findings fixed |
+| Agent `elseglow-reviewer`, delta round | All findings confirmed fixed; one minor note on SH-05, folded in | `VERDICT: APPROVED` |
+| Agent `elseglow-reviewer`, after the user's revision request (decide technical items in the ADR, keep only human approvals, keep the approval boundary) | Two wording notes, applied as suggested | `VERDICT: APPROVED` |
+
+No code, tests or settings were changed; no tests were run. `scripts/workflow/policy.mjs` is unchanged. The ADR is not adopted: adoption is a Human Gate, and the builder does not merge this PR.
+
+## 2026-11-14: ADR-003 adopted; 言の葉のしおり implemented (PR #20 merged, PR #21 data)
+
+| Used | What it produced | How it was verified |
+|---|---|---|
+| Spec `.kiro/specs/shiori/tasks.md` | Page, data schema, selection, threshold, tests (PR #20) | `elseglow-reviewer`: APPROVED with minor findings on b47604e; fixes on 74d7c6a APPROVED in a delta review, recorded with `pr-thread.mjs kiro-verdict` |
+| Codex Code Review, `codex-watch.mjs`, `merge-pr.mjs` | Codex clean on 74d7c6a; gate passed; PR #20 merged into `main` (4b03b06) | Watch payload `codex-clean`, `mergeStateStatus` CLEAN, CI `validate` passed |
+| Web sources (Aozora Bunko, Project Gutenberg), downloaded and compared character by character | 15 entries with edition, locator and rights basis (PR #21) | SH-04 schema and `checkFormat` over all entries; the user checks translations and rights before merging #21 |
+| Playwright MCP | Logged-out page at 375 px and 1280 px, ja and en | One-row top bar, no overflow, no bottom nav, `lang` on quote and original; `Cache-Control: private, no-store`; random per request; `after` excluded |
+
+| Check | Command | Result |
+|---|---|---|
+| Unit | `npm test` | 17 files, 220 passed |
+| Types / lint / build | `npm run typecheck`, `npx eslint src db tests scripts`, `npm run build` | exit 0 / clean / succeeded (`/shiori` 404 without data, ◐ with data) |
+
+The signed-in view was checked later; see the next entry.
+
+## 2026-11-14: 言の葉のしおり entries revised; merge procedure for the data PR
+
+| Used | What it produced | How it was verified |
+|---|---|---|
+| ADR-003 5.1 re-check (Kiro builder, then `elseglow-reviewer`) | Four PR #21 entries changed: `kusamakura-yamaji` → `ichiaku-shibutami` (a verdict on the world), `dickinson-hope` → `dickinson-a-day` (named an emotion, cut at a comma), `leaves-grass-journey-work` → `leaves-grass-child` (cut at a comma), `endymion-beauty` extended to its complete first sentence | Originals compared with the downloaded Aozora Bunko and Project Gutenberg texts; reviewer APPROVED 100b7ee and b44e013 |
+| Codex Code Review | PR #19 at e574786 and PR #21 at b44e013: completed, no findings | `codex-review-state:v1` commit equals each head; no unresolved threads; CI `validate` passed |
+| ADR-003 amendment (PR #19) | The data PR merges through `merge-pr.mjs` after the user's content approval is recorded on the PR for its head; the ADR PR itself still waits for the user (design SSOT is on the approval path) | `policy.mjs` and `merge-pr.mjs` unchanged |
+| Playwright MCP, local `next start` on PR #21's head with a migrated local database | Signed-in `/shiori` at 375 px: bottom tabs shown with no item current, the しおり link `aria-current="page"`, no horizontal overflow | Screenshot and DOM check |
+| `curl`, same server | 150 consecutive picks following the "another" link: all 15 ids appeared, 0 consecutive repeats; English title "Leaves of Words" with the `en` cookie | Command output |
+| Contrast (WCAG formula, Tailwind colors approximated in hex) | Smallest text: stone-500 on the card 4.71:1; stone-600 7.51:1; white on the button 5.36:1 | All at or above AA 4.5:1 |
+
+| Check | Command | Result |
+|---|---|---|
+| Unit (shiori) | `npx vitest run --project unit src/shared/shiori` | 17 passed (15 entries: schema, unique ids, `checkFormat`) |
+| CI | `validate` on PR #21 b44e013 | passed |
+
+Not verified: the hosted deployment (not deployed).
