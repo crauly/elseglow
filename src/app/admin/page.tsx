@@ -8,6 +8,7 @@ import { MESSAGES, t } from "@/shared/i18n/messages";
 import { builtInBackgrounds } from "@/shared/shiori/backgrounds";
 import { SHIORI_ENTRIES } from "@/shared/shiori/entries";
 import { shioriView } from "@/shared/shiori/pick";
+import { withoutRuby } from "@/shared/shiori/ruby";
 import { BrandHeader, Shell, SignInPrompt } from "../_components/shell";
 import { AdminConsole, type RuleOption } from "./admin-console";
 import { ShioriBackgroundsPanel, type PreviewSample } from "./shiori-backgrounds-panel";
@@ -86,7 +87,7 @@ async function AdminScreen() {
 /** A word from the approved list, shown over a background in the admin preview (ADR-004 5.1). */
 function previewSample(locale: "ja" | "en"): PreviewSample {
   const [entry] = SHIORI_ENTRIES;
-  if (!entry) return { text: t(locale, "shioriTitleJa"), language: "ja", author: "", work: "" };
+  if (!entry) return { text: withoutRuby(t(locale, "shioriTitleJa")), language: "ja", author: [], work: [] };
   const view = shioriView(entry, locale);
   return { text: view.text, language: view.textLanguage, author: view.author, work: view.work };
 }

@@ -1,13 +1,15 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { RubyText } from "@/app/_components/ruby-text";
 import type { MESSAGES } from "@/shared/i18n/messages";
 import { SHIORI_BACKING, type ShioriBackground } from "@/shared/shiori/backgrounds";
+import type { RubySegment } from "@/shared/shiori/ruby";
 import { adminPreviewSrc, fitsUploadLimit, uploadOutcome, type AdminShioriBackground, type ShioriImageProblem } from "@/shared/shiori/upload";
 
 type Messages = (typeof MESSAGES)["ja"];
 type Notice = { text: string; tone: "ok" | "error" } | null;
-export type PreviewSample = { text: string; language: "ja" | "en"; author: string; work: string };
+export type PreviewSample = { text: RubySegment[]; language: "ja" | "en"; author: RubySegment[]; work: RubySegment[] };
 
 const panel = "flex flex-col gap-3 rounded-2xl bg-white/90 p-4 text-sm";
 const secondary = "rounded-full border border-stone-400 px-3 py-1 text-stone-800 disabled:opacity-50";
@@ -177,10 +179,10 @@ function Preview({ src, sample, messages, onClose }: { src: string; sample: Prev
         </p>
         <figure className={`relative w-full rounded-2xl border border-white/60 px-5 pt-6 pb-4 shadow-sm ${SHIORI_BACKING}`}>
           <blockquote lang={sample.language} className="whitespace-pre-line text-base leading-loose text-stone-800">
-            {sample.text}
+            <RubyText segments={sample.text} />
           </blockquote>
           <figcaption className="mt-4 text-right text-sm text-stone-700">
-            {sample.author} / {sample.work}
+            <RubyText segments={sample.author} /> / <RubyText segments={sample.work} />
           </figcaption>
         </figure>
       </div>
