@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { preload } from "react-dom";
 import { db } from "@/server/db/client";
 import { viewer } from "@/server/http/viewer";
 import { shioriBackgroundCandidates } from "@/server/services/shiori-backgrounds";
@@ -36,6 +37,8 @@ async function ShioriScreen({ searchParams }: Pick<PageProps<"/shiori">, "search
   const view = shioriView(entry, locale);
   // Chosen separately from the word, from the built-in and the enabled added backgrounds (ADR-004 4.4).
   const background = pickBackground(await shioriBackgroundCandidates(db()), Math.random);
+  // The image starts loading with the HTML, so it is usually ready by the time the words have faded in.
+  if (background) preload(background.src, { as: "image" });
   const signedIn = actor.kind === "account";
   return (
     <Shell locale={locale} signedIn={signedIn} admin={actor.kind === "account" && actor.role === "admin"} current="shiori">
