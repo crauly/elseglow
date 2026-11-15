@@ -16,3 +16,25 @@ body {
   color: var(--foreground);
   font-family: system-ui, sans-serif;
 }
+
+/* 言の葉のしおり: fade in on display, fade out before the next word (src/shared/shiori/fade.ts holds the same timings). */
+@keyframes shiori-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes shiori-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.shiori-fade-in {
+  animation: shiori-fade-in 700ms ease-out both;
+}
+.shiori-fade-out {
+  animation: shiori-fade-out 450ms ease-in forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shiori-fade-in,
+  .shiori-fade-out {
+    animation: none;
+  }
+}
