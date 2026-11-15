@@ -73,7 +73,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
   },
   {
     id: "hosomichi-shizukasa",
-    original: { language: "ja", segments: [{ text: "閑", reading: "しずか" }, { text: "さや" }, { text: "岩", reading: "いわ" }, { text: "にしみ" }, { text: "入", reading: "い" }, { text: "蝉", reading: "せみ" }, { text: "の" }, { text: "聲", reading: "こえ" }] },
+    original: { language: "ja", segments: [{ text: "閑", reading: "しずか" }, { text: "さや" }, { text: "岩", reading: "いわ" }, { text: "にしみ" }, { text: "入", reading: "いる" }, { text: "蝉", reading: "せみ" }, { text: "の" }, { text: "聲", reading: "こえ" }] },
     translation: "Stillness:\ninto the rocks it seeps,\nthe cicada's voice",
     author: { ja: [{ text: "松尾", reading: "まつお" }, { text: "芭蕉", reading: "ばしょう" }], en: "Matsuo Bashō" },
     work: { ja: [{ text: "おくのほそ" }, { text: "道", reading: "みち" }], en: "Oku no Hosomichi" },

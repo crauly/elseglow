@@ -81,7 +81,7 @@ async function ShioriScreen({ searchParams }: Pick<PageProps<"/shiori">, "search
                   <span className="mx-1">·</span>
                   {t(locale, "showOriginal")}
                 </summary>
-                <p lang={view.original.language} className="mt-3 whitespace-pre-line text-sm leading-relaxed text-stone-700">
+                <p lang={view.original.language} className="mt-3 whitespace-pre-line text-sm leading-loose text-stone-700">
                   <RubyText segments={view.original.text} />
                 </p>
               </details>

@@ -16,5 +16,6 @@ Rules, as decided:
 - [x] R4 `RubyText` (`src/app/_components/ruby-text.tsx`) renders `<ruby>text<rt>reading</rt></ruby>`; used on `/shiori` and in the admin preview.
 - [x] R5 Tests `ruby.test.ts`: the rules; every Japanese field of every entry; the joined text equals the approved text (SHA-256 of each field on `main` a4921e7, pinned in the test); English without readings; the rendered HTML.
 - [x] R6 Reading check: an independent cross-check with the kuromoji analyser (IPADIC, not a project dependency). 162 readings, 20 different; 18 are the analyser's modern or out-of-context readings, and 2 are choices for the user (本性 ほんせい, 紫水晶 むらさきずいしょう). Classical texts use modern kana (聲 こえ, 閑 しずか).
-- [x] R7 Browser check on a production build (375 px): ruby in the body, in the names and in the original under "原文を表示" (en UI); no horizontal overflow.
+- [x] R7 Browser check on a production build (375 px): ruby in the body, in the names and in the original under "原文を表示" (en UI); no horizontal overflow. The original now uses `leading-loose` like the body; across all 15 entries in ja and en, no reading touches the line above (smallest gap 4 px).
+- [x] R9 Review fix: 入 in しみ入蝉 reads いる (the omitted る belongs to the reading).
 - [ ] R8 The user approves the readings on the PR (ADR-003 5.5), then the PR merges through the gate.
