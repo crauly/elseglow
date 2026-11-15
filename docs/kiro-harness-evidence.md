@@ -511,3 +511,20 @@ Approval route for #21: before merging, the builder said the merge of #21 would 
 The page checks recorded on 2026-11-14 (random over all 15, no consecutive repeat, ja/en, original toggle, logged out and signed in, 375 px and 1280 px, contrast) were run on that head and apply to `main` unchanged.
 
 Open: PR #22 (approval-path merges through an approver's GitHub review) waits for the user. Not verified: the hosted deployment (not deployed).
+
+## 2026-11-15: ADR-004 しおりの背景 (backgrounds, UI refresh, admin management)
+| Used | What it produced | How it was verified |
+|---|---|---|
+| Kiro builder, `elseglow-reviewer` (several rounds) | ADR-004 `docs/adr/ADR-004-shiori-backgrounds-cms.md`; adopted by the user on 2026-11-15 (ADR 7.3: design, lossy WebP delivery copies, image origin and use) | Reviewer APPROVED b92f0e1; PR #24 merged through `merge-pr.mjs` (Codex completed with no findings, CI `validate` passed) |
+| Spec `.kiro/specs/shiori-backgrounds/tasks.md` | Part 1: 5 built-in backgrounds, two-line title, ≥85% white backing. Part 2: admin management | Tasks checked off per PR |
+| `elseglow-reviewer` with `acceptance-review` | PR #25 (part 1) APPROVED at 93e153a, with 5 minor points carried into part 2 | Verdict recorded with `pr-thread.mjs kiro-verdict`; Codex completed on 93e153a with no findings; CI passed; merged through `merge-pr.mjs` as d28e25f |
+| `elseglow-reviewer` | PR #26 (adoption record in the design SSOT): APPROVED 6bebc55 with one minor wording point, fixed, delta APPROVED 397973f | Waits for the user's approving GitHub review (approval path) |
+| Playwright MCP, local `next start` with a migrated local database (part 1) | 375 px and 1280 px logged out: all text on the backing, readable | Screenshots |
+| `curl`, local server (part 2 branch) | 30 requests with no added image: all 5 built-in ids appeared (8/7/6/5/4). After one added image was enabled, 60 requests: the added id 5 times, each built-in 8 to 13 times. Public image route: `200`, `image/webp`, `nosniff`, `no-cache`, ETag | Command output |
+| Playwright MCP, signed-in admin on the local server (part 2) | Admin section: a 4 MB file is refused in the browser with the gentle message and no request is sent (SB-13); a 2.4 MB PNG is added disabled, previewed behind the words, enabled. English UI with a translated entry and the original opened; the background reaches the bottom edge signed in (under the tab bar) and signed out (no tab bar) at 375 px and 1280 px | Screenshots and DOM checks (`[data-testid=shiori-background]` bottom = viewport bottom; no `bottom-nav` when signed out) |
+| Check | Command | Result |
+|---|---|---|
+| Types / lint / build | `npm run typecheck`, `npx eslint src db tests scripts`, `npm run build` | exit 0 / clean / succeeded |
+| Unit | `npm test` | 21 files, 278 passed (SB-01..SB-05, SB-07, SB-08, SB-13, SB-02 with a failing fake client, SH-05 guard narrowed to the backgrounds service) |
+| Integration | `TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres npm run test:integration` | 17 files, 250 passed (SB-06, SB-07 route limits, SB-09, SB-10 concurrent adds, SB-11, SB-12 grants and sealing) |
+Not done: migration 0008 on the shared database (Human Gate, `docs/database.md`). Not verified: the hosted deployment (not deployed).
