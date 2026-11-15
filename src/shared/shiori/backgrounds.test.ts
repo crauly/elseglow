@@ -91,8 +91,14 @@ describe("readability on any background (SB-03)", () => {
 
   it("has no text colour on the page outside the allowed set", () => {
     const page = readFileSync("src/app/shiori/page.tsx", "utf8");
-    const colors = new Set([...page.matchAll(/text-stone-\d+/g)].map((m) => m[0]));
-    for (const color of colors) expect(SHIORI_TEXT_COLORS as readonly string[]).toContain(color);
+    // Any palette colour with a shade, white or black, optionally with an opacity. Sizes and alignment do not match.
+    const colors = new Set([...page.matchAll(/\btext-(?:[a-z]+-\d{2,3}|white|black)(?:\/\d+)?\b/g)].map((m) => m[0]));
+    expect(colors.size).toBeGreaterThan(0);
+    // White only on the green "another" button (5.36:1, ADR-004 4.3).
+    const allowed: readonly string[] = [...SHIORI_TEXT_COLORS, "text-white"];
+    for (const color of colors) expect(allowed).toContain(color);
+    expect([...page.matchAll(/\btext-white\b/g)]).toHaveLength(1);
+    expect(page).toMatch(/bg-emerald-700[^"]*text-white/);
   });
 });
 

@@ -202,6 +202,50 @@ describe("runtime role on display translations (step F)", () => {
   });
 });
 
+describe("runtime role on shiori backgrounds (ADR-004 5.3, SB-12)", () => {
+  it("can read, add and delete rows and switch only `enabled`", async () => {
+    const table = await database.owner<{ privilege: string; granted: boolean }[]>`
+      select privilege, has_table_privilege('app_runtime', 'app_private.shiori_backgrounds', privilege) as granted
+      from unnest(array['SELECT', 'INSERT', 'DELETE', 'UPDATE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) as privilege
+    `;
+    expect(Object.fromEntries(table.map((row) => [row.privilege, row.granted]))).toEqual({
+      SELECT: true,
+      INSERT: true,
+      DELETE: true,
+      UPDATE: false,
+      TRUNCATE: false,
+      REFERENCES: false,
+      TRIGGER: false,
+    });
+    const columns = await database.owner<{ column: string; granted: boolean }[]>`
+      select attname as column, has_column_privilege('app_runtime', 'app_private.shiori_backgrounds', attname, 'UPDATE') as granted
+      from pg_attribute where attrelid = 'app_private.shiori_backgrounds'::regclass and attnum > 0 and not attisdropped order by attname
+    `;
+    expect(columns.filter((row) => row.granted).map((row) => row.column)).toEqual(["enabled"]);
+    const accountId = await ownerCreatesAccount();
+    const [row] = await database.runtime<[{ id: string }]>`
+      insert into app_private.shiori_backgrounds (image, width, height, sha256, created_by)
+      values (${Buffer.from("x")}, 1, 1, ${"a".repeat(64)}, ${accountId}) returning id
+    `;
+    await database.runtime`update app_private.shiori_backgrounds set enabled = true where id = ${row.id}`;
+    await expect(database.runtime`update app_private.shiori_backgrounds set image = ${Buffer.from("y")} where id = ${row.id}`).rejects.toMatchObject(denied);
+    await expect(database.runtime`truncate app_private.shiori_backgrounds`).rejects.toMatchObject(denied);
+    await database.runtime`delete from app_private.shiori_backgrounds where id = ${row.id}`;
+  });
+  it("enforces the stored image's invariants", async () => {
+    const accountId = await ownerCreatesAccount();
+    const insert = (size: number, sha: string, width = 1) =>
+      database.owner`insert into app_private.shiori_backgrounds (image, width, height, sha256, created_by)
+        values (${Buffer.alloc(size, 1)}, ${width}, 1, ${sha}, ${accountId})`;
+    await expect(insert(1024 * 1024 + 1, "b".repeat(64))).rejects.toMatchObject({ code: "23514" });
+    await expect(insert(1, "not-a-hash")).rejects.toMatchObject({ code: "23514" });
+    await expect(insert(1, "c".repeat(64), 1921)).rejects.toMatchObject({ code: "23514" });
+    await insert(1, "d".repeat(64));
+    await expect(insert(1, "d".repeat(64))).rejects.toMatchObject({ code: "23505" });
+    await database.owner`delete from app_private.shiori_backgrounds`;
+  });
+});
+
 describe("Supabase API roles (pre-granted before migrating)", () => {
   it.each(["anon", "authenticated", "service_role"])("%s loses all access to the private schema", async (role) => {
     const [privilege] = await database.owner<[{ usage: boolean; accounts: boolean; sessions: boolean; challenges: boolean }]>`

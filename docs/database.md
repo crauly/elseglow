@@ -41,9 +41,10 @@ RLS was evaluated as an extra layer for `app_private` and is not used. `service_
 | `moderation_rules` | yes | insert a version; update `status` |
 | `appreciations`, `reports` | yes | insert; reports: update the resolution columns |
 | `post_translations` | yes | insert, delete |
+| `shiori_backgrounds` | yes (the list never selects `image`) | insert, delete; update `enabled` only |
 | `schema_migrations` | no | no |
 
-It cannot run DDL, change `accounts.role` or `public_key`, extend a session, add, remove or rename settings, rewrite rule versions or translations, or delete accounts, sessions, posts or settings. Database triggers stop `revoked_at` and `consumed_at` from being cleared and guard the post, review, report and rule state machines (a superuser or the table owner could still disable a trigger). The integration tests in `tests/integration/db-permissions.test.ts` and the step tests check these, including Supabase API roles that held privileges before the migration ran.
+It cannot run DDL, change `accounts.role` or `public_key`, extend a session, add, remove or rename settings, rewrite rule versions, translations or stored background images, or delete accounts, sessions, posts or settings. Database triggers stop `revoked_at` and `consumed_at` from being cleared and guard the post, review, report and rule state machines (a superuser or the table owner could still disable a trigger). The integration tests in `tests/integration/db-permissions.test.ts` and the step tests check these, including Supabase API roles that held privileges before the migration ran.
 
 The browser never connects to the database. All business tables are in the `app_private` schema.
 

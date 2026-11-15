@@ -9,6 +9,7 @@ const STATUS_BY_CODE: Record<AppErrorCode, number> = {
   conflict: 409,
   validation_failed: 422,
   rate_limited: 429,
+  payload_too_large: 413,
 };
 
 /** Error responses carry the code and, for format errors, the rule ids. No internal ids, SQL or stack traces. */

@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { db } from "@/server/db/client";
 import { viewer } from "@/server/http/viewer";
+import { shioriBackgroundCandidates } from "@/server/services/shiori-backgrounds";
 import { t } from "@/shared/i18n/messages";
-import { SHIORI_BACKING, builtInBackgrounds, pickBackground } from "@/shared/shiori/backgrounds";
+import { SHIORI_BACKING, pickBackground } from "@/shared/shiori/backgrounds";
 import { SHIORI_ENTRIES, shioriAvailable } from "@/shared/shiori/entries";
 import { pickEntry, shioriView } from "@/shared/shiori/pick";
 import { BrandHeader, Shell } from "../_components/shell";
 
 /**
  * 言の葉のしおり (ADR-003): one word from the past at random, no login. Words, author and work,
- * era, and whether the text is a translation; nothing else. Static data only.
+ * era, and whether the text is a translation; nothing else. The words are static data; the only
+ * database read besides the session is the list of enabled added backgrounds (ADR-004 4.4).
  */
 export default function ShioriPage({ searchParams }: PageProps<"/shiori">) {
   // Decided from the static list before any request data: below the threshold there is no page.
@@ -31,11 +34,13 @@ async function ShioriScreen({ searchParams }: Pick<PageProps<"/shiori">, "search
   // Unreachable above the threshold; it narrows the type. Inside Suspense it could not set a 404 status.
   if (!entry) notFound();
   const view = shioriView(entry, locale);
-  // Chosen separately from the word (ADR-004 4.4).
-  const background = pickBackground(builtInBackgrounds(), Math.random);
+  // Chosen separately from the word, from the built-in and the enabled added backgrounds (ADR-004 4.4).
+  const background = pickBackground(await shioriBackgroundCandidates(db()), Math.random);
+  const signedIn = actor.kind === "account";
   return (
-    <Shell locale={locale} signedIn={actor.kind === "account"} admin={actor.kind === "account" && actor.role === "admin"} current="shiori">
-      <section className="relative -mx-4 flex flex-1 flex-col items-center px-4 py-8">
+    <Shell locale={locale} signedIn={signedIn} admin={actor.kind === "account" && actor.role === "admin"} current="shiori">
+      {/* The negative bottom margin takes back the shell's bottom padding, so the background reaches the bottom edge. */}
+      <section className={`relative -mx-4 flex flex-1 flex-col items-center px-4 pt-8 ${signedIn ? "-mb-24 pb-32" : "-mb-8 pb-16"}`}>
         {background ? (
           <div
             aria-hidden="true"

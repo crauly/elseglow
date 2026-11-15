@@ -113,23 +113,37 @@ describe("threshold (SH-13)", () => {
 });
 
 describe("no runtime AI, translation or post data (SH-05)", () => {
-  // The DB is reached only through viewer() (session and locale for the shell, read-only), which the
-  // page imports from @/server/http/viewer. Direct imports only: transitive ones are not traced.
+  // The DB is reached through viewer() (session and locale for the shell, read-only) and, since
+  // ADR-004, through the shiori-backgrounds service for the list of enabled added backgrounds.
+  // Those two modules (and the DB client they take) are the only exceptions. Direct imports only:
+  // transitive ones are not traced, so the service's own imports are checked below.
   const forbidden = ["@/server/translation", "@/server/moderation", "@/server/ai", "@/server/repositories", "@/server/services", "@/server/db"];
+  const allowed = ["@/server/services/shiori-backgrounds", "@/server/db/client"];
   const sources = (dir: string) =>
     readdirSync(dir)
       .filter((name) => /\.tsx?$/.test(name) && !name.endsWith(".test.ts"))
       .map((name) => path.join(dir, name));
+  // Static (`from "x"`), side-effect (`import "x"`) and dynamic (`import("x")`) imports.
+  const importsOf = (file: string) =>
+    [...readFileSync(file, "utf8").matchAll(/(?:from\s+|import\s*\(?\s*)["']([^"']+)["']/g)].map((match) => match[1] ?? "");
+  const under = (specifier: string, prefixes: string[]) => prefixes.some((prefix) => specifier === prefix || specifier.startsWith(`${prefix}/`));
 
-  it("the shiori modules import none of them directly", () => {
+  it("the shiori modules import none of them directly, apart from the backgrounds service", () => {
     const files = [...sources(path.resolve("src/app/shiori")), ...sources(path.resolve("src/shared/shiori"))];
     expect(files.length).toBeGreaterThanOrEqual(3);
     for (const file of files) {
-      // Static (`from "x"`), side-effect (`import "x"`) and dynamic (`import("x")`) imports.
-      const imports = [...readFileSync(file, "utf8").matchAll(/(?:from\s+|import\s*\(?\s*)["']([^"']+)["']/g)].map((match) => match[1] ?? "");
-      for (const specifier of imports) {
-        expect(forbidden.some((prefix) => specifier === prefix || specifier.startsWith(`${prefix}/`)), `${file}: ${specifier}`).toBe(false);
+      for (const specifier of importsOf(file)) {
+        expect(under(specifier, forbidden) && !allowed.includes(specifier), `${file}: ${specifier}`).toBe(false);
       }
+    }
+  });
+
+  it("the backgrounds service reaches no translation, moderation, AI or post module", () => {
+    const service = path.resolve("src/server/services/shiori-backgrounds.ts");
+    const permitted = ["@/server/repositories/shiori-backgrounds", "@/server/services/authorization", "@/server/shiori/convert", "@/server/errors"];
+    for (const specifier of importsOf(service)) {
+      if (!specifier.startsWith("@/server/")) continue;
+      expect(permitted, `${service}: ${specifier}`).toContain(specifier);
     }
   });
 });
