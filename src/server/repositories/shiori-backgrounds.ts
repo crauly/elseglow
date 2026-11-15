@@ -3,7 +3,11 @@ import type { ISql, Sql } from "postgres";
 import type { AccountId } from "@/server/domain/accounts";
 import { SHIORI_BACKGROUND_LIMIT } from "@/shared/shiori/upload";
 
-/** Serializes additions, so the count and the duplicate check cannot race (ADR-004 5.3). */
+/**
+ * Serializes additions, so the count and the duplicate check cannot race (ADR-004 5.3). Advisory
+ * lock keys are database-wide, so in the shared project another application could pick the same
+ * number; that would only make one side wait for the other's transaction, never change a result.
+ */
 const ADD_LOCK_KEY = 7_412_903_208;
 
 export type AddedBackground = { id: string; width: number; height: number; enabled: boolean; createdAt: Date };

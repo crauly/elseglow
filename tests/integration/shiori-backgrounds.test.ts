@@ -75,6 +75,8 @@ describe("access (SB-06)", () => {
       expect((await device.fetch("/api/admin/shiori-backgrounds")).status).toBe(status);
       expect((await upload(device, file)).status).toBe(status);
       expect((await toggle(device, target.id, true)).status).toBe(status);
+      const malformed = await device.fetch(`/api/admin/shiori-backgrounds/${target.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: "{not json" });
+      expect(malformed.status).toBe(status);
       expect((await remove(device, target.id)).status).toBe(status);
       expect((await device.fetch(`/api/admin/shiori-backgrounds/${target.id}/image`)).status).toBe(status);
     }

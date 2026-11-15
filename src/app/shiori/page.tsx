@@ -46,7 +46,7 @@ async function ShioriScreen({ searchParams }: Pick<PageProps<"/shiori">, "search
             aria-hidden="true"
             data-testid="shiori-background"
             data-background-id={background.id}
-            className="absolute inset-0 bg-cover bg-center"
+            className="absolute inset-0 bg-[#f3e9dc] bg-cover bg-center"
             style={{ backgroundImage: `url(${background.src})` }}
           />
         ) : null}
