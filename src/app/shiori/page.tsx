@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { viewer } from "@/server/http/viewer";
 import { t } from "@/shared/i18n/messages";
+import { SHIORI_BACKING, builtInBackgrounds, pickBackground } from "@/shared/shiori/backgrounds";
 import { SHIORI_ENTRIES, shioriAvailable } from "@/shared/shiori/entries";
 import { pickEntry, shioriView } from "@/shared/shiori/pick";
 import { BrandHeader, Shell } from "../_components/shell";
@@ -30,39 +31,59 @@ async function ShioriScreen({ searchParams }: Pick<PageProps<"/shiori">, "search
   // Unreachable above the threshold; it narrows the type. Inside Suspense it could not set a 404 status.
   if (!entry) notFound();
   const view = shioriView(entry, locale);
+  // Chosen separately from the word (ADR-004 4.4).
+  const background = pickBackground(builtInBackgrounds(), Math.random);
   return (
     <Shell locale={locale} signedIn={actor.kind === "account"} admin={actor.kind === "account" && actor.role === "admin"} current="shiori">
-      <h1 className="mb-6 text-center text-sm tracking-widest text-stone-600">{t(locale, "shioriTitle")}</h1>
-      <figure className="mx-auto w-full max-w-sm rounded-2xl border border-stone-200 bg-white/70 px-6 pt-8 pb-6 shadow-sm">
-        <blockquote lang={view.textLanguage} className="whitespace-pre-line text-lg leading-loose text-stone-800 [overflow-wrap:anywhere]">
-          {view.text}
-        </blockquote>
-        <figcaption className="mt-6 text-right text-sm text-stone-600">
-          <p>
-            {view.author}
-            <span className="mx-1">/</span>
-            <cite className="not-italic">{view.work}</cite>
-          </p>
-          <p className="mt-1 text-xs text-stone-500">{view.era}</p>
-        </figcaption>
-        {view.translated ? (
-          <details className="mt-5 border-t border-stone-200 pt-3 text-xs text-stone-600">
-            <summary className="cursor-pointer">
-              {t(locale, "shioriTranslatedFrom", { lang: t(locale, `languageName_${view.original.language}`) })}
-              <span className="mx-1">·</span>
-              {t(locale, "showOriginal")}
-            </summary>
-            <p lang={view.original.language} className="mt-3 whitespace-pre-line text-sm leading-relaxed text-stone-700">
-              {view.original.text}
-            </p>
-          </details>
+      <section className="relative -mx-4 flex flex-1 flex-col items-center px-4 py-8">
+        {background ? (
+          <div
+            aria-hidden="true"
+            data-testid="shiori-background"
+            data-background-id={background.id}
+            className="absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: `url(${background.src})` }}
+          />
         ) : null}
-      </figure>
-      <div className="mt-8 flex justify-center">
-        <Link href={`/shiori?after=${encodeURIComponent(view.id)}`} className="rounded-full bg-emerald-700 px-6 py-3 text-sm font-medium text-white">
-          {t(locale, "shioriAnother")}
-        </Link>
-      </div>
+        <h1 className={`relative mb-6 rounded-2xl px-5 py-2 text-center shadow-sm ${SHIORI_BACKING}`}>
+          <span lang="en" className="block text-base tracking-widest text-stone-800">
+            {t(locale, "shioriTitleEn")}
+          </span>
+          <span lang="ja" className="block text-xs tracking-widest text-stone-700">
+            {t(locale, "shioriTitleJa")}
+          </span>
+        </h1>
+        <figure className={`relative w-full max-w-sm rounded-2xl border border-white/60 px-6 pt-8 pb-6 shadow-sm ${SHIORI_BACKING}`}>
+          <blockquote lang={view.textLanguage} className="whitespace-pre-line text-lg leading-loose text-stone-800 [overflow-wrap:anywhere]">
+            {view.text}
+          </blockquote>
+          <figcaption className="mt-6 text-right text-sm text-stone-700">
+            <p>
+              {view.author}
+              <span className="mx-1">/</span>
+              <cite className="not-italic">{view.work}</cite>
+            </p>
+            <p className="mt-1 text-xs text-stone-600">{view.era}</p>
+          </figcaption>
+          {view.translated ? (
+            <details className="mt-5 border-t border-stone-300 pt-3 text-xs text-stone-700">
+              <summary className="cursor-pointer">
+                {t(locale, "shioriTranslatedFrom", { lang: t(locale, `languageName_${view.original.language}`) })}
+                <span className="mx-1">·</span>
+                {t(locale, "showOriginal")}
+              </summary>
+              <p lang={view.original.language} className="mt-3 whitespace-pre-line text-sm leading-relaxed text-stone-700">
+                {view.original.text}
+              </p>
+            </details>
+          ) : null}
+        </figure>
+        <div className="relative mt-8 flex justify-center">
+          <Link href={`/shiori?after=${encodeURIComponent(view.id)}`} className="rounded-full bg-emerald-700 px-6 py-3 text-sm font-medium text-white shadow-sm">
+            {t(locale, "shioriAnother")}
+          </Link>
+        </div>
+      </section>
     </Shell>
   );
 }
