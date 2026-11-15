@@ -90,7 +90,8 @@ describe("readability on any background (SB-03)", () => {
   });
 
   it("has no text colour on the page outside the allowed set", () => {
-    const page = readFileSync("src/app/shiori/page.tsx", "utf8");
+    // The page and the client stage that holds the background and the "another" button.
+    const page = ["src/app/shiori/page.tsx", "src/app/shiori/shiori-stage.tsx"].map((file) => readFileSync(file, "utf8")).join("\n");
     // Any palette colour with a shade, white or black, optionally with an opacity. Sizes and alignment do not match.
     const colors = new Set([...page.matchAll(/\btext-(?:[a-z]+-\d{2,3}|white|black)(?:\/\d+)?\b/g)].map((m) => m[0]));
     expect(colors.size).toBeGreaterThan(0);
