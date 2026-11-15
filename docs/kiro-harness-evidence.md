@@ -522,9 +522,42 @@ Open: PR #22 (approval-path merges through an approver's GitHub review) waits fo
 | Playwright MCP, local `next start` with a migrated local database (part 1) | 375 px and 1280 px logged out: all text on the backing, readable | Screenshots |
 | `curl`, local server (part 2 branch) | 30 requests with no added image: all 5 built-in ids appeared (8/7/6/5/4). After one added image was enabled, 60 requests: the added id 5 times, each built-in 8 to 13 times. Public image route: `200`, `image/webp`, `nosniff`, `no-cache`, ETag | Command output |
 | Playwright MCP, signed-in admin on the local server (part 2) | Admin section: a 4 MB file is refused in the browser with the gentle message and no request is sent (SB-13); a 2.4 MB PNG is added disabled, previewed behind the words, enabled. English UI with a translated entry and the original opened; the background reaches the bottom edge signed in (under the tab bar) and signed out (no tab bar) at 375 px and 1280 px | Screenshots and DOM checks (`[data-testid=shiori-background]` bottom = viewport bottom; no `bottom-nav` when signed out) |
+
 | Check | Command | Result |
 |---|---|---|
 | Types / lint / build | `npm run typecheck`, `npx eslint src db tests scripts`, `npm run build` | exit 0 / clean / succeeded |
 | Unit | `npm test` | 21 files, 278 passed (SB-01..SB-05, SB-07, SB-08, SB-13, SB-02 with a failing fake client, SH-05 guard narrowed to the backgrounds service) |
 | Integration | `TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres npm run test:integration` | 17 files, 250 passed (SB-06, SB-07 route limits, SB-09, SB-10 concurrent adds, SB-11, SB-12 grants and sealing) |
-Not done: migration 0008 on the shared database (Human Gate, `docs/database.md`). Not verified: the hosted deployment (not deployed).
+
+Migration 0008 on the shared database: applied with the user's approval, see the next entry. Not verified: the hosted deployment (not deployed).
+
+## 2026-11-15: Migration 0008 applied to chef-ai-workspace; final check of 言の葉のしおり
+
+The user approved the application after the pre-checks below. The operator procedure in `docs/database.md` ran from the agent session.
+
+- The owner connection was entered by the user in a local password window (`Database password` only; host, port and role were filled in from the existing runtime connection). It was written to a file outside the repository and passed only to child processes. It was never printed. A first attempt failed authentication because the dashboard placeholder `[YOUR-PASSWORD]` was saved; nothing was read or changed then.
+- Pre-checks, all read-only:
+  - Target check without connecting: Session pooler `aws-0-ap-northeast-1`, port 5432, role `postgres.dfvryaybdelgjxihdmth`, database `postgres`.
+  - Database size 13 MB of the 500 MB Free limit (headroom about 487 MB; 0008 adds at most 20 MB); `app_private` 0.4 MB; applied 0001–0007.
+  - `db:verify-shared --outside-only`: `outsideFingerprint` `1d94bf3a…5fb8fffb9`, equal to the 2026-11-14 record.
+  - `db:verify-shared --exposed-schemas-confirmed`: `ok: true` (operator step 1 was not repeated: the flag relies on the user's dashboard confirmation of 2026-11-14, exposed schemas `graphql_public` and `public`); the latent and PUBLIC-function lists equal the earlier ones, with no SECURITY DEFINER function.
+- Applied from a clean `main` af4891d: `db:migrate` printed `Applied: 0008_shiori_backgrounds`.
+- After:
+  - `db:verify-shared --exposed-schemas-confirmed`: `ok: true`, `outsideFingerprint` unchanged, no check details changed.
+  - Read-only check of the new table: `app_runtime` has SELECT, INSERT and DELETE and column UPDATE on `enabled` only; `anon`, `authenticated`, `service_role` and PUBLIC have nothing; 0 rows; migrations 0001–0008. Output saved after the review as `.kiro/workflow-output/shared-0008-check.json` (gitignored run artifact). The size, `Applied:` and `app_runtime` outputs were read in the session and not kept.
+  - As `app_runtime` through its own connection, read-only: `current_user` `app_runtime`, the enabled-row query succeeds (0 rows).
+- Not done: running the app against the shared database. Kiro's safety check blocked a local server with the shared runtime connection; the admin flow was checked on a local database instead.
+
+Final check on a local migrated database (`main` built, `next start`, Playwright MCP, signed-in admin):
+
+| Step | Result |
+|---|---|
+| Admin section before adding | "追加した背景はまだありません。" |
+| Add a 2.4 MB PNG | "背景を追加しました。いまは無効です。", state 無効 |
+| While disabled | 0 of 30 page picks; public route 404; preview behind the words shown |
+| Enable | state 有効; 60 picks: the added id 12 times, built-in 6 to 13 times; public route 200 `image/webp`, `no-cache`, `nosniff`, ETag; same ETag 304 |
+| Disable | 0 of 30 picks; public route 404 even with the ETag |
+| Delete (confirmation accepted) | list empty again; public route and admin preview 404 |
+| Post screen (SB-15) | おまかせ and the 6 post backgrounds, unchanged |
+
+Not verified: the hosted deployment (not deployed).
