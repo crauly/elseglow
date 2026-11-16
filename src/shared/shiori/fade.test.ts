@@ -50,10 +50,16 @@ describe("fade before the next word", () => {
       vi.useRealTimers();
     }
   });
-  it("uses the same timings in CSS and turns the animation off for reduced motion", () => {
+  it("defines the Tailwind animations with the same timings, and the stage turns them off for reduced motion", () => {
     const css = readFileSync("src/app/globals.css", "utf8");
-    expect(css).toMatch(new RegExp(`\\.shiori-fade-in \\{\\s*animation: shiori-fade-in ${SHIORI_FADE_IN_MS}ms`));
-    expect(css).toMatch(new RegExp(`\\.shiori-fade-out \\{\\s*animation: shiori-fade-out ${SHIORI_FADE_OUT_MS}ms`));
-    expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.shiori-fade-in,\s*\.shiori-fade-out\s*\{\s*animation: none;/);
+    expect(css).toMatch(new RegExp(`--animate-shiori-fade-in: shiori-fade-in ${SHIORI_FADE_IN_MS}ms`));
+    expect(css).toMatch(new RegExp(`--animate-shiori-fade-out: shiori-fade-out ${SHIORI_FADE_OUT_MS}ms`));
+    // Only the theme definition: no hand-written classes or media queries for the fade.
+    expect(css).not.toMatch(/\.shiori-fade|prefers-reduced-motion/);
+    const stage = readFileSync("src/app/shiori/shiori-stage.tsx", "utf8");
+    expect(stage).toMatch(/motion-reduce:animate-none/);
+    expect(stage).toMatch(/animate-shiori-fade-in/);
+    expect(stage).toMatch(/animate-shiori-fade-out/);
+    expect(stage).not.toMatch(/<style>/);
   });
 });
