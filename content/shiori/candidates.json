@@ -175,7 +175,7 @@
     },
     "record": {
       "locator": "第一段（春はあけぼの）",
-      "edition": "Wikisource「枕草紙 (群書類從)」（群書類從 巻第四百七十九 雑部三十四）",
+      "edition": "Wikisource「枕草紙 (群書類從)」（群書類從 巻第四百七十九 雑部三十四）。「たな引たる」は送り仮名の「き」を省いた表記で、たなびきたると読む",
       "rights": "Author died around 1025; written around 1000. Public domain in Japan and the US (ADR-003 5.4).",
       "checkedOn": "2026-11-16",
       "translator": "Elseglow (Kiro draft, pending the user's check)"
@@ -189,11 +189,11 @@
         {"text":"ぎはのすこしづつあかみて。むらさきだちたる"},
         {"text":"雲","reading":"くも"},
         {"text":"のほそくたな"},
-        {"text":"引","reading":"び"},
+        {"text":"引","reading":"びき"},
         {"text":"たるなどいとおかし。"}
       ]
     },
-    "translation": "In spring, the dawn. The sky is deep in haze; little by little it whitens, the rim of the hills reddens bit by bit, and thin purplish clouds trail along it. That is lovely."
+    "translation": "In spring, the dawn. The sky is deep in haze; the rim of the hills, whitening little by little, takes on a faint red, and thin purplish clouds trail along it. That is lovely."
   },
   {
     "id": "tsurezure-orifushi",
@@ -229,7 +229,7 @@
         {"text":"をりふしのうつりかはるこそものごとにあはれなれ。"}
       ]
     },
-    "translation": "It is the turning of the seasons that makes everything moving."
+    "translation": "The turning of the seasons is what moves us, in all things."
   },
   {
     "id": "toson-hatsukoi",
@@ -284,7 +284,7 @@
         {"text":"ひけり"}
       ]
     },
-    "translation": "When you first appeared beneath the apple tree,\nyour hair newly put up,\nthe flowered comb set in front of it,\nI thought you were a flower yourself."
+    "translation": "When you appeared beneath the apple tree,\nyour forelock newly put up,\nwith the flowered comb set in front,\nI thought of you as one with the bloom of flowers."
   },
   {
     "id": "wordsworth-daffodils",
@@ -428,7 +428,7 @@
     },
     "record": {
       "locator": "“Adlestrop”, last stanza",
-      "edition": "Wikisource “Poems (Edward Thomas, 1917)/Adlestrop” (Selwyn & Blount, 1917)",
+      "edition": "Wikisource “Poems (Edward Thomas, 1917)/Adlestrop” (Selwyn & Blount, 1917; published under the pseudonym “Edward Eastaway”, as the title page shows)",
       "rights": "Author died 1917; first published 1917. Public domain in Japan and the US (ADR-003 5.4). The author was a national of an Allied country; the wartime extension in Japan was checked and has run out.",
       "checkedOn": "2026-11-16",
       "translator": "Elseglow (Kiro draft, pending the user's check)"
@@ -539,8 +539,8 @@
       "en": "19th century"
     },
     "record": {
-      "locator": "XXIII. In the Garden, stanzas 1–2",
-      "edition": "Wikisource “Poems: Second Series (Dickinson)/In the Garden” (Roberts Brothers, 1891)",
+      "locator": "XXIII. In the Garden, stanzas 1–2. The edition prints the first words in capitals (“A BIRD”), a typographic convention, given here in sentence case",
+      "edition": "Wikisource “Poems: Second Series (Dickinson)/In the Garden” (Roberts Brothers, 1891; edited by T. W. Higginson and Mabel Loomis Todd, who regularised punctuation and capitals; the words follow this edition)",
       "rights": "Author died 1886; first published 1891. Public domain in Japan and the US (ADR-003 5.4).",
       "checkedOn": "2026-11-16",
       "translator": "Elseglow (Kiro draft, pending the user's check)"
@@ -561,11 +561,11 @@
       {"text":"知","reading":"し"},
       {"text":"らずに。\nミミズをふたつに"},
       {"text":"噛","reading":"か"},
-      {"text":"みきって、\nそのまま"},
+      {"text":"みきって、\nそいつを"},
       {"text":"生","reading":"なま"},
-      {"text":"で"},
+      {"text":"のまま"},
       {"text":"食","reading":"た"},
-      {"text":"べてしまった。\n\nそれから"},
+      {"text":"べた。\n\nそれから"},
       {"text":"手","reading":"て"},
       {"text":"ごろな"},
       {"text":"草","reading":"くさ"},
@@ -623,9 +623,7 @@
         {"text":"春","reading":"はる"},
         {"text":"の"},
         {"text":"眠","reading":"ねむ"},
-        {"text":"りは"},
-        {"text":"心地","reading":"ここち"},
-        {"text":"よく、"},
+        {"text":"りのなかで、"},
         {"text":"夜明","reading":"よあ"},
         {"text":"けにも"},
         {"text":"気","reading":"き"},
@@ -684,7 +682,7 @@
     },
     "translation": {
       "ja": [
-        {"text":"ひとけのない"},
+        {"text":"がらんとした"},
         {"text":"山","reading":"やま"},
         {"text":"に、"},
         {"text":"人","reading":"ひと"},
@@ -749,19 +747,19 @@
     },
     "record": {
       "locator": "全文",
-      "edition": "Wikisource「靜夜思」の唐詩三百首の本文（李太白全集・全唐詩は「看月光」「望山月」とする異文。本件は唐詩三百首に従う）",
+      "edition": "Wikisource「靜夜思」の全唐詩（巻165）の本文（唐詩三百首は「望明月」、李太白全集は「看月光」とする異文。本件は全唐詩に従う）",
       "rights": "Author died 762; written in the 8th century. Public domain in Japan and the US (ADR-003 5.4).",
       "checkedOn": "2026-11-16",
       "translator": "Elseglow (Kiro draft, pending the user's check)",
-      "translationCheck": "Both translations were drafted by Kiro directly from the original, not one from the other. No reference translation was used. To be checked by the user against the original (ADR-003 8.3)."
+      "translationCheck": "Both translations were drafted by Kiro directly from the original, not one from the other. No reference translation was used. To be checked by the user against the original (ADR-003 8.3). 牀 is read as a bed (寝床). Some read it as a well curb; the translations follow the common reading."
     },
     "original": {
       "language": "lzh",
-      "text": "牀前明月光，\n疑是地上霜。\n舉頭望明月，\n低頭思故鄉。"
+      "text": "牀前明月光，\n疑是地上霜。\n舉頭望山月，\n低頭思故鄉。"
     },
     "translation": {
       "ja": [
-        {"text":"寝台","reading":"しんだい"},
+        {"text":"寝床","reading":"ねどこ"},
         {"text":"の"},
         {"text":"前","reading":"まえ"},
         {"text":"に、"},
@@ -783,8 +781,8 @@
         {"text":"を"},
         {"text":"上","reading":"あ"},
         {"text":"げて"},
-        {"text":"明","reading":"あか"},
-        {"text":"るい"},
+        {"text":"山","reading":"やま"},
+        {"text":"の"},
         {"text":"月","reading":"つき"},
         {"text":"を"},
         {"text":"見上","reading":"みあ"},
@@ -794,7 +792,7 @@
         {"text":"思","reading":"おも"},
         {"text":"う。"}
       ],
-      "en": "Before my bed, the bright moonlight;\nI took it for frost upon the ground.\nI raise my head and look at the bright moon,\nI lower my head and think of home."
+      "en": "Before my bed, the bright moonlight;\nI took it for frost upon the ground.\nI raise my head and look at the mountain moon,\nI lower my head and think of home."
     }
   },
   {
@@ -842,10 +840,10 @@
         {"text":"と"},
         {"text":"静","reading":"しず"},
         {"text":"けさと"},
-        {"text":"悦","reading":"よろこ"},
-        {"text":"び。"}
+        {"text":"悦楽","reading":"えつらく"},
+        {"text":"。"}
       ],
-      "en": "There, all is order and beauty,\nluxury, calm and delight."
+      "en": "There, all is order and beauty,\nluxury, calm and voluptuousness."
     }
   },
   {
@@ -872,7 +870,7 @@
       "en": "19th century"
     },
     "record": {
-      "locator": "III « Il pleure dans mon cœur », second stanza, lines 1–2",
+      "locator": "III « Il pleure dans mon cœur », second stanza",
       "edition": "Wikisource « Romances sans paroles (1891)/Il pleure dans mon cœur » (Léon Vanier, 1891, p. 6–7)",
       "rights": "Author died 1896; first published 1874. Public domain in Japan and the US (ADR-003 5.4). The author was a national of an Allied country; the wartime extension in Japan was checked and has run out.",
       "checkedOn": "2026-11-16",
@@ -881,7 +879,7 @@
     },
     "original": {
       "language": "fr",
-      "text": "Ô bruit doux de la pluie\nPar terre et sur les toits !"
+      "text": "Ô bruit doux de la pluie\nPar terre et sur les toits !\nPour un cœur qui s’ennuie\nÔ le chant de la pluie !"
     },
     "translation": {
       "ja": [
@@ -893,9 +891,17 @@
         {"text":"地面","reading":"じめん"},
         {"text":"に、"},
         {"text":"屋根","reading":"やね"},
-        {"text":"に！"}
+        {"text":"に！\n"},
+        {"text":"倦","reading":"う"},
+        {"text":"んだ"},
+        {"text":"心","reading":"こころ"},
+        {"text":"にとって\nああ、"},
+        {"text":"雨","reading":"あめ"},
+        {"text":"の"},
+        {"text":"歌","reading":"うた"},
+        {"text":"よ！"}
       ],
-      "en": "O soft sound of the rain\non the ground and on the roofs!"
+      "en": "O soft sound of the rain\non the ground and on the roofs!\nFor a heart that is weary,\nO the song of the rain!"
     }
   },
   {
@@ -942,10 +948,10 @@
         {"text":"の"},
         {"text":"上","reading":"うえ"},
         {"text":"に\n"},
-        {"text":"安","reading":"やす"},
-        {"text":"らぎがある。\nすべての"},
+        {"text":"静","reading":"しず"},
+        {"text":"けさがある。\nすべての"},
         {"text":"梢","reading":"こずえ"},
-        {"text":"に\nおまえはほとんど\n"},
+        {"text":"に\nきみはほとんど\n"},
         {"text":"息","reading":"いき"},
         {"text":"ひとつ"},
         {"text":"感","reading":"かん"},
@@ -957,7 +963,7 @@
         {"text":"黙","reading":"だま"},
         {"text":"っている。"}
       ],
-      "en": "Over all the hilltops\nis rest;\nin all the treetops\nyou feel\nscarcely a breath;\nthe little birds are silent in the wood."
+      "en": "Over all the peaks\nis rest;\nin all the treetops\nyou feel\nscarcely a breath;\nthe little birds are silent in the wood."
     }
   },
   {
@@ -1000,8 +1006,8 @@
         {"text":"てしなさのなかに\nわたしの"},
         {"text":"思","reading":"おも"},
         {"text":"いは"},
-        {"text":"沈","reading":"しず"},
-        {"text":"んでいく。\nそしてこの"},
+        {"text":"溺","reading":"おぼ"},
+        {"text":"れていく。\nそしてこの"},
         {"text":"海","reading":"うみ"},
         {"text":"で"},
         {"text":"難破","reading":"なんぱ"},
@@ -1036,7 +1042,7 @@
     "record": {
       "locator": "Carmen XLVI, lines 1–3",
       "edition": "Wikisource “Carmina (Catullus, ed. Merrill)/Carmen XLVI” (ed. Elmer Truesdell Merrill, 1893)",
-      "rights": "Author died around 54 BC; edition of 1893. Public domain in Japan and the US (ADR-003 5.4).",
+      "rights": "Author died around 54 BC; edition of 1893. Public domain in Japan and the US (ADR-003 5.4). The editor, E. T. Merrill (1860–1936), was a US national; his term in Japan, with the wartime extension, ended in the 1990s.",
       "checkedOn": "2026-11-16",
       "translator": "Elseglow (Kiro draft, pending the user's check)",
       "translationCheck": "Both translations were drafted by Kiro directly from the original, not one from the other. No reference translation was used. To be checked by the user against the original (ADR-003 8.3)."
@@ -1070,57 +1076,6 @@
         {"text":"まっていく。"}
       ],
       "en": "Now spring brings back the softened warmth;\nnow the rage of the equinox sky\ngrows quiet in the pleasant breezes of the west wind."
-    }
-  },
-  {
-    "id": "pushkin-winter",
-    "author": {
-      "ja": [
-        {"text":"アレクサンドル・プーシキン"}
-      ],
-      "en": "Alexander Pushkin"
-    },
-    "work": {
-      "ja": [
-        {"text":"冬","reading":"ふゆ"},
-        {"text":"の"},
-        {"text":"朝","reading":"あさ"}
-      ],
-      "en": "Winter Morning"
-    },
-    "era": {
-      "ja": [
-        {"text":"19"},
-        {"text":"世紀","reading":"せいき"}
-      ],
-      "en": "19th century"
-    },
-    "record": {
-      "locator": "«Зимнее утро», line 1",
-      "edition": "Wikisource «Зимнее утро (Пушкин)» (text of the 1948 Academy edition, via ФЭБ; first printed in «Царское Село», 1830)",
-      "rights": "Author died 1837; first published 1830. Public domain in Japan and the US (ADR-003 5.4).",
-      "checkedOn": "2026-11-16",
-      "translator": "Elseglow (Kiro draft, pending the user's check)",
-      "translationCheck": "Both translations were drafted by Kiro directly from the original, not one from the other. No reference translation was used. To be checked by the user against the original (ADR-003 8.3)."
-    },
-    "original": {
-      "language": "ru",
-      "text": "Мороз и солнце; день чудесный!"
-    },
-    "translation": {
-      "ja": [
-        {"text":"凍","reading":"い"},
-        {"text":"てつく"},
-        {"text":"寒","reading":"さむ"},
-        {"text":"さと、"},
-        {"text":"日","reading":"ひ"},
-        {"text":"の"},
-        {"text":"光","reading":"ひかり"},
-        {"text":"。すばらしい"},
-        {"text":"日","reading":"ひ"},
-        {"text":"だ！"}
-      ],
-      "en": "Frost and sunshine; a wonderful day!"
     }
   },
   {
@@ -1169,8 +1124,8 @@
         {"text":"のなかに\n"},
         {"text":"恋","reading":"こい"},
         {"text":"が"},
-        {"text":"芽生","reading":"めば"},
-        {"text":"えた。"}
+        {"text":"咲","reading":"さ"},
+        {"text":"きひらいた。"}
       ],
       "en": "In the wonderful month of May,\nwhen all the buds were bursting,\nthere in my heart\nlove came into bloom."
     }
@@ -1210,25 +1165,25 @@
     },
     "translation": {
       "ja": [
-        {"text":"わたしはそれを"},
+        {"text":"わたしはそれらを"},
         {"text":"愛","reading":"あい"},
-        {"text":"し、それに"},
-        {"text":"耳","reading":"みみ"},
-        {"text":"をすます。\n"},
+        {"text":"し、それらを"},
+        {"text":"聞","reading":"き"},
+        {"text":"く。\n"},
         {"text":"風","reading":"かぜ"},
-        {"text":"のざわめきに、\n"},
+        {"text":"のざわめきを、\n"},
         {"text":"泉","reading":"いずみ"},
-        {"text":"のささやきに、\n"},
+        {"text":"のささやきを、\n"},
         {"text":"子羊","reading":"こひつじ"},
         {"text":"の"},
         {"text":"鳴","reading":"な"},
         {"text":"き"},
         {"text":"声","reading":"ごえ"},
-        {"text":"に"},
-        {"text":"耳","reading":"みみ"},
-        {"text":"をすますように。"}
+        {"text":"を"},
+        {"text":"聞","reading":"き"},
+        {"text":"くように。"}
       ],
-      "en": "I love them, I listen to them,\nas I listen to the murmur of the wind,\nthe whispering of the fountain\nor the bleating of the lamb."
+      "en": "I love them, I hear them,\nas I hear the murmur of the wind,\nthe whispering of the fountain\nor the bleating of the lamb."
     }
   }
 ]

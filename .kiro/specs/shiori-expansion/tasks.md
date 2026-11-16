@@ -31,17 +31,26 @@ Balance (5.1): each candidates PR lists the batch's spread by region, era and au
 - [x] E1 `npm run content:promote -- <ids>` (`scripts/shiori-promote.mjs`, `src/shared/shiori/promote.ts`). It moves named candidates to the end of `approved.json`, unchanged. It validates both lists before and after, and refuses ids that are not candidates or are already approved. Tests: `promote.test.ts`.
 - [x] E2 This plan.
 - [x] E3 Data format and display for originals in other languages, and kuromoji as a development dependency for the readings check (PR #35, merged after PR #34).
-- [ ] E4 Candidates PR for batch 1: 22 entries in `candidates.json` (6 Japanese, 5 English, 11 in other languages: classical Chinese 3, French 2, German 2, Italian, Latin, Russian, Spanish). Women: 5 of 22.
-  - Fewer than the 30 aimed at, because the criteria were not relaxed. Left out at the rights screen: Robert Frost (Japan), 金子みすゞ (US publication 1984), 智恵子抄 (US publication 1941). Left out for source or selection:
-    - 古今和歌集仮名序 (the transcription names no base edition);
-    - 寺田寅彦「天災は忘れた頃に来る」 (not in his writings);
-    - Rilke "Herbsttag" (an address to God);
-    - Teasdale "There Will Come Soft Rains" (a war poem);
-    - Keats "To Autumn" and Virgil (an excerpt would cut a sentence);
-    - Blake (the edition at hand lacks the poem);
-    - Bécquer (the transcription has a likely error that could not be checked against the scan).
-  - Each original was compared with its downloaded edition text, whitespace aside. Every kuromoji difference was decided in context. Next: Kiro review, the user's content check, then the approval PR with `content:promote`.
-
+- [ ] E4 Candidates PR for batch 1: 21 entries in `candidates.json`.
+  - Spread of the batch:
+    - **Original language:** Japanese 6, English 5; other languages 10 (classical Chinese 3, French 2, German 2, Italian, Latin, Spanish).
+    - **Region:** Japan 6, China 3, UK 2, US 2, Canada 1, France 2, Germany 2, Italy 1, ancient Rome 1, Spain 1. That is Europe and North America 12, East Asia 9; none from South or Southeast Asia, the Middle East, Africa, Latin America or Oceania.
+    - **Era:** ancient 1, 8th century 3, 11th 1, 14th 1, 18th 1, 19th 9, early 20th 5.
+    - **Gender:** women 5, men 16.
+    - **Themes:** spring or the turning of the seasons in 6 entries; later batches should vary this.
+  - Fewer than the 30 aimed at. Partly because the criteria were not relaxed, and partly by search scope: no haiku (Bashō, Issa, Shiki) and no further 方丈記 passages were sought in this batch, so 21 is not the limit of eligible material. Left out:
+    - **Rights:** Robert Frost (Japan); 金子みすゞ (US publication 1984); 智恵子抄 (US publication 1941); Pushkin "Winter Morning" (the text at hand is a 1948 Soviet edition whose editing could not be cleared; unclear means out).
+    - **Source or selection:**
+      - 古今和歌集仮名序 (the transcription names no base edition);
+      - 寺田寅彦「天災は忘れた頃に来る」 (not in his writings);
+      - Rilke "Herbsttag" (an address to God);
+      - Teasdale "There Will Come Soft Rains" (a war poem);
+      - Keats "To Autumn" and Virgil (an excerpt would cut a sentence);
+      - Blake (the edition at hand lacks the poem);
+      - Bécquer (the transcription has a likely error that could not be checked against the scan).
+  - Each original was compared with the transcription of its named edition (Aozora Bunko, Project Gutenberg, Wikisource), whitespace aside, not with scans. Every kuromoji difference was decided in context.
+  - Display: each other-language original and 枕草子 were checked opened at 375 px and 1280 px on a local build with the candidates swapped in temporarily: every glyph shows, nothing overflows. The くの字点 in やう〳〵 shows as a slanted mark in horizontal text, as in the edition.
+  - Next: Kiro delta review, the user's content check, then the approval PR with `content:promote`.
 ## Decisions (user, 2026-11-16)
 1. Originals in languages other than Japanese and English are allowed; the UI stays ja/en. ADR-003 "追記：原文の言語".
 2. The first batch is about 30 candidates; later sizes follow the results.
