@@ -7,7 +7,7 @@ import { shioriBackgroundCandidates } from "@/server/services/shiori-backgrounds
 import { t } from "@/shared/i18n/messages";
 import { SHIORI_BACKING, pickBackground } from "@/shared/shiori/backgrounds";
 import { SHIORI_ENTRIES, shioriAvailable } from "@/shared/shiori/entries";
-import { pickEntry, shioriView } from "@/shared/shiori/pick";
+import { languageName, pickEntry, shioriView } from "@/shared/shiori/pick";
 import { RubyText } from "../_components/ruby-text";
 import { BrandHeader, Shell } from "../_components/shell";
 import { ShioriStage } from "./shiori-stage";
@@ -79,11 +79,11 @@ async function ShioriScreen({ searchParams }: Pick<PageProps<"/shiori">, "search
             {view.translated ? (
               <details className="mt-5 border-t border-stone-300 pt-3 text-xs text-stone-700">
                 <summary className="cursor-pointer">
-                  {t(locale, "shioriTranslatedFrom", { lang: t(locale, `languageName_${view.original.language}`) })}
+                  {t(locale, "shioriTranslatedFrom", { lang: languageName(view.original.language, locale, { ja: t(locale, "languageName_ja"), en: t(locale, "languageName_en") }) })}
                   <span className="mx-1">·</span>
                   {t(locale, "showOriginal")}
                 </summary>
-                <p lang={view.original.language} className="mt-3 whitespace-pre-line text-sm leading-loose text-stone-700">
+                <p lang={view.original.language} dir={view.original.dir} className="mt-3 whitespace-pre-line text-sm leading-loose text-stone-700">
                   <RubyText segments={view.original.text} />
                 </p>
               </details>

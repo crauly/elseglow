@@ -16,7 +16,8 @@
     "db:promote-admin": "tsx db/promote-admin-cli.ts",
     "db:verify-shared": "tsx db/verify-cli.ts",
     "content:format": "tsx scripts/shiori-content.mjs",
-    "content:promote": "tsx scripts/shiori-promote.mjs"
+    "content:promote": "tsx scripts/shiori-promote.mjs",
+    "content:readings": "tsx scripts/shiori-readings.mjs"
   },
   "dependencies": {
     "@noble/curves": "2.4.0",
@@ -36,6 +37,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "kuromoji": "0.1.2",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",
