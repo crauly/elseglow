@@ -66,5 +66,10 @@ export function shioriView(entry: ShioriEntry, locale: Language): ShioriView {
  */
 export function languageName(tag: string, locale: Language, catalog: { ja: string; en: string }): string {
   if (tag === "ja" || tag === "en") return catalog[tag];
-  return new Intl.DisplayNames([locale], { type: "language" }).of(tag) ?? tag;
+  try {
+    return new Intl.DisplayNames([locale], { type: "language" }).of(new Intl.Locale(tag).baseName) ?? tag;
+  } catch {
+    // A tag the runtime cannot name still shows, as the tag itself, rather than breaking the page.
+    return tag;
+  }
 }

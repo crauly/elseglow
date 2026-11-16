@@ -25,12 +25,14 @@ kuromoji.builder({ dicPath }).build((error, tokenizer) => {
     for (const [field, segments] of Object.entries({ text: view.text, author: view.author, work: view.work, era: view.era })) {
       const text = segments.map((segment) => segment.text).join("");
       const tokens = tokenizer.tokenize(text);
-      const owner = tokens.flatMap((token, index) => Array.from(token.surface_form, () => index));
+      // One slot per UTF-16 code unit, the same unit as `.length` and `at` below, so characters
+      // outside the Basic Multilingual Plane (for example 𠮷) keep the offsets aligned.
+      const owner = tokens.flatMap((token, index) => Array.from({ length: token.surface_form.length }, () => index));
       let at = 0;
       for (const segment of segments) {
         if (segment.reading) {
           total++;
-          const covering = [...new Set(Array.from(segment.text, (_, i) => owner[at + i]))].map((index) => tokens[index]);
+          const covering = [...new Set(Array.from({ length: segment.text.length }, (_, i) => owner[at + i]))].map((index) => tokens[index]);
           // Where the first token covering this segment starts in the text.
           const tokenStart = owner.indexOf(owner[at]);
           const surface = covering.map((token) => token.surface_form).join("");

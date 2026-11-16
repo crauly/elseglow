@@ -36,15 +36,19 @@ const common = {
   }),
 };
 
-/** A canonical BCP 47 tag other than ja and en, e.g. zh, fr, la, grc (ADR-003 "追記：原文の言語"). */
+/**
+ * A canonical BCP 47 tag other than ja and en, e.g. zh, fr, la, grc, zh-Hant (ADR-003 "追記：原文の言語").
+ * Only language, script, region and variant: extension and private-use parts (-u-, -t-, -x-) say
+ * nothing about the language of the words and cannot be named for the reader.
+ */
 export const otherLanguageSchema = z.string().refine((tag) => {
   if (tag === "ja" || tag === "en") return false;
   try {
-    return Intl.getCanonicalLocales(tag)[0] === tag;
+    return Intl.getCanonicalLocales(tag)[0] === tag && new Intl.Locale(tag).baseName === tag;
   } catch {
     return false;
   }
-}, "a canonical BCP 47 language tag other than ja and en");
+}, "a canonical BCP 47 language tag other than ja and en, without extensions");
 
 /**
  * The words as written and their translations into the UI languages (ADR-003 4.4 and "追記：原文の言語").

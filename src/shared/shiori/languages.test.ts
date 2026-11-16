@@ -19,7 +19,7 @@ describe("schema for other-language originals", () => {
   it.each(["la", "fr", "zh", "zh-Hant", "grc", "ar"])("accepts the canonical tag %s", (tag) => {
     expect(parse(other(tag)).success).toBe(true);
   });
-  it.each(["ja", "en", "LA", "zh_TW", "zh-hant", "not a tag", ""])("refuses %j", (tag) => {
+  it.each(["ja", "en", "LA", "zh_TW", "zh-hant", "not a tag", "", "fr-x-test", "ar-u-nu-latn", "la-t-en"])("refuses %j", (tag) => {
     expect(parse(other(tag)).success).toBe(false);
   });
   it("needs both translations, Japanese with readings", () => {
@@ -63,5 +63,8 @@ describe("display of other-language originals", () => {
     expect(languageName("la", "ja", catalog)).toBe("ラテン語");
     expect(languageName("la", "en", { ja: "Japanese", en: "English" })).toBe("Latin");
     expect(languageName("zh-Hant", "en", { ja: "Japanese", en: "English" })).toBe("Traditional Chinese");
+    // Never throws, even for a tag the schema would refuse.
+    expect(languageName("ar-u-nu-latn", "en", { ja: "Japanese", en: "English" })).toBe("Arabic");
+    expect(languageName("not a tag", "en", { ja: "Japanese", en: "English" })).toBe("not a tag");
   });
 });
