@@ -1,4 +1,10 @@
 # 言の葉のしおり: growing to about 1,000 entries
+
+> **Stopped by the user's decision of 2026-11-16** (ADR-003 "追記：運用").
+> - The content stays in the current JSON files. No further development and no new collection of words.
+> - Task E4 is on hold: the 21 candidates from PR #36 stay in `candidates.json` and are not published. No further research, changes or approval requests until the user says otherwise.
+> - A PR that would publish unapproved words is not merged. The rest of this file is the record of what was planned and done.
+
 Design sources:
 - User request, 2026-11-16: grow the words to about 1,000, in stages. Unapproved words are never published.
 - `docs/adr/ADR-003-kotonoha-shiori.md`: 4.4 (originals in ja or en only), 5.1 selection, 5.2 sources, 5.3 translation, 5.4 rights, 5.5 approval, 8.3 (the user checks translations and rights), and the addenda on ruby and content management.
@@ -31,7 +37,7 @@ Balance (5.1): each candidates PR lists the batch's spread by region, era and au
 - [x] E1 `npm run content:promote -- <ids>` (`scripts/shiori-promote.mjs`, `src/shared/shiori/promote.ts`). It moves named candidates to the end of `approved.json`, unchanged. It validates both lists before and after, and refuses ids that are not candidates or are already approved. Tests: `promote.test.ts`.
 - [x] E2 This plan.
 - [x] E3 Data format and display for originals in other languages, and kuromoji as a development dependency for the readings check (PR #35, merged after PR #34).
-- [ ] E4 Candidates PR for batch 1: 21 entries in `candidates.json`.
+- [x] E4 Candidates PR for batch 1: 21 entries in `candidates.json` (PR #36, merged). On hold since 2026-11-16: not to be promoted, changed or put up for approval until the user says so.
   - Spread of the batch:
     - **Original language:** Japanese 6, English 5; other languages 10 (classical Chinese 3, French 2, German 2, Italian, Latin, Spanish).
     - **Region:** Japan 6, China 3, UK 2, US 2, Canada 1, France 2, Germany 2, Italy 1, ancient Rome 1, Spain 1. That is Europe and North America 12, East Asia 9; none from South or Southeast Asia, the Middle East, Africa, Latin America or Oceania.
@@ -50,7 +56,7 @@ Balance (5.1): each candidates PR lists the batch's spread by region, era and au
       - Bécquer (the transcription has a likely error that could not be checked against the scan).
   - Each original was compared with the transcription of its named edition (Aozora Bunko, Project Gutenberg, Wikisource), whitespace aside, not with scans. Every kuromoji difference was decided in context.
   - Display: each other-language original and 枕草子 were checked opened at 375 px and 1280 px on a local build with the candidates swapped in temporarily: every glyph shows, nothing overflows. The くの字点 in やう〳〵 shows as a slanted mark in horizontal text, as in the edition.
-  - Next: Kiro delta review, the user's content check, then the approval PR with `content:promote`.
+  - Next steps were stopped by the user's decision of 2026-11-16 (see the note at the top).
 ## Decisions (user, 2026-11-16)
 1. Originals in languages other than Japanese and English are allowed; the UI stays ja/en. ADR-003 "追記：原文の言語".
 2. The first batch is about 30 candidates; later sizes follow the results.
