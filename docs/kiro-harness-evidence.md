@@ -561,3 +561,47 @@ Final check on a local migrated database (`main` built, `next start`, Playwright
 | Post screen (SB-15) | おまかせ and the 6 post backgrounds, unchanged |
 
 Not verified: the hosted deployment (not deployed).
+
+## 2026-11-16: 言の葉のしおり fade, readings (ruby) and content files
+
+Three user requests, each delivered as one PR through the normal cycle: spec, implementation, `elseglow-reviewer`, Codex, CI `validate` and `merge-pr.mjs`.
+
+| PR | What | Review rounds | Merged |
+|---|---|---|---|
+| #29 | Fade in on display; fade out before the next word. Spec `.kiro/specs/shiori-backgrounds/tasks.md` part 3 | CHANGES_REQUESTED on 14f5397 (a pending navigation that was not cancelled; no recovery if the next page never arrived), fixed; delta APPROVED on 228a141 | 1db0662 (head 228a141) |
+| #30 | Readings as `segments: [{ text, reading? }]` with `<ruby>`/`<rt>`. Spec `.kiro/specs/shiori-ruby/tasks.md`; ADR-003 "追記：ルビ" | CHANGES_REQUESTED on 53854f3 (入 in しみ入蝉 must read いる), fixed; delta APPROVED on db2e4dc; after the user's reading decisions, delta APPROVED on f22793c | 021eb96 (head f22793c) |
+| #31 | Entries moved from code to `content/shiori/approved.json`; `candidates.json` never read by the app. Spec `.kiro/specs/shiori-content/tasks.md`; ADR-003 "追記：コンテンツ管理" | APPROVED on b5d9f66 with minor points, fixed; delta APPROVED on aa9219b | 63d9d11 (head aa9219b) |
+
+Codex completed with no findings on each merged head, and CI `validate` passed on each.
+
+User approvals:
+- PR #30 readings:
+  - The user decided 本性 ほんしょう, kept 紫水晶 むらさきずいしょう, chose modern kana for classical texts, and added readings to the era names ("日本語の漢字すべてにルビ").
+  - The user then approved the final readings for head f22793c. The approval is recorded as a PR comment, and the final readings table is posted on the PR.
+- PR #31: the content is unchanged. The parsed `approved.json` is deep-equal to `SHIORI_ENTRIES` on 021eb96, so no new content approval was needed.
+- 2026-11-16: no approval-path change for `approved.json` for now. Adding or changing a published entry still needs the user's explicit approval of the PR's current head (ADR-003 5.5).
+
+Verification:
+
+| What | Result | How it was verified |
+|---|---|---|
+| Fade timing (#29, production build) | The words fade in over 0.7 s; the background fades in once its image has loaded. "Another" fades out over 0.45 s, and the next word arrives at about 0.54 s | Opacity sampled each animation frame (Playwright MCP) |
+| Fade edge cases (#29) | Ctrl-click opens a new tab without a fade. With reduced motion: no animation and a 79 ms switch. Another link or Back during the fade-out wins. With the next request blocked, the page recovers after about 8.5 s | Playwright MCP |
+| Readings cross-check (#30) | kuromoji (IPADIC, outside the project): 162 readings, 20 different. 18 were analyser misses; the other 2 were choices left to the user | Script output, `.kiro/workflow-output/kuromoji-check.txt` |
+| Readings by hand (#30) | `elseglow-reviewer` read all 162 and found one error (入), which was fixed | Review report on PR #30 |
+| Ruby layout (#30) | Across all 15 entries in ja and en, with the original open, no reading touches the line above (smallest gap 4 px); no horizontal overflow at 375 px | DOM boxes measured with Playwright MCP |
+| Content guard (#31) | The guard test fails for a direct import of `candidates.json`, a joined path to it, and a joined path to the content directory. The formatter refuses a duplicate id and leaves the file unchanged | Mutation scripts; each file restored and `git diff` clean |
+| Scale (#31) | With 1,000 synthetic entries: file 1.7 MB; load and validation 246 ms (159 ms with 15); `tsc` 4.4 s (3.2 s with 15) | Script output; original restored |
+| Production build (#31) | 90 requests: all 15 entries, ruby in all 90, 5 backgrounds; no content string in `.next/static` | `curl` and `grep` |
+
+| Check | Command | Result |
+|---|---|---|
+| Unit | `npm test` | #29: 22 files, 282 passed. #30: 23 files, 324 passed. #31: 24 files, 331 passed |
+| Integration | `TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres npm run test:integration` | 17 files, 250 passed (#29 first commit, #31 first commit) |
+| Types / lint / build | `npm run typecheck`, `npx eslint src db tests scripts`, `npm run build` | exit 0 / clean / succeeded on each head |
+
+Housekeeping:
+- The owner connection file used for migration 0008 was deleted on 2026-11-16 with the user's consent.
+- A local development database `elseglow_dev` on the disposable test container and a gitignored `.env.local` were set up so that `npm run dev` starts. Nothing shared was touched.
+
+Not done: deployment (held by the user).
