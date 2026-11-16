@@ -9,12 +9,16 @@ The words shown on `/shiori` (ADR-003, `docs/adr/ADR-003-kotonoha-shiori.md`). C
 
 Both files use the same entry format (`shioriEntrySchema` in `src/shared/shiori/entries.ts`):
 - `id`: stable, URL-safe.
-- `original`: the language (`ja` or `en`) and the words as written. Japanese is stored as ruby segments (`segments: [{ text, reading? }]`), English as `text`.
-- `translation`: the words in the other language. Ruby segments if Japanese, text if English.
+- `original`: the language and the words as written.
+  - Japanese is stored as ruby segments (`segments: [{ text, reading? }]`), English as `text`.
+  - Any other language: a canonical BCP 47 tag (for example `la`, `zh-Hant`), the words as `text`, and `dir: "rtl"` for right-to-left scripts. No readings.
+- `translation`: for a Japanese or English original, the words in the other UI language (ruby segments if Japanese, text if English). For any other original, both: `{ ja: segments, en: text }`, each made directly from the original, never one from the other.
 - `author`, `work`, `era`: `ja` as ruby segments, `en` as text.
-- `record`: where in the work (`locator`), the edition checked (`edition`), the date checked (`checkedOn`), the rights basis (`rights`) and who translated (`translator`).
+- `record`: where in the work (`locator`), the edition checked (`edition`), the date checked (`checkedOn`), the rights basis (`rights`) and who translated (`translator`). `translationCheck` records how the translations were checked and any reference edition or dictionary; it is required when the original is neither Japanese nor English.
 
 Rules for Japanese text, checked by tests: every kanji has a reading in hiragana, compounds are one unit at their natural reading, and kana, punctuation and line breaks have none. Classical texts use modern kana in the readings.
+
+`npm run content:readings` (default: candidates; `-- approved` for the published file) lists every reading that differs from the kuromoji analyser. It never decides: each difference, and each reading it agrees with, is confirmed in context.
 
 ## From candidate to approved
 

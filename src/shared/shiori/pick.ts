@@ -21,34 +21,55 @@ export type ShioriView = {
   textLanguage: Language;
   /** True when `text` is a translation; the original is then offered alongside. */
   translated: boolean;
-  original: { text: RubySegment[]; language: Language };
+  /** The original: its text, its BCP 47 language tag and, for right-to-left scripts, `dir`. */
+  original: { text: RubySegment[]; language: string; dir?: "rtl" };
   author: RubySegment[];
   work: RubySegment[];
   era: RubySegment[];
 };
 
 type JapaneseOriginal = Extract<ShioriEntry, { original: { language: "ja" } }>;
+type EnglishOriginal = Extract<ShioriEntry, { original: { language: "en" } }>;
 const isJapaneseOriginal = (entry: ShioriEntry): entry is JapaneseOriginal => entry.original.language === "ja";
+const isEnglishOriginal = (entry: ShioriEntry): entry is EnglishOriginal => entry.original.language === "en";
 
-/** The Japanese and English sides of an entry, Japanese with readings (ruby.ts). */
-function sides(entry: ShioriEntry): { ja: RubySegment[]; en: RubySegment[] } {
-  if (isJapaneseOriginal(entry)) return { ja: entry.original.segments, en: withoutRuby(entry.translation) };
-  return { ja: entry.translation, en: withoutRuby(entry.original.text) };
+/** The Japanese and English texts of an entry (Japanese with readings, ruby.ts) and its original. */
+function sides(entry: ShioriEntry): { ja: RubySegment[]; en: RubySegment[]; original: ShioriView["original"] } {
+  if (isJapaneseOriginal(entry)) return { ja: entry.original.segments, en: withoutRuby(entry.translation), original: { text: entry.original.segments, language: "ja" } };
+  if (isEnglishOriginal(entry)) {
+    const en = withoutRuby(entry.original.text);
+    return { ja: entry.translation, en, original: { text: en, language: "en" } };
+  }
+  const { language, text, dir } = entry.original;
+  return { ja: entry.translation.ja, en: withoutRuby(entry.translation.en), original: { text: withoutRuby(text), language, ...(dir ? { dir } : {}) } };
 }
 
-/** What the page shows for one entry in one UI language (ADR-003 4.3, 4.4). */
+/** What the page shows for one entry in one UI language (ADR-003 4.3, 4.4, "追記：原文の言語"). */
 export function shioriView(entry: ShioriEntry, locale: Language): ShioriView {
-  const translated = entry.original.language !== locale;
   const text = sides(entry);
   const name = (value: ShioriEntry["author"]) => (locale === "ja" ? value.ja : withoutRuby(value.en));
   return {
     id: entry.id,
     text: text[locale],
     textLanguage: locale,
-    translated,
-    original: { text: text[entry.original.language], language: entry.original.language },
+    translated: entry.original.language !== locale,
+    original: text.original,
     author: name(entry.author),
     work: name(entry.work),
     era: name(entry.era),
   };
+}
+
+/**
+ * The name of a language in the reader's language. Japanese and English come from the message
+ * catalog; every other BCP 47 tag is named by the runtime's Unicode data (Intl.DisplayNames).
+ */
+export function languageName(tag: string, locale: Language, catalog: { ja: string; en: string }): string {
+  if (tag === "ja" || tag === "en") return catalog[tag];
+  try {
+    return new Intl.DisplayNames([locale], { type: "language" }).of(new Intl.Locale(tag).baseName) ?? tag;
+  } catch {
+    // A tag the runtime cannot name still shows, as the tag itself, rather than breaking the page.
+    return tag;
+  }
 }

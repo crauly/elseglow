@@ -28,16 +28,45 @@ const common = {
     rights: text,
     /** Who made the translation, and from which text. */
     translator: text,
+    /**
+     * How the translations were checked against the original, and any reference edition or
+     * dictionary used ("追記：原文の言語"). Required when the original is neither Japanese nor English.
+     */
+    translationCheck: text.optional(),
   }),
 };
 
 /**
- * The words as written, in Japanese or English only (ADR-003 4.4), and their translation into the
- * other UI language. Whichever side is Japanese is stored as ruby segments, never twice.
+ * A canonical BCP 47 tag other than ja and en, e.g. zh, fr, la, grc, zh-Hant (ADR-003 "追記：原文の言語").
+ * Only language, script, region and variant: extension and private-use parts (-u-, -t-, -x-) say
+ * nothing about the language of the words and cannot be named for the reader.
+ */
+export const otherLanguageSchema = z.string().refine((tag) => {
+  if (tag === "ja" || tag === "en") return false;
+  try {
+    return Intl.getCanonicalLocales(tag)[0] === tag && new Intl.Locale(tag).baseName === tag;
+  } catch {
+    return false;
+  }
+}, "a canonical BCP 47 language tag other than ja and en, without extensions");
+
+/**
+ * The words as written and their translations into the UI languages (ADR-003 4.4 and "追記：原文の言語").
+ * Japanese is always stored as ruby segments, and no text is stored twice:
+ * - a Japanese original carries the English translation;
+ * - an English original carries the Japanese translation;
+ * - an original in any other language carries both translations, made directly from it, and the
+ *   record says how they were checked. `dir` marks a right-to-left script.
  */
 export const shioriEntrySchema = z.union([
   z.strictObject({ ...common, original: z.strictObject({ language: z.literal("ja"), segments: rubyTextSchema }), translation: text }),
   z.strictObject({ ...common, original: z.strictObject({ language: z.literal("en"), text }), translation: rubyTextSchema }),
+  z.strictObject({
+    ...common,
+    original: z.strictObject({ language: otherLanguageSchema, text, dir: z.literal("rtl").optional() }),
+    translation: z.strictObject({ ja: rubyTextSchema, en: text }),
+    record: common.record.extend({ translationCheck: text }),
+  }),
 ]);
 export type ShioriEntry = z.infer<typeof shioriEntrySchema>;
 
