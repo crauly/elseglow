@@ -30,8 +30,17 @@ Balance (5.1): each candidates PR lists the batch's spread by region, era and au
 ## Tasks
 - [x] E1 `npm run content:promote -- <ids>` (`scripts/shiori-promote.mjs`, `src/shared/shiori/promote.ts`). It moves named candidates to the end of `approved.json`, unchanged. It validates both lists before and after, and refuses ids that are not candidates or are already approved. Tests: `promote.test.ts`.
 - [x] E2 This plan.
-- [ ] E3 Data format and display for originals in other languages, and kuromoji as a development dependency for the readings check (separate PR, after the ADR-003 revision is approved).
-- [ ] E4 Candidates PR for batch 1 (about 30 entries).
+- [x] E3 Data format and display for originals in other languages, and kuromoji as a development dependency for the readings check (PR #35, merged after PR #34).
+- [ ] E4 Candidates PR for batch 1: 22 entries in `candidates.json` (6 Japanese, 5 English, 11 in other languages: classical Chinese 3, French 2, German 2, Italian, Latin, Russian, Spanish). Women: 5 of 22.
+  - Fewer than the 30 aimed at, because the criteria were not relaxed. Left out at the rights screen: Robert Frost (Japan), 金子みすゞ (US publication 1984), 智恵子抄 (US publication 1941). Left out for source or selection:
+    - 古今和歌集仮名序 (the transcription names no base edition);
+    - 寺田寅彦「天災は忘れた頃に来る」 (not in his writings);
+    - Rilke "Herbsttag" (an address to God);
+    - Teasdale "There Will Come Soft Rains" (a war poem);
+    - Keats "To Autumn" and Virgil (an excerpt would cut a sentence);
+    - Blake (the edition at hand lacks the poem);
+    - Bécquer (the transcription has a likely error that could not be checked against the scan).
+  - Each original was compared with its downloaded edition text, whitespace aside. Every kuromoji difference was decided in context. Next: Kiro review, the user's content check, then the approval PR with `content:promote`.
 
 ## Decisions (user, 2026-11-16)
 1. Originals in languages other than Japanese and English are allowed; the UI stays ja/en. ADR-003 "追記：原文の言語".
