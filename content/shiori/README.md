@@ -21,7 +21,9 @@ Rules for Japanese text, checked by tests: every kanji has a reading in hiragana
 The criteria and checks of ADR-003 5.1–5.5 apply unchanged:
 1. Add the entry to `candidates.json`, with the original compared character by character with a primary edition and the rights basis recorded.
 2. The user checks the source, the translation, the rights basis and the readings.
-3. A data PR moves the entry from `candidates.json` to `approved.json`. The user's approval of that content is recorded on the PR for its current head, and the PR then merges through the normal gate.
+3. A data PR moves the entry from `candidates.json` to `approved.json` with `npm run content:promote -- <id> [<id> ...]`. The command moves entries unchanged and refuses an id that is not a candidate or is already approved. The user's explicit approval of that content is recorded on the PR for its current head, and the PR then merges through the normal gate. A new push needs a new approval.
+
+The batch plan for growing to about 1,000 entries is in `.kiro/specs/shiori-expansion/tasks.md`.
 
 Only `src/shared/shiori/entries.ts` loads content, and only `approved.json`; a test enforces this. A malformed `approved.json` stops every page, not only `/shiori`, because the top bar asks whether the page is available. The tests and the build catch this before a merge, and nothing malformed is ever shown.
 
