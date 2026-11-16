@@ -27,7 +27,12 @@ The criteria and checks of ADR-003 5.1–5.5 apply unchanged:
 2. The user checks the source, the translation, the rights basis and the readings.
 3. A data PR moves the entry from `candidates.json` to `approved.json` with `npm run content:promote -- <id> [<id> ...]`. The command moves entries unchanged and refuses an id that is not a candidate or is already approved. The user's explicit approval of that content, with its date and the PR's current head, is recorded on the PR. The PR then merges through the normal gate. A new push needs a new approval. The gate does not check this record, so it is mandatory for every PR that touches `approved.json`.
 
-The batch plan for growing to about 1,000 entries is in `.kiro/specs/shiori-expansion/tasks.md`.
+## Current status (ADR-003 "追記：運用", 2026-11-16)
+
+- The content stays in these JSON files. No further development and no new collection of words.
+- The 21 candidates added by PR #36 stay in `candidates.json` and are not published. They get no further research, changes or approval requests until the user says otherwise.
+- A PR that would publish unapproved words is not merged. A PR that changes `approved.json` still needs the user's recorded approval of its current head.
+- The batch plan in `.kiro/specs/shiori-expansion/tasks.md` is stopped and kept as a record.
 
 Only `src/shared/shiori/entries.ts` loads content, and only `approved.json`; a test enforces this. A malformed `approved.json` stops every page, not only `/shiori`, because the top bar asks whether the page is available. The tests and the build catch this before a merge, and nothing malformed is ever shown.
 
