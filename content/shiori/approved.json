@@ -797,5 +797,796 @@
       "rights": "Author died 1882; first published 1836. Public domain in Japan and the US (ADR-003 5.4).",
       "translator": "Elseglow (Kiro draft, pending the user's check)"
     }
+  },
+  {
+    "id": "yosano-kiyomizu",
+    "author": {
+      "ja": [
+        {"text":"与謝野","reading":"よさの"},
+        {"text":"晶子","reading":"あきこ"}
+      ],
+      "en": "Yosano Akiko"
+    },
+    "work": {
+      "ja": [
+        {"text":"みだれ"},
+        {"text":"髪","reading":"がみ"}
+      ],
+      "en": "Midaregami (Tangled Hair)"
+    },
+    "era": {
+      "ja": [
+        {"text":"明治","reading":"めいじ"},
+        {"text":"時代","reading":"じだい"}
+      ],
+      "en": "Meiji period, early 20th century"
+    },
+    "record": {
+      "locator": "清水へ祇園をよぎる桜月夜（一首）",
+      "edition": "青空文庫 図書カード51307（底本：みだれ髪 新潮文庫、新潮社 2000。底本の親本：名著複刻全集 近代文学館 1968。初版 東京新詩社・伊藤文友館 1901）",
+      "rights": "Author died 1942; first published 1901. Public domain in Japan and the US (ADR-003 5.4).",
+      "checkedOn": "2026-11-16",
+      "translator": "Elseglow (Kiro draft, pending the user's check)"
+    },
+    "original": {
+      "language": "ja",
+      "segments": [
+        {"text":"清水","reading":"きよみず"},
+        {"text":"へ"},
+        {"text":"祇園","reading":"ぎおん"},
+        {"text":"をよぎる"},
+        {"text":"桜月夜","reading":"さくらづきよ"},
+        {"text":"こよひ"},
+        {"text":"逢","reading":"あ"},
+        {"text":"ふ"},
+        {"text":"人","reading":"ひと"},
+        {"text":"みなうつくしき"}
+      ]
+    },
+    "translation": "Crossing Gion on the way to Kiyomizu\nin the moonlit night of cherry blossoms,\neveryone I meet tonight is beautiful."
+  },
+  {
+    "id": "miyazawa-chumon-jo",
+    "author": {
+      "ja": [
+        {"text":"宮沢","reading":"みやざわ"},
+        {"text":"賢治","reading":"けんじ"}
+      ],
+      "en": "Miyazawa Kenji"
+    },
+    "work": {
+      "ja": [
+        {"text":"注文","reading":"ちゅうもん"},
+        {"text":"の"},
+        {"text":"多","reading":"おお"},
+        {"text":"い"},
+        {"text":"料理店","reading":"りょうりてん"}
+      ],
+      "en": "The Restaurant of Many Orders"
+    },
+    "era": {
+      "ja": [
+        {"text":"大正","reading":"たいしょう"},
+        {"text":"時代","reading":"じだい"}
+      ],
+      "en": "Taishō period, early 20th century"
+    },
+    "record": {
+      "locator": "序（冒頭の一文）",
+      "edition": "青空文庫 図書カード43735（底本：宮沢賢治全集8 ちくま文庫、筑摩書房 1986。初版 杜陵出版部・東京光原社 1924）",
+      "rights": "Author died 1933; first published 1924. Public domain in Japan and the US (ADR-003 5.4).",
+      "checkedOn": "2026-11-16",
+      "translator": "Elseglow (Kiro draft, pending the user's check)"
+    },
+    "original": {
+      "language": "ja",
+      "segments": [
+        {"text":"わたしたちは、"},
+        {"text":"氷砂糖","reading":"こおりざとう"},
+        {"text":"をほしいくらゐもたないでも、きれいにすきとほつた"},
+        {"text":"風","reading":"かぜ"},
+        {"text":"をたべ、"},
+        {"text":"桃","reading":"もも"},
+        {"text":"いろのうつくしい"},
+        {"text":"朝","reading":"あさ"},
+        {"text":"の"},
+        {"text":"日光","reading":"にっこう"},
+        {"text":"をのむことができます。"}
+      ]
+    },
+    "translation": "Even without as much rock sugar as we might want, we can eat the clean, clear wind and drink the beautiful peach-colored light of morning."
+  },
+  {
+    "id": "yagi-soboku",
+    "author": {
+      "ja": [
+        {"text":"八木","reading":"やぎ"},
+        {"text":"重吉","reading":"じゅうきち"}
+      ],
+      "en": "Yagi Jūkichi"
+    },
+    "work": {
+      "ja": [
+        {"text":"貧","reading":"まず"},
+        {"text":"しき"},
+        {"text":"信徒","reading":"しんと"}
+      ],
+      "en": "Mazushiki Shinto (A Poor Believer)"
+    },
+    "era": {
+      "ja": [
+        {"text":"昭和","reading":"しょうわ"},
+        {"text":"時代","reading":"じだい"}
+      ],
+      "en": "Shōwa period, early 20th century"
+    },
+    "record": {
+      "locator": "「素朴な琴」全文",
+      "edition": "青空文庫 図書カード542（底本：八木重吉詩集 白凰社 1969。初版 野菊社 1928）",
+      "rights": "Author died 1927; first published 1928. Public domain in Japan and the US (ADR-003 5.4).",
+      "checkedOn": "2026-11-16",
+      "translator": "Elseglow (Kiro draft, pending the user's check)"
+    },
+    "original": {
+      "language": "ja",
+      "segments": [
+        {"text":"この"},
+        {"text":"明","reading":"あか"},
+        {"text":"るさのなかへ\nひとつの"},
+        {"text":"素朴","reading":"そぼく"},
+        {"text":"な"},
+        {"text":"琴","reading":"こと"},
+        {"text":"をおけば\n"},
+        {"text":"秋","reading":"あき"},
+        {"text":"の"},
+        {"text":"美","reading":"うつ"},
+        {"text":"くしさに"},
+        {"text":"耐","reading":"た"},
+        {"text":"えかね\n"},
+        {"text":"琴","reading":"こと"},
+        {"text":"はしずかに"},
+        {"text":"鳴","reading":"な"},
+        {"text":"りいだすだろう"}
+      ]
+    },
+    "translation": "If I set a single plain koto\ninto this brightness,\nunable to bear the beauty of autumn,\nthe koto would quietly begin to sound."
+  },
+  {
+    "id": "makura-haru",
+    "author": {
+      "ja": [
+        {"text":"清少納言","reading":"せいしょうなごん"}
+      ],
+      "en": "Sei Shōnagon"
+    },
+    "work": {
+      "ja": [
+        {"text":"枕草子","reading":"まくらのそうし"}
+      ],
+      "en": "The Pillow Book"
+    },
+    "era": {
+      "ja": [
+        {"text":"平安","reading":"へいあん"},
+        {"text":"時代","reading":"じだい"}
+      ],
+      "en": "Heian period, early 11th century"
+    },
+    "record": {
+      "locator": "第一段（春はあけぼの）",
+      "edition": "Wikisource「枕草紙 (群書類從)」（群書類從 巻第四百七十九 雑部三十四）。「たな引たる」は送り仮名の「き」を省いた表記で、たなびきたると読む",
+      "rights": "Author died around 1025; written around 1000. Public domain in Japan and the US (ADR-003 5.4).",
+      "checkedOn": "2026-11-16",
+      "translator": "Elseglow (Kiro draft, pending the user's check)"
+    },
+    "original": {
+      "language": "ja",
+      "segments": [
+        {"text":"春","reading":"はる"},
+        {"text":"はあけぼの。そらはいたくかすみたるに。やう〳〵しろくなりゆく"},
+        {"text":"山","reading":"やま"},
+        {"text":"ぎはのすこしづつあかみて。むらさきだちたる"},
+        {"text":"雲","reading":"くも"},
+        {"text":"のほそくたな"},
+        {"text":"引","reading":"びき"},
+        {"text":"たるなどいとおかし。"}
+      ]
+    },
+    "translation": "In spring, the dawn. The sky is deep in haze; the rim of the hills, whitening little by little, takes on a faint red, and thin purplish clouds trail along it. That is lovely."
+  },
+  {
+    "id": "tsurezure-orifushi",
+    "author": {
+      "ja": [
+        {"text":"兼好法師","reading":"けんこうほうし"}
+      ],
+      "en": "Yoshida Kenkō"
+    },
+    "work": {
+      "ja": [
+        {"text":"徒然草","reading":"つれづれぐさ"}
+      ],
+      "en": "Tsurezuregusa (Essays in Idleness)"
+    },
+    "era": {
+      "ja": [
+        {"text":"鎌倉","reading":"かまくら"},
+        {"text":"時代","reading":"じだい"}
+      ],
+      "en": "Kamakura period, 14th century"
+    },
+    "record": {
+      "locator": "第十九段（冒頭の一文）",
+      "edition": "Wikisource「徒然草 (國文大觀)」（國文大觀 日記草子部）",
+      "rights": "Author died around 1352; written around 1330. Public domain in Japan and the US (ADR-003 5.4).",
+      "checkedOn": "2026-11-16",
+      "translator": "Elseglow (Kiro draft, pending the user's check)"
+    },
+    "original": {
+      "language": "ja",
+      "segments": [
+        {"text":"をりふしのうつりかはるこそものごとにあはれなれ。"}
+      ]
+    },
+    "translation": "The turning of the seasons is what moves us, in all things."
+  },
+  {
+    "id": "toson-hatsukoi",
+    "author": {
+      "ja": [
+        {"text":"島崎","reading":"しまざき"},
+        {"text":"藤村","reading":"とうそん"}
+      ],
+      "en": "Shimazaki Tōson"
+    },
+    "work": {
+      "ja": [
+        {"text":"若菜集","reading":"わかなしゅう"}
+      ],
+      "en": "Wakanashū (Young Herbs)"
+    },
+    "era": {
+      "ja": [
+        {"text":"明治","reading":"めいじ"},
+        {"text":"時代","reading":"じだい"}
+      ],
+      "en": "Meiji period, late 19th century"
+    },
+    "record": {
+      "locator": "「初恋」第一連",
+      "edition": "青空文庫 図書カード1508（底本：藤村詩集 新潮文庫、新潮社 1968。初版 春陽堂 1897）",
+      "rights": "Author died 1943; first published 1897. Public domain in Japan and the US (ADR-003 5.4).",
+      "checkedOn": "2026-11-16",
+      "translator": "Elseglow (Kiro draft, pending the user's check)"
+    },
+    "original": {
+      "language": "ja",
+      "segments": [
+        {"text":"まだあげ"},
+        {"text":"初","reading":"そ"},
+        {"text":"めし"},
+        {"text":"前髪","reading":"まえがみ"},
+        {"text":"の\n"},
+        {"text":"林檎","reading":"りんご"},
+        {"text":"のもとに"},
+        {"text":"見","reading":"み"},
+        {"text":"えしとき\n"},
+        {"text":"前","reading":"まえ"},
+        {"text":"にさしたる"},
+        {"text":"花櫛","reading":"はなぐし"},
+        {"text":"の\n"},
+        {"text":"花","reading":"はな"},
+        {"text":"ある"},
+        {"text":"君","reading":"きみ"},
+        {"text":"と"},
+        {"text":"思","reading":"おも"},
+        {"text":"ひけり"}
+      ]
+    },
+    "translation": "When you appeared beneath the apple tree,\nyour forelock newly put up,\nwith the flowered comb set in front,\nI thought of you as one with the bloom of flowers."
+  },
+  {
+    "id": "wordsworth-daffodils",
+    "author": {
+      "ja": [
+        {"text":"ウィリアム・ワーズワース"}
+      ],
+      "en": "William Wordsworth"
+    },
+    "work": {
+      "ja": [
+        {"text":"二巻","reading":"にかん"},
+        {"text":"詩集","reading":"ししゅう"}
+      ],
+      "en": "Poems, in Two Volumes"
+    },
+    "era": {
+      "ja": [
+        {"text":"19"},
+        {"text":"世紀","reading":"せいき"}
+      ],
+      "en": "19th century"
+    },
+    "record": {
+      "locator": "Vol. 2, poem 7, first stanza",
+      "edition": "Project Gutenberg eBook #8824 (Poems, in Two Volumes, Vol. 2, text of 1807)",
+      "rights": "Author died 1850; first published 1807. Public domain in Japan and the US (ADR-003 5.4).",
+      "checkedOn": "2026-11-16",
+      "translator": "Elseglow (Kiro draft, pending the user's check)"
+    },
+    "original": {
+      "language": "en",
+      "text": "I wandered lonely as a Cloud\nThat floats on high o'er Vales and Hills,\nWhen all at once I saw a crowd\nA host of dancing Daffodills;\nAlong the Lake, beneath the trees,\nTen thousand dancing in the breeze."
+    },
+    "translation": [
+      {"text":"谷","reading":"たに"},
+      {"text":"や"},
+      {"text":"丘","reading":"おか"},
+      {"text":"の"},
+      {"text":"上","reading":"うえ"},
+      {"text":"を"},
+      {"text":"高","reading":"たか"},
+      {"text":"く"},
+      {"text":"漂","reading":"ただよ"},
+      {"text":"う"},
+      {"text":"雲","reading":"くも"},
+      {"text":"のように\nひとりさまよっていたとき、\nふいに"},
+      {"text":"群","reading":"む"},
+      {"text":"れが"},
+      {"text":"目","reading":"め"},
+      {"text":"に"},
+      {"text":"入","reading":"はい"},
+      {"text":"った。\n"},
+      {"text":"踊","reading":"おど"},
+      {"text":"るラッパズイセンの"},
+      {"text":"大群","reading":"たいぐん"},
+      {"text":"が、\n"},
+      {"text":"湖","reading":"みずうみ"},
+      {"text":"のほとり、"},
+      {"text":"木々","reading":"きぎ"},
+      {"text":"の"},
+      {"text":"下","reading":"した"},
+      {"text":"に、\nそよ"},
+      {"text":"風","reading":"かぜ"},
+      {"text":"に"},
+      {"text":"踊","reading":"おど"},
+      {"text":"る"},
+      {"text":"一万","reading":"いちまん"},
+      {"text":"もの"},
+      {"text":"花","reading":"はな"},
+      {"text":"が。"}
+    ]
+  },
+  {
+    "id": "thomas-adlestrop",
+    "author": {
+      "ja": [
+        {"text":"エドワード・トマス"}
+      ],
+      "en": "Edward Thomas"
+    },
+    "work": {
+      "ja": [
+        {"text":"詩集","reading":"ししゅう"}
+      ],
+      "en": "Poems"
+    },
+    "era": {
+      "ja": [
+        {"text":"20"},
+        {"text":"世紀","reading":"せいき"}
+      ],
+      "en": "20th century"
+    },
+    "record": {
+      "locator": "“Adlestrop”, last stanza",
+      "edition": "Wikisource “Poems (Edward Thomas, 1917)/Adlestrop” (Selwyn & Blount, 1917; published under the pseudonym “Edward Eastaway”, as the title page shows)",
+      "rights": "Author died 1917; first published 1917. Public domain in Japan and the US (ADR-003 5.4). The author was a national of an Allied country; the wartime extension in Japan was checked and has run out.",
+      "checkedOn": "2026-11-16",
+      "translator": "Elseglow (Kiro draft, pending the user's check)"
+    },
+    "original": {
+      "language": "en",
+      "text": "And for that minute a blackbird sang\nClose by, and round him, mistier,\nFarther and farther, all the birds\nOf Oxfordshire and Gloucestershire."
+    },
+    "translation": [
+      {"text":"そしてその"},
+      {"text":"一分","reading":"いっぷん"},
+      {"text":"のあいだ、"},
+      {"text":"一羽","reading":"いちわ"},
+      {"text":"のクロウタドリが\nすぐそばで"},
+      {"text":"歌","reading":"うた"},
+      {"text":"い、そのまわりで、かすんで、\n"},
+      {"text":"遠","reading":"とお"},
+      {"text":"く、さらに"},
+      {"text":"遠","reading":"とお"},
+      {"text":"く、オックスフォードシャーと\nグロスターシャーのすべての"},
+      {"text":"鳥","reading":"とり"},
+      {"text":"が"},
+      {"text":"歌","reading":"うた"},
+      {"text":"った。"}
+    ]
+  },
+  {
+    "id": "thoreau-solitude",
+    "author": {
+      "ja": [
+        {"text":"ヘンリー・デイヴィッド・ソロー"}
+      ],
+      "en": "Henry David Thoreau"
+    },
+    "work": {
+      "ja": [
+        {"text":"ウォールデン"}
+      ],
+      "en": "Walden"
+    },
+    "era": {
+      "ja": [
+        {"text":"19"},
+        {"text":"世紀","reading":"せいき"}
+      ],
+      "en": "19th century"
+    },
+    "record": {
+      "locator": "Solitude, opening",
+      "edition": "Project Gutenberg eBook #205",
+      "rights": "Author died 1862; first published 1854. Public domain in Japan and the US (ADR-003 5.4).",
+      "checkedOn": "2026-11-16",
+      "translator": "Elseglow (Kiro draft, pending the user's check)"
+    },
+    "original": {
+      "language": "en",
+      "text": "This is a delicious evening, when the whole body is one sense, and imbibes delight through every pore. I go and come with a strange liberty in Nature, a part of herself."
+    },
+    "translation": [
+      {"text":"うっとりするような"},
+      {"text":"夕","reading":"ゆう"},
+      {"text":"べだ。からだ"},
+      {"text":"全体","reading":"ぜんたい"},
+      {"text":"がひとつの"},
+      {"text":"感覚","reading":"かんかく"},
+      {"text":"になり、あらゆる"},
+      {"text":"毛穴","reading":"けあな"},
+      {"text":"から"},
+      {"text":"喜","reading":"よろこ"},
+      {"text":"びを"},
+      {"text":"吸","reading":"す"},
+      {"text":"いこんでいる。わたしは"},
+      {"text":"自然","reading":"しぜん"},
+      {"text":"のなかを"},
+      {"text":"不思議","reading":"ふしぎ"},
+      {"text":"な"},
+      {"text":"自由","reading":"じゆう"},
+      {"text":"さで"},
+      {"text":"行","reading":"い"},
+      {"text":"き"},
+      {"text":"来","reading":"き"},
+      {"text":"する。"},
+      {"text":"自然","reading":"しぜん"},
+      {"text":"の"},
+      {"text":"一部","reading":"いちぶ"},
+      {"text":"として。"}
+    ]
+  },
+  {
+    "id": "dickinson-garden",
+    "author": {
+      "ja": [
+        {"text":"エミリー・ディキンソン"}
+      ],
+      "en": "Emily Dickinson"
+    },
+    "work": {
+      "ja": [
+        {"text":"詩集","reading":"ししゅう"}
+      ],
+      "en": "Poems: Second Series"
+    },
+    "era": {
+      "ja": [
+        {"text":"19"},
+        {"text":"世紀","reading":"せいき"}
+      ],
+      "en": "19th century"
+    },
+    "record": {
+      "locator": "XXIII. In the Garden, stanzas 1–2. The edition prints the first words in capitals (“A BIRD”), a typographic convention, given here in sentence case",
+      "edition": "Wikisource “Poems: Second Series (Dickinson)/In the Garden” (Roberts Brothers, 1891; edited by T. W. Higginson and Mabel Loomis Todd, who regularised punctuation and capitals; the words follow this edition)",
+      "rights": "Author died 1886; first published 1891. Public domain in Japan and the US (ADR-003 5.4).",
+      "checkedOn": "2026-11-16",
+      "translator": "Elseglow (Kiro draft, pending the user's check)"
+    },
+    "original": {
+      "language": "en",
+      "text": "A bird came down the walk:\nHe did not know I saw;\nHe bit an angle-worm in halves\nAnd ate the fellow, raw.\n\nAnd then he drank a dew\nFrom a convenient grass,\nAnd then hopped sidewise to the wall\nTo let a beetle pass."
+    },
+    "translation": [
+      {"text":"一羽","reading":"いちわ"},
+      {"text":"の"},
+      {"text":"鳥","reading":"とり"},
+      {"text":"が"},
+      {"text":"小道","reading":"こみち"},
+      {"text":"におりてきた。\nわたしが"},
+      {"text":"見","reading":"み"},
+      {"text":"ているとは"},
+      {"text":"知","reading":"し"},
+      {"text":"らずに。\nミミズをふたつに"},
+      {"text":"噛","reading":"か"},
+      {"text":"みきって、\nそいつを"},
+      {"text":"生","reading":"なま"},
+      {"text":"のまま"},
+      {"text":"食","reading":"た"},
+      {"text":"べた。\n\nそれから"},
+      {"text":"手","reading":"て"},
+      {"text":"ごろな"},
+      {"text":"草","reading":"くさ"},
+      {"text":"から\n"},
+      {"text":"露","reading":"つゆ"},
+      {"text":"をひとしずく"},
+      {"text":"飲","reading":"の"},
+      {"text":"み、\n"},
+      {"text":"壁","reading":"かべ"},
+      {"text":"のほうへ"},
+      {"text":"横","reading":"よこ"},
+      {"text":"っとびに"},
+      {"text":"跳","reading":"と"},
+      {"text":"んで、\n"},
+      {"text":"甲虫","reading":"こうちゅう"},
+      {"text":"を"},
+      {"text":"通","reading":"とお"},
+      {"text":"してやった。"}
+    ]
+  },
+  {
+    "id": "meng-chunxiao",
+    "author": {
+      "ja": [
+        {"text":"孟浩然","reading":"もうこうねん"}
+      ],
+      "en": "Meng Haoran"
+    },
+    "work": {
+      "ja": [
+        {"text":"春暁","reading":"しゅんぎょう"}
+      ],
+      "en": "Spring Dawn"
+    },
+    "era": {
+      "ja": [
+        {"text":"唐代","reading":"とうだい"}
+      ],
+      "en": "Tang dynasty, 8th century"
+    },
+    "record": {
+      "locator": "全文（五言絶句）",
+      "edition": "Wikisource「春曉 (孟浩然)」（孟浩然集 四部叢刊本。文苑英華の異文は採らない）",
+      "rights": "Author died 740; written in the 8th century. Public domain in Japan and the US (ADR-003 5.4).",
+      "checkedOn": "2026-11-16",
+      "translator": "Elseglow (Kiro draft, pending the user's check)",
+      "translationCheck": "Both translations were drafted by Kiro directly from the original, not one from the other. No reference translation was used. To be checked by the user against the original (ADR-003 8.3)."
+    },
+    "original": {
+      "language": "lzh",
+      "text": "春眠不覺曉，處處聞啼鳥。\n夜來風雨聲，花落知多少。"
+    },
+    "translation": {
+      "ja": [
+        {"text":"春","reading":"はる"},
+        {"text":"の"},
+        {"text":"眠","reading":"ねむ"},
+        {"text":"りのなかで、"},
+        {"text":"夜明","reading":"よあ"},
+        {"text":"けにも"},
+        {"text":"気","reading":"き"},
+        {"text":"づかない。\nあちこちで"},
+        {"text":"鳥","reading":"とり"},
+        {"text":"の"},
+        {"text":"声","reading":"こえ"},
+        {"text":"が"},
+        {"text":"聞","reading":"き"},
+        {"text":"こえる。\nゆうべは"},
+        {"text":"風","reading":"かぜ"},
+        {"text":"と"},
+        {"text":"雨","reading":"あめ"},
+        {"text":"の"},
+        {"text":"音","reading":"おと"},
+        {"text":"がしていた。\n"},
+        {"text":"花","reading":"はな"},
+        {"text":"はどれほど"},
+        {"text":"散","reading":"ち"},
+        {"text":"っただろう。"}
+      ],
+      "en": "Asleep in spring, I did not notice the dawn;\neverywhere I hear birds calling.\nLast night came the sound of wind and rain;\nhow many blossoms have fallen?"
+    }
+  },
+  {
+    "id": "wang-luzhai",
+    "author": {
+      "ja": [
+        {"text":"王維","reading":"おうい"}
+      ],
+      "en": "Wang Wei"
+    },
+    "work": {
+      "ja": [
+        {"text":"鹿柴","reading":"ろくさい"}
+      ],
+      "en": "Deer Enclosure"
+    },
+    "era": {
+      "ja": [
+        {"text":"唐代","reading":"とうだい"}
+      ],
+      "en": "Tang dynasty, 8th century"
+    },
+    "record": {
+      "locator": "輞川集「鹿柴」全文",
+      "edition": "Wikisource「鹿柴 (王維)」（全唐詩 巻128）",
+      "rights": "Author died 761; written in the 8th century. Public domain in Japan and the US (ADR-003 5.4).",
+      "checkedOn": "2026-11-16",
+      "translator": "Elseglow (Kiro draft, pending the user's check)",
+      "translationCheck": "Both translations were drafted by Kiro directly from the original, not one from the other. No reference translation was used. To be checked by the user against the original (ADR-003 8.3)."
+    },
+    "original": {
+      "language": "lzh",
+      "text": "空山不見人，但聞人語響。\n返景入深林，復照青苔上。"
+    },
+    "translation": {
+      "ja": [
+        {"text":"がらんとした"},
+        {"text":"山","reading":"やま"},
+        {"text":"に、"},
+        {"text":"人","reading":"ひと"},
+        {"text":"の"},
+        {"text":"姿","reading":"すがた"},
+        {"text":"は"},
+        {"text":"見","reading":"み"},
+        {"text":"えない。\nただ"},
+        {"text":"人","reading":"ひと"},
+        {"text":"の"},
+        {"text":"話","reading":"はな"},
+        {"text":"し"},
+        {"text":"声","reading":"ごえ"},
+        {"text":"が"},
+        {"text":"響","reading":"ひび"},
+        {"text":"くのが"},
+        {"text":"聞","reading":"き"},
+        {"text":"こえる。\n"},
+        {"text":"夕日","reading":"ゆうひ"},
+        {"text":"の"},
+        {"text":"照","reading":"て"},
+        {"text":"り"},
+        {"text":"返","reading":"かえ"},
+        {"text":"しが"},
+        {"text":"深","reading":"ふか"},
+        {"text":"い"},
+        {"text":"林","reading":"はやし"},
+        {"text":"に"},
+        {"text":"差","reading":"さ"},
+        {"text":"しこみ、\nまた"},
+        {"text":"青","reading":"あお"},
+        {"text":"い"},
+        {"text":"苔","reading":"こけ"},
+        {"text":"の"},
+        {"text":"上","reading":"うえ"},
+        {"text":"を"},
+        {"text":"照","reading":"て"},
+        {"text":"らしている。"}
+      ],
+      "en": "On the empty mountain no one is seen;\nonly the echo of voices is heard.\nThe evening light comes back into the deep wood\nand shines again upon the green moss."
+    }
+  },
+  {
+    "id": "catullus-ver",
+    "author": {
+      "ja": [
+        {"text":"カトゥルス"}
+      ],
+      "en": "Catullus"
+    },
+    "work": {
+      "ja": [
+        {"text":"歌集","reading":"かしゅう"}
+      ],
+      "en": "Carmina"
+    },
+    "era": {
+      "ja": [
+        {"text":"古代","reading":"こだい"},
+        {"text":"ローマ"}
+      ],
+      "en": "Ancient Rome, 1st century BC"
+    },
+    "record": {
+      "locator": "Carmen XLVI, lines 1–3",
+      "edition": "Wikisource “Carmina (Catullus, ed. Merrill)/Carmen XLVI” (ed. Elmer Truesdell Merrill, 1893)",
+      "rights": "Author died around 54 BC; edition of 1893. Public domain in Japan and the US (ADR-003 5.4). The editor, E. T. Merrill (1860–1936), was a US national; his term in Japan, with the wartime extension, ended in the 1990s.",
+      "checkedOn": "2026-11-16",
+      "translator": "Elseglow (Kiro draft, pending the user's check)",
+      "translationCheck": "Both translations were drafted by Kiro directly from the original, not one from the other. No reference translation was used. To be checked by the user against the original (ADR-003 8.3)."
+    },
+    "original": {
+      "language": "la",
+      "text": "Iam uer egelidos refert tepores,\nIam caeli furor aequinoctialis\nIucundis Zephyri silescit auris."
+    },
+    "translation": {
+      "ja": [
+        {"text":"いま、"},
+        {"text":"春","reading":"はる"},
+        {"text":"がやわらいだ"},
+        {"text":"暖","reading":"あたた"},
+        {"text":"かさを"},
+        {"text":"連","reading":"つ"},
+        {"text":"れもどす。\nいま、"},
+        {"text":"春分","reading":"しゅんぶん"},
+        {"text":"の"},
+        {"text":"空","reading":"そら"},
+        {"text":"の"},
+        {"text":"荒","reading":"あ"},
+        {"text":"れ"},
+        {"text":"狂","reading":"くる"},
+        {"text":"いも\n"},
+        {"text":"西風","reading":"にしかぜ"},
+        {"text":"の"},
+        {"text":"心地","reading":"ここち"},
+        {"text":"よいそよぎに"},
+        {"text":"静","reading":"しず"},
+        {"text":"まっていく。"}
+      ],
+      "en": "Now spring brings back the softened warmth;\nnow the rage of the equinox sky\ngrows quiet in the pleasant breezes of the west wind."
+    }
+  },
+  {
+    "id": "heine-mai",
+    "author": {
+      "ja": [
+        {"text":"ハインリヒ・ハイネ"}
+      ],
+      "en": "Heinrich Heine"
+    },
+    "work": {
+      "ja": [
+        {"text":"歌","reading":"うた"},
+        {"text":"の"},
+        {"text":"本","reading":"ほん"}
+      ],
+      "en": "Buch der Lieder"
+    },
+    "era": {
+      "ja": [
+        {"text":"19"},
+        {"text":"世紀","reading":"せいき"}
+      ],
+      "en": "19th century"
+    },
+    "record": {
+      "locator": "Lyrisches Intermezzo, I, first stanza",
+      "edition": "Wikisource „Im wunderschönen Monat Mai“ (Buch der Lieder, Hoffmann und Campe, 1827, S. 112)",
+      "rights": "Author died 1856; first published 1827. Public domain in Japan and the US (ADR-003 5.4).",
+      "checkedOn": "2026-11-16",
+      "translator": "Elseglow (Kiro draft, pending the user's check)",
+      "translationCheck": "Both translations were drafted by Kiro directly from the original, not one from the other. No reference translation was used. To be checked by the user against the original (ADR-003 8.3)."
+    },
+    "original": {
+      "language": "de",
+      "text": "Im wunderschönen Monat Mai,\nAls alle Knospen sprangen,\nDa ist in meinem Herzen\nDie Liebe aufgegangen."
+    },
+    "translation": {
+      "ja": [
+        {"text":"うるわしい"},
+        {"text":"五月","reading":"ごがつ"},
+        {"text":"に、\nすべての"},
+        {"text":"蕾","reading":"つぼみ"},
+        {"text":"がはじけたとき、\nわたしの"},
+        {"text":"心","reading":"こころ"},
+        {"text":"のなかに\n"},
+        {"text":"恋","reading":"こい"},
+        {"text":"が"},
+        {"text":"咲","reading":"さ"},
+        {"text":"きひらいた。"}
+      ],
+      "en": "In the wonderful month of May,\nwhen all the buds were bursting,\nthere in my heart\nlove came into bloom."
+    }
   }
 ]

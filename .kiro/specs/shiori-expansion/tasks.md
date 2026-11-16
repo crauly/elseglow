@@ -2,7 +2,7 @@
 
 > **Stopped by the user's decision of 2026-11-16** (ADR-003 "追記：運用").
 > - The content stays in the current JSON files. No further development and no new collection of words.
-> - Task E4 is on hold: the 21 candidates from PR #36 stay in `candidates.json` and are not published. No further research, changes or approval requests until the user says otherwise.
+> - Task E4: of the 21 candidates from PR #36, the user approved 14 on 2026-11-16 (moved unchanged to `approved.json` by `content:promote`). The other 7 (montgomery-new-day, li-jingyesi, baudelaire-invitation, verlaine-pluie, goethe-gipfeln, leopardi-infinito, castro-campanas) stay in `candidates.json`, are not published, and get no further research, changes or approval requests until the user says otherwise.
 > - A PR that would publish unapproved words is not merged. The rest of this file is the record of what was planned and done.
 
 Design sources:
