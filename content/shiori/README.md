@@ -21,7 +21,7 @@ Rules for Japanese text, checked by tests: every kanji has a reading in hiragana
 The criteria and checks of ADR-003 5.1–5.5 apply unchanged:
 1. Add the entry to `candidates.json`, with the original compared character by character with a primary edition and the rights basis recorded.
 2. The user checks the source, the translation, the rights basis and the readings.
-3. A data PR moves the entry from `candidates.json` to `approved.json` with `npm run content:promote -- <id> [<id> ...]`. The command moves entries unchanged and refuses an id that is not a candidate or is already approved. The user's explicit approval of that content is recorded on the PR for its current head, and the PR then merges through the normal gate. A new push needs a new approval.
+3. A data PR moves the entry from `candidates.json` to `approved.json` with `npm run content:promote -- <id> [<id> ...]`. The command moves entries unchanged and refuses an id that is not a candidate or is already approved. The user's explicit approval of that content, with its date and the PR's current head, is recorded on the PR. The PR then merges through the normal gate. A new push needs a new approval. The gate does not check this record, so it is mandatory for every PR that touches `approved.json`.
 
 The batch plan for growing to about 1,000 entries is in `.kiro/specs/shiori-expansion/tasks.md`.
 

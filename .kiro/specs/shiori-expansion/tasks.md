@@ -17,9 +17,11 @@ A batch is 20–30 entries (ADR-003 5.5). Each batch goes through two PRs, so no
      - **Translation (5.3):** Elseglow's own. A generative-AI draft during development is allowed. The translation adds no feeling, fact or reading that is not in the original. A free rendering states its reason in the record.
      - **Readings:** every kanji has a reading, classical texts use modern kana, and compounds are natural units. The readings are cross-checked against a morphological analyser, and every difference is decided by hand.
    - Kiro review (`elseglow-reviewer`) of every entry, then Codex and CI. The PR is a regular PR, because it publishes nothing.
+   - Candidates are visible in the repository before the user approves them. Only entries whose source and rights basis are already confirmed are added. A doubtful entry is left out, not parked as a candidate.
 2. **Approval PR** (`chore/shiori-approve-<n>`): `npm run content:promote -- <ids>` moves the entries the user approves, unchanged, from candidates to approved.
    - The PR description carries the table of the moved entries: original, translation, readings, source and rights basis.
-   - The user's explicit approval of the PR's current head is recorded on the PR, and only then does it merge through the gate. A new push needs a new approval (ADR-003 5.5; user decision 2026-11-16).
+   - The user's explicit approval, with its date and the PR's current head, is recorded on the PR. Only then does the PR merge through the gate. A new push needs a new approval (ADR-003 5.5; user decision 2026-11-16).
+   - The gate does not check this approval, because `approved.json` is not on the approval path (the user decided not to change that for now). The record is therefore mandatory for every PR that touches `approved.json`, and no such PR merges without it.
    - Entries the user does not approve stay in candidates or are removed. They are never shown.
 
 Balance (5.1): each candidates PR lists the batch's spread by region, era and author gender, and the running total. The criteria are never relaxed to even out numbers.
