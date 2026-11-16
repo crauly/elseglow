@@ -20,4 +20,4 @@ Rules, as decided:
 - [x] R7 Browser check on a production build (375 px): ruby in the body, in the names and in the original under "原文を表示" (en UI); no horizontal overflow. The original now uses `leading-loose` like the body; across all 15 entries in ja and en, no reading touches the line above (smallest gap 4 px).
 - [x] R9 Review fix: 入 in しみ入蝉 reads いる (the omitted る belongs to the reading).
 - [x] R10 User decisions on the readings (2026-11-16): 本性 ほんしょう; 紫水晶 むらさきずいしょう kept; modern kana for classical texts; readings on the era names (`era.ja` is now segments: 鎌倉 かまくら, 江戸 えど, 明治 めいじ, 時代 じだい, 世紀 せいき; the digits in 19世紀 are not kanji). The era is pinned with the other fields.
-- [ ] R8 The user approves the readings on the final head (ADR-003 5.5), then the PR merges through the gate.
+- [x] R8 The user approved the readings on the final head f22793c (ADR-003 5.5), recorded on PR #30; the PR merged through the gate as 021eb96.
