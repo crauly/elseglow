@@ -11,7 +11,7 @@ const browserTimers = { set: (run: () => void, ms: number) => window.setTimeout(
 /**
  * The fading part of 言の葉のしおり. The words fade in on display; the background fades in once
  * its image has loaded. "Another" fades both out, then loads the next page, which fades in again.
- * The link works without JavaScript, and the background then shows at once (noscript rule); with
+ * The link works without JavaScript, and the background then shows at once (noscript: variant); with
  * reduced motion there is no animation and no delay.
  */
 export function ShioriStage({
@@ -75,13 +75,8 @@ export function ShioriStage({
 
   return (
     <>
-      {background ? (
-        <noscript>
-          <style>{"[data-shiori-background]{opacity:1!important}"}</style>
-        </noscript>
-      ) : null}
       <div
-        className={`flex w-full flex-col items-center ${leaving ? "shiori-fade-out" : "shiori-fade-in"}`}
+        className={`flex w-full flex-col items-center motion-reduce:animate-none ${leaving ? "animate-shiori-fade-out" : "animate-shiori-fade-in"}`}
         data-testid="shiori-stage"
         data-leaving={leaving}
         aria-busy={leaving}
@@ -90,9 +85,8 @@ export function ShioriStage({
           <div
             aria-hidden="true"
             data-testid="shiori-background"
-            data-shiori-background=""
             data-background-id={background.id}
-            className={`absolute inset-0 bg-[#f3e9dc] bg-cover bg-center transition-opacity duration-700 ease-out motion-reduce:transition-none ${imageReady ? "opacity-100" : "opacity-0"}`}
+            className={`absolute inset-0 bg-[#f3e9dc] bg-cover bg-center transition-opacity duration-700 ease-out motion-reduce:transition-none noscript:opacity-100 ${imageReady ? "opacity-100" : "opacity-0"}`}
             style={{ backgroundImage: `url(${background.src})` }}
           />
         ) : null}
