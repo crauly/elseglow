@@ -23,4 +23,6 @@ The criteria and checks of ADR-003 5.1–5.5 apply unchanged:
 2. The user checks the source, the translation, the rights basis and the readings.
 3. A data PR moves the entry from `candidates.json` to `approved.json`. The user's approval of that content is recorded on the PR for its current head, and the PR then merges through the normal gate.
 
-After editing either file, run `npm run content:format`. A test refuses files that are not in this layout, so each changed segment shows as one line in the PR.
+Only `src/shared/shiori/entries.ts` loads content, and only `approved.json`; a test enforces this. A malformed `approved.json` stops every page, not only `/shiori`, because the top bar asks whether the page is available. The tests and the build catch this before a merge, and nothing malformed is ever shown.
+
+After editing either file, run `npm run content:format`. It refuses a file that breaks the schema. A test refuses files that are not in this layout, so each changed segment shows as one line in the PR.

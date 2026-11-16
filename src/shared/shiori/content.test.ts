@@ -34,11 +34,21 @@ describe("content files (ADR-003 addendum: content management)", () => {
     expect(candidates.filter((id) => approved.has(id))).toEqual([]);
   });
 
-  it("the app never reads the candidates", () => {
-    const files = [...sources(path.resolve("src")), ...sources(path.resolve("scripts")).filter((file) => !file.endsWith("shiori-content.mjs"))];
+  it("only entries.ts loads content, and only the approved file", () => {
+    const loader = path.resolve("src/shared/shiori/entries.ts");
+    const formatter = path.resolve("scripts/shiori-content.mjs");
+    const files = [...sources(path.resolve("src")), ...sources(path.resolve("scripts")), ...sources(path.resolve("db")), ...readdirSync(".").filter((name) => /^next\.config\./.test(name)).map((name) => path.resolve(name))];
     expect(files.length).toBeGreaterThan(20);
-    // Any quoted path to the file: an import, a require, a dynamic import or a file read.
-    for (const file of files) expect(/["'`][^"'`]*candidates\.json["'`]/.test(read(file)), file).toBe(false);
+    for (const file of files) {
+      if (file === formatter) continue;
+      const source = read(file);
+      // The content directory, built or quoted, appears nowhere but in the loader.
+      const mentions = /content[\\/"'`,\s]+shiori|["'`]shiori["'`]\s*,\s*["'`](approved|candidates)/.test(source) || /candidates(\.json|["'`])/.test(source);
+      if (file !== loader) expect(mentions, file).toBe(false);
+    }
+    const imports = [...read(loader).matchAll(/(?:from\s+|import\s*\(?\s*)["']([^"']+)["']/g)].map((match) => match[1]);
+    expect(imports.filter((specifier) => specifier?.includes("content/"))).toEqual(["../../../content/shiori/approved.json"]);
+    expect(read(loader)).not.toMatch(/node:fs|readFile|readdir/);
   });
 
   it("refuses a duplicate id and an entry that breaks the schema", () => {

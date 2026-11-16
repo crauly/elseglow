@@ -1,5 +1,5 @@
 /**
- * The one written form of the shiori content files (content/shiori/*.json), so a data PR shows
+ * The one written form of the shiori content files (approved and candidate entries), so a data PR shows
  * one changed line per changed segment. Two-space indents, one key per line, except that a ruby
  * segment ({ text, reading? }) is written on one line. A test checks that the files are in this
  * form; `node scripts/shiori-content.mjs` rewrites them.
