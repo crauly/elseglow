@@ -572,7 +572,7 @@ Three user requests, each delivered as one PR through the normal cycle: spec, im
 | #30 | Readings as `segments: [{ text, reading? }]` with `<ruby>`/`<rt>`. Spec `.kiro/specs/shiori-ruby/tasks.md`; ADR-003 "追記：ルビ" | CHANGES_REQUESTED on 53854f3 (入 in しみ入蝉 must read いる), fixed; delta APPROVED on db2e4dc; after the user's reading decisions, delta APPROVED on f22793c | 021eb96 (head f22793c) |
 | #31 | Entries moved from code to `content/shiori/approved.json`; `candidates.json` never read by the app. Spec `.kiro/specs/shiori-content/tasks.md`; ADR-003 "追記：コンテンツ管理" | APPROVED on b5d9f66 with minor points, fixed; delta APPROVED on aa9219b | 63d9d11 (head aa9219b) |
 
-Codex completed with no findings on each merged head, and CI `validate` passed on each.
+Codex completed with no findings on each merged head (228a141, f22793c, aa9219b), and CI `validate` passed on each, read from the `codex-review-state:v1` comments and the check runs on GitHub on 2026-11-16.
 
 User approvals:
 - PR #30 readings:
@@ -597,7 +597,7 @@ Verification:
 | Check | Command | Result |
 |---|---|---|
 | Unit | `npm test` | #29: 22 files, 282 passed. #30: 23 files, 324 passed. #31: 24 files, 331 passed |
-| Integration | `TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres npm run test:integration` | 17 files, 250 passed (#29 first commit, #31 first commit) |
+| Integration | `TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres npm run test:integration` | 17 files, 250 passed locally on the first commit of #29 and of #31. Not rerun locally on later heads or on #30, which changed no DB code; CI `validate` ran the integration suite on every head |
 | Types / lint / build | `npm run typecheck`, `npx eslint src db tests scripts`, `npm run build` | exit 0 / clean / succeeded on each head |
 
 Housekeeping:
