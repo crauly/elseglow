@@ -30,7 +30,7 @@ The criteria and checks of ADR-003 5.1–5.5 apply unchanged:
 ## Current status (ADR-003 "追記：運用", 2026-11-16)
 
 - The content stays in these JSON files. No further development and no new collection of words.
-- The 21 candidates added by PR #36 stay in `candidates.json` and are not published. They get no further research, changes or approval requests until the user says otherwise.
+- Of the 21 candidates added by PR #36, the user approved 14 for publication on 2026-11-16; they were moved unchanged to `approved.json`. The other 7 stay in `candidates.json`, are not published, and get no further research, changes or approval requests until the user says otherwise.
 - A PR that would publish unapproved words is not merged. A PR that changes `approved.json` still needs the user's recorded approval of its current head.
 - The batch plan in `.kiro/specs/shiori-expansion/tasks.md` is stopped and kept as a record.
 

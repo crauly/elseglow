@@ -2,7 +2,7 @@
 
 > **Stopped by the user's decision of 2026-11-16** (ADR-003 "追記：運用").
 > - The content stays in the current JSON files. No further development and no new collection of words.
-> - Task E4 is on hold: the 21 candidates from PR #36 stay in `candidates.json` and are not published. No further research, changes or approval requests until the user says otherwise.
+> - Task E4: of the 21 candidates from PR #36, the user approved 14 on 2026-11-16 (moved unchanged to `approved.json` by `content:promote`). The other 7 (montgomery-new-day, li-jingyesi, baudelaire-invitation, verlaine-pluie, goethe-gipfeln, leopardi-infinito, castro-campanas) stay in `candidates.json`, are not published, and get no further research, changes or approval requests until the user says otherwise.
 > - A PR that would publish unapproved words is not merged. The rest of this file is the record of what was planned and done.
 
 Design sources:
@@ -37,7 +37,7 @@ Balance (5.1): each candidates PR lists the batch's spread by region, era and au
 - [x] E1 `npm run content:promote -- <ids>` (`scripts/shiori-promote.mjs`, `src/shared/shiori/promote.ts`). It moves named candidates to the end of `approved.json`, unchanged. It validates both lists before and after, and refuses ids that are not candidates or are already approved. Tests: `promote.test.ts`.
 - [x] E2 This plan.
 - [x] E3 Data format and display for originals in other languages, and kuromoji as a development dependency for the readings check (PR #35, merged after PR #34).
-- [x] E4 Candidates PR for batch 1: 21 entries in `candidates.json` (PR #36, merged). On hold since 2026-11-16: not to be promoted, changed or put up for approval until the user says so.
+- [x] E4 Candidates PR for batch 1: 21 entries in `candidates.json` (PR #36, merged). On 2026-11-16 the user approved 14 of them, moved unchanged to `approved.json` (branch chore/shiori-approve-1); the other 7 are on hold: not to be promoted, changed or put up for approval until the user says so.
   - Spread of the batch:
     - **Original language:** Japanese 6, English 5; other languages 10 (classical Chinese 3, French 2, German 2, Italian, Latin, Spanish).
     - **Region:** Japan 6, China 3, UK 2, US 2, Canada 1, France 2, Germany 2, Italy 1, ancient Rome 1, Spain 1. That is Europe and North America 12, East Asia 9; none from South or Southeast Asia, the Middle East, Africa, Latin America or Oceania.
