@@ -36,11 +36,12 @@ describe("content files (ADR-003 addendum: content management)", () => {
 
   it("only entries.ts loads content, and only the approved file", () => {
     const loader = path.resolve("src/shared/shiori/entries.ts");
-    const formatter = path.resolve("scripts/shiori-content.mjs");
+    // The two content tools for maintainers; the app never runs them.
+    const tools = [path.resolve("scripts/shiori-content.mjs"), path.resolve("scripts/shiori-promote.mjs")];
     const files = [...sources(path.resolve("src")), ...sources(path.resolve("scripts")), ...sources(path.resolve("db")), ...readdirSync(".").filter((name) => /^next\.config\./.test(name)).map((name) => path.resolve(name))];
     expect(files.length).toBeGreaterThan(20);
     for (const file of files) {
-      if (file === formatter) continue;
+      if (tools.includes(file)) continue;
       const source = read(file);
       // The content directory, built or quoted, appears nowhere but in the loader.
       const mentions = /content[\\/"'`,\s]+shiori|["'`]shiori["'`]\s*,\s*["'`](approved|candidates)/.test(source) || /candidates(\.json|["'`])/.test(source);
