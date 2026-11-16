@@ -7,8 +7,7 @@ import { rubyTextSchema } from "./ruby";
  * after the user has checked the source, the translation and the rights basis (ADR-003 5.2–5.5).
  */
 const text = z.string().trim().min(1);
-const localized = z.strictObject({ ja: text, en: text });
-/** Names in Japanese carry readings (ruby.ts); in English they are plain text. */
+/** Names and eras: in Japanese with readings (ruby.ts), in English plain text. */
 const name = z.strictObject({ ja: rubyTextSchema, en: text });
 
 const common = {
@@ -16,8 +15,8 @@ const common = {
   id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   author: name,
   work: name,
-  /** A historical period, not a timestamp: ja the era name, en the era and century. */
-  era: localized,
+  /** A historical period, not a timestamp: ja the era name (with readings), en the era and century. */
+  era: name,
   record: z.strictObject({
     /** Where in the work: chapter, section, poem title or page. */
     locator: text,
@@ -59,7 +58,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
     translation: "The flowing river never stops, and yet its water is never the same water. The foam that floats on its still pools vanishes and forms again, and never stays for long.",
     author: { ja: [{ text: "鴨", reading: "かもの" }, { text: "長明", reading: "ちょうめい" }], en: "Kamo no Chōmei" },
     work: { ja: [{ text: "方丈記", reading: "ほうじょうき" }], en: "Hōjōki" },
-    era: { ja: "鎌倉時代", en: "Kamakura period, 13th century" },
+    era: { ja: [{ text: "鎌倉", reading: "かまくら" }, { text: "時代", reading: "じだい" }], en: "Kamakura period, 13th century" },
     record: { locator: "冒頭", edition: `${AOZORA} 図書カード975（底本：國文大觀 日記草子部、明文社）`, checkedOn: CHECKED, rights: "Author died 1216; written 1212. Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
   {
@@ -68,7 +67,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
     translation: "The months and days are travelers of a hundred ages, and the years that come and go are travelers too.",
     author: { ja: [{ text: "松尾", reading: "まつお" }, { text: "芭蕉", reading: "ばしょう" }], en: "Matsuo Bashō" },
     work: { ja: [{ text: "おくのほそ" }, { text: "道", reading: "みち" }], en: "Oku no Hosomichi" },
-    era: { ja: "江戸時代", en: "Edo period, 17th century" },
+    era: { ja: [{ text: "江戸", reading: "えど" }, { text: "時代", reading: "じだい" }], en: "Edo period, 17th century" },
     record: { locator: "冒頭", edition: `${AOZORA} 図書カード61619（杉浦正一郎校註、本文は素龍清書本。底本：芭蕉 おくのほそ道、岩波版ほるぷ図書館文庫。親本：岩波文庫 1957）`, checkedOn: CHECKED, rights: "Author died 1694; first printed 1702. Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
   {
@@ -77,7 +76,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
     translation: "Stillness:\ninto the rocks it seeps,\nthe cicada's voice",
     author: { ja: [{ text: "松尾", reading: "まつお" }, { text: "芭蕉", reading: "ばしょう" }], en: "Matsuo Bashō" },
     work: { ja: [{ text: "おくのほそ" }, { text: "道", reading: "みち" }], en: "Oku no Hosomichi" },
-    era: { ja: "江戸時代", en: "Edo period, 17th century" },
+    era: { ja: [{ text: "江戸", reading: "えど" }, { text: "時代", reading: "じだい" }], en: "Edo period, 17th century" },
     record: { locator: "立石寺", edition: `${AOZORA} 図書カード61619（杉浦正一郎校註、本文は素龍清書本。底本：芭蕉 おくのほそ道、岩波版ほるぷ図書館文庫。親本：岩波文庫 1957）`, checkedOn: CHECKED, rights: "Author died 1694; first printed 1702. Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
   {
@@ -86,7 +85,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
     translation: "Gathering the early summer rains,\nhow swiftly it runs,\nthe Mogami River",
     author: { ja: [{ text: "松尾", reading: "まつお" }, { text: "芭蕉", reading: "ばしょう" }], en: "Matsuo Bashō" },
     work: { ja: [{ text: "おくのほそ" }, { text: "道", reading: "みち" }], en: "Oku no Hosomichi" },
-    era: { ja: "江戸時代", en: "Edo period, 17th century" },
+    era: { ja: [{ text: "江戸", reading: "えど" }, { text: "時代", reading: "じだい" }], en: "Edo period, 17th century" },
     record: { locator: "最上川", edition: `${AOZORA} 図書カード61619（杉浦正一郎校註、本文は素龍清書本。底本：芭蕉 おくのほそ道、岩波版ほるぷ図書館文庫。親本：岩波文庫 1957）`, checkedOn: CHECKED, rights: "Author died 1694; first printed 1702. Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
   {
@@ -95,7 +94,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
     translation: "A rough sea,\nstretching toward Sado Island,\nthe Milky Way",
     author: { ja: [{ text: "松尾", reading: "まつお" }, { text: "芭蕉", reading: "ばしょう" }], en: "Matsuo Bashō" },
     work: { ja: [{ text: "おくのほそ" }, { text: "道", reading: "みち" }], en: "Oku no Hosomichi" },
-    era: { ja: "江戸時代", en: "Edo period, 17th century" },
+    era: { ja: [{ text: "江戸", reading: "えど" }, { text: "時代", reading: "じだい" }], en: "Edo period, 17th century" },
     record: { locator: "越後路", edition: `${AOZORA} 図書カード61619（杉浦正一郎校註、本文は素龍清書本。底本：芭蕉 おくのほそ道、岩波版ほるぷ図書館文庫。親本：岩波文庫 1957）`, checkedOn: CHECKED, rights: "Author died 1694; first printed 1702. Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
   {
@@ -104,7 +103,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
     translation: "One way or another,\nI long for Shibutami village,\nthe mountain of memory,\nthe river of memory",
     author: { ja: [{ text: "石川", reading: "いしかわ" }, { text: "啄木", reading: "たくぼく" }], en: "Ishikawa Takuboku" },
     work: { ja: [{ text: "一握", reading: "いちあく" }, { text: "の" }, { text: "砂", reading: "すな" }], en: "A Handful of Sand" },
-    era: { ja: "明治時代", en: "Meiji period, early 20th century" },
+    era: { ja: [{ text: "明治", reading: "めいじ" }, { text: "時代", reading: "じだい" }], en: "Meiji period, early 20th century" },
     record: { locator: "煙 二", edition: `${AOZORA} 図書カード816（底本：日本文学全集12、集英社。親本：一握の砂、東雲堂書店）`, checkedOn: CHECKED, rights: "Author died 1912; first published 1910. Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
   {
@@ -113,7 +112,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
     translation: "In spring one grows sleepy. The cat forgets to catch mice, and people forget that they owe money.",
     author: { ja: [{ text: "夏目", reading: "なつめ" }, { text: "漱石", reading: "そうせき" }], en: "Natsume Sōseki" },
     work: { ja: [{ text: "草枕", reading: "くさまくら" }], en: "Kusamakura" },
-    era: { ja: "明治時代", en: "Meiji period, early 20th century" },
+    era: { ja: [{ text: "明治", reading: "めいじ" }, { text: "時代", reading: "じだい" }], en: "Meiji period, early 20th century" },
     record: { locator: "一", edition: `${AOZORA} 図書カード776（底本：夏目漱石全集3、ちくま文庫）`, checkedOn: CHECKED, rights: "Author died 1916; first published 1906 (新小説). Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
   {
@@ -122,16 +121,16 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
     translation: "Missing the accent of home,\nI go into the crowds at the station\nto hear it spoken",
     author: { ja: [{ text: "石川", reading: "いしかわ" }, { text: "啄木", reading: "たくぼく" }], en: "Ishikawa Takuboku" },
     work: { ja: [{ text: "一握", reading: "いちあく" }, { text: "の" }, { text: "砂", reading: "すな" }], en: "A Handful of Sand" },
-    era: { ja: "明治時代", en: "Meiji period, early 20th century" },
+    era: { ja: [{ text: "明治", reading: "めいじ" }, { text: "時代", reading: "じだい" }], en: "Meiji period, early 20th century" },
     record: { locator: "煙 二", edition: `${AOZORA} 図書カード816（底本：日本文学全集12、集英社。親本：一握の砂、東雲堂書店）`, checkedOn: CHECKED, rights: "Author died 1912; first published 1910. Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
   {
     id: "walden-lake",
     original: { language: "en", text: "A lake is the landscape’s most beautiful and expressive feature. It is earth’s eye; looking into which the beholder measures the depth of his own nature." },
-    translation: [{ text: "湖", reading: "みずうみ" }, { text: "は、" }, { text: "風景", reading: "ふうけい" }, { text: "のなかでいちばん" }, { text: "美", reading: "うつく" }, { text: "しく、" }, { text: "表情", reading: "ひょうじょう" }, { text: "ゆたかなものだ。それは" }, { text: "大地", reading: "だいち" }, { text: "の" }, { text: "瞳", reading: "ひとみ" }, { text: "であり、のぞきこむ" }, { text: "人", reading: "ひと" }, { text: "は、" }, { text: "自分自身", reading: "じぶんじしん" }, { text: "の" }, { text: "本性", reading: "ほんせい" }, { text: "の" }, { text: "深", reading: "ふか" }, { text: "さを" }, { text: "測", reading: "はか" }, { text: "る。" }],
+    translation: [{ text: "湖", reading: "みずうみ" }, { text: "は、" }, { text: "風景", reading: "ふうけい" }, { text: "のなかでいちばん" }, { text: "美", reading: "うつく" }, { text: "しく、" }, { text: "表情", reading: "ひょうじょう" }, { text: "ゆたかなものだ。それは" }, { text: "大地", reading: "だいち" }, { text: "の" }, { text: "瞳", reading: "ひとみ" }, { text: "であり、のぞきこむ" }, { text: "人", reading: "ひと" }, { text: "は、" }, { text: "自分自身", reading: "じぶんじしん" }, { text: "の" }, { text: "本性", reading: "ほんしょう" }, { text: "の" }, { text: "深", reading: "ふか" }, { text: "さを" }, { text: "測", reading: "はか" }, { text: "る。" }],
     author: { ja: [{ text: "ヘンリー・デイヴィッド・ソロー" }], en: "Henry David Thoreau" },
     work: { ja: [{ text: "ウォールデン" }], en: "Walden" },
-    era: { ja: "19世紀", en: "19th century" },
+    era: { ja: [{ text: "19" }, { text: "世紀", reading: "せいき" }], en: "19th century" },
     record: { locator: "The Ponds", edition: `${GUTENBERG} eBook #205`, checkedOn: CHECKED, rights: "Author died 1862; first published 1854. Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
   {
@@ -140,7 +139,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
     translation: [{ text: "子", reading: "こ" }, { text: "どもが、" }, { text: "草", reading: "くさ" }, { text: "ってなに、と" }, { text: "言", reading: "い" }, { text: "って、" }, { text: "両手", reading: "りょうて" }, { text: "いっぱいに" }, { text: "草", reading: "くさ" }, { text: "を" }, { text: "持", reading: "も" }, { text: "ってきた。\nどう" }, { text: "答", reading: "こた" }, { text: "えられただろう。それが" }, { text: "何", reading: "なん" }, { text: "なのか、わたしもその" }, { text: "子", reading: "こ" }, { text: "と" }, { text: "同", reading: "おな" }, { text: "じくらいしか" }, { text: "知", reading: "し" }, { text: "らない。" }],
     author: { ja: [{ text: "ウォルト・ホイットマン" }], en: "Walt Whitman" },
     work: { ja: [{ text: "草", reading: "くさ" }, { text: "の" }, { text: "葉", reading: "は" }], en: "Leaves of Grass" },
-    era: { ja: "19世紀", en: "19th century" },
+    era: { ja: [{ text: "19" }, { text: "世紀", reading: "せいき" }], en: "19th century" },
     record: { locator: "Song of Myself, 6", edition: `${GUTENBERG} eBook #1322`, checkedOn: CHECKED, rights: "Author died 1892; this edition 1891–92. Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
   {
@@ -149,7 +148,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
     translation: [{ text: "美", reading: "うつく" }, { text: "しいものは、いつまでも" }, { text: "喜", reading: "よろこ" }, { text: "びとなる。\nそのうるわしさは" }, { text: "増", reading: "ま" }, { text: "してゆき、\n" }, { text: "決", reading: "けっ" }, { text: "して" }, { text: "無", reading: "む" }, { text: "に" }, { text: "帰", reading: "き" }, { text: "することはない。それは" }, { text: "変", reading: "か" }, { text: "わらず\nわたしたちのために" }, { text: "静", reading: "しず" }, { text: "かな" }, { text: "木陰", reading: "こかげ" }, { text: "を" }, { text: "保", reading: "たも" }, { text: "ち、\n" }, { text: "甘", reading: "あま" }, { text: "い" }, { text: "夢", reading: "ゆめ" }, { text: "と、" }, { text: "健", reading: "すこ" }, { text: "やかさと、" }, { text: "静", reading: "しず" }, { text: "かな" }, { text: "息", reading: "いき" }, { text: "づかいに" }, { text: "満", reading: "み" }, { text: "ちた" }, { text: "眠", reading: "ねむ" }, { text: "りを" }, { text: "保", reading: "たも" }, { text: "ってくれる。" }],
     author: { ja: [{ text: "ジョン・キーツ" }], en: "John Keats" },
     work: { ja: [{ text: "エンディミオン" }], en: "Endymion" },
-    era: { ja: "19世紀", en: "19th century" },
+    era: { ja: [{ text: "19" }, { text: "世紀", reading: "せいき" }], en: "19th century" },
     record: { locator: "Book I, lines 1–5", edition: `${GUTENBERG} eBook #24280`, checkedOn: CHECKED, rights: "Author died 1821; first published 1818. Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
   {
@@ -158,7 +157,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
     translation: [{ text: "日", reading: "ひ" }, { text: "がどんなふうに" }, { text: "昇", reading: "のぼ" }, { text: "ったか、" }, { text: "話", reading: "はな" }, { text: "しましょう――\nリボンを" }, { text: "一本", reading: "いっぽん" }, { text: "ずつ。\n" }, { text: "尖塔", reading: "せんとう" }, { text: "は" }, { text: "紫水晶", reading: "むらさきずいしょう" }, { text: "の" }, { text: "色", reading: "いろ" }, { text: "のなかを" }, { text: "泳", reading: "およ" }, { text: "ぎ、\n" }, { text: "知", reading: "し" }, { text: "らせはリスのように" }, { text: "駆", reading: "か" }, { text: "けていった。" }],
     author: { ja: [{ text: "エミリー・ディキンソン" }], en: "Emily Dickinson" },
     work: { ja: [{ text: "詩集", reading: "ししゅう" }], en: "Poems" },
-    era: { ja: "19世紀", en: "19th century" },
+    era: { ja: [{ text: "19" }, { text: "世紀", reading: "せいき" }], en: "19th century" },
     record: { locator: "III. Nature, XXII. A Day", edition: `${GUTENBERG} eBook #12242 (First Series, 1890)`, checkedOn: CHECKED, rights: "Author died 1886; first published 1890. Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
   {
@@ -167,7 +166,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
     translation: [{ text: "朝", reading: "あさ" }, { text: "は" }, { text: "前", reading: "まえ" }, { text: "よりおだやかになり\n" }, { text: "木", reading: "こ" }, { text: "の" }, { text: "実", reading: "み" }, { text: "は" }, { text: "茶色", reading: "ちゃいろ" }, { text: "くなってゆく\nベリーの" }, { text: "頬", reading: "ほお" }, { text: "はふっくらとして\nバラは" }, { text: "町", reading: "まち" }, { text: "を" }, { text: "留守", reading: "るす" }, { text: "にしている" }],
     author: { ja: [{ text: "エミリー・ディキンソン" }], en: "Emily Dickinson" },
     work: { ja: [{ text: "詩集", reading: "ししゅう" }], en: "Poems" },
-    era: { ja: "19世紀", en: "19th century" },
+    era: { ja: [{ text: "19" }, { text: "世紀", reading: "せいき" }], en: "19th century" },
     record: { locator: "III. Nature, XXVIII. Autumn", edition: `${GUTENBERG} eBook #12242 (First Series, 1890)`, checkedOn: CHECKED, rights: "Author died 1886; first published 1890. Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
   {
@@ -176,7 +175,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
     translation: [{ text: "風", reading: "かぜ" }, { text: "を" }, { text: "見", reading: "み" }, { text: "たのはだれでしょう\nわたしもあなたも" }, { text: "見", reading: "み" }, { text: "ていない\nけれど" }, { text: "木", reading: "こ" }, { text: "の" }, { text: "葉", reading: "は" }, { text: "がふるえているとき\n" }, { text: "風", reading: "かぜ" }, { text: "はそこを" }, { text: "通", reading: "とお" }, { text: "っている" }],
     author: { ja: [{ text: "クリスティーナ・ロセッティ" }], en: "Christina Rossetti" },
     work: { ja: [{ text: "シング・ソング" }], en: "Sing-Song" },
-    era: { ja: "19世紀", en: "19th century" },
+    era: { ja: [{ text: "19" }, { text: "世紀", reading: "せいき" }], en: "19th century" },
     record: { locator: "Who has seen the wind?", edition: `${GUTENBERG} eBook #76703 (Macmillan, 1893)`, checkedOn: CHECKED, rights: "Author died 1894; first published 1872. Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
   {
@@ -185,7 +184,7 @@ export const SHIORI_ENTRIES: readonly ShioriEntry[] = [
     translation: [{ text: "注意", reading: "ちゅうい" }, { text: "深", reading: "ぶか" }, { text: "い" }, { text: "目", reading: "め" }, { text: "には、" }, { text: "一年", reading: "いちねん" }, { text: "のどの" }, { text: "瞬間", reading: "しゅんかん" }, { text: "にも、その" }, { text: "瞬間", reading: "しゅんかん" }, { text: "だけの" }, { text: "美", reading: "うつく" }, { text: "しさがある。" }, { text: "同", reading: "おな" }, { text: "じ" }, { text: "野原", reading: "のはら" }, { text: "にも、その" }, { text: "目", reading: "め" }, { text: "は" }, { text: "刻々", reading: "こっこく" }, { text: "と、これまで" }, { text: "一度", reading: "いちど" }, { text: "も" }, { text: "見", reading: "み" }, { text: "られたことがなく、" }, { text: "二度", reading: "にど" }, { text: "と" }, { text: "見", reading: "み" }, { text: "られることのない" }, { text: "一枚", reading: "いちまい" }, { text: "の" }, { text: "絵", reading: "え" }, { text: "を" }, { text: "見", reading: "み" }, { text: "る。" }],
     author: { ja: [{ text: "ラルフ・ウォルドー・エマソン" }], en: "Ralph Waldo Emerson" },
     work: { ja: [{ text: "自然", reading: "しぜん" }], en: "Nature" },
-    era: { ja: "19世紀", en: "19th century" },
+    era: { ja: [{ text: "19" }, { text: "世紀", reading: "せいき" }], en: "19th century" },
     record: { locator: "III. Beauty", edition: `${GUTENBERG} eBook #29433`, checkedOn: CHECKED, rights: "Author died 1882; first published 1836. Public domain in Japan and the US (ADR-003 5.4).", translator: TRANSLATOR },
   },
 ];

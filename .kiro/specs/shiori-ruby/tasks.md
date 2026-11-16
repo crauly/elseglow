@@ -6,7 +6,8 @@ Design sources:
 Rules, as decided:
 - Japanese text is stored as `segments: [{ text, reading? }]` only; joined, the segments are the text. No second copy of the text.
 - Every run of kanji has a `reading` in hiragana; compounds are one unit at their natural reading. Kana, punctuation and line breaks have none.
-- In scope: the Japanese body (a Japanese original or the Japanese translation of an English original), the original shown under "原文を表示", author and work names in Japanese. The era (`era.ja`) is not in scope.
+- In scope: every kanji in Japanese content: the body (a Japanese original or the Japanese translation of an English original), the original shown under "原文を表示", and the author, work and era names (user, 2026-11-16).
+- Classical texts use modern kana in the readings (聲 こえ, 閑 しずか).
 - Shown with HTML `<ruby>` and `<rt>`.
 
 ## Tasks
@@ -18,4 +19,5 @@ Rules, as decided:
 - [x] R6 Reading check: an independent cross-check with the kuromoji analyser (IPADIC, not a project dependency). 162 readings, 20 different; 18 are the analyser's modern or out-of-context readings, and 2 are choices for the user (本性 ほんせい, 紫水晶 むらさきずいしょう). Classical texts use modern kana (聲 こえ, 閑 しずか).
 - [x] R7 Browser check on a production build (375 px): ruby in the body, in the names and in the original under "原文を表示" (en UI); no horizontal overflow. The original now uses `leading-loose` like the body; across all 15 entries in ja and en, no reading touches the line above (smallest gap 4 px).
 - [x] R9 Review fix: 入 in しみ入蝉 reads いる (the omitted る belongs to the reading).
-- [ ] R8 The user approves the readings on the PR (ADR-003 5.5), then the PR merges through the gate.
+- [x] R10 User decisions on the readings (2026-11-16): 本性 ほんしょう; 紫水晶 むらさきずいしょう kept; modern kana for classical texts; readings on the era names (`era.ja` is now segments: 鎌倉 かまくら, 江戸 えど, 明治 めいじ, 時代 じだい, 世紀 せいき; the digits in 19世紀 are not kanji). The era is pinned with the other fields.
+- [ ] R8 The user approves the readings on the final head (ADR-003 5.5), then the PR merges through the gate.

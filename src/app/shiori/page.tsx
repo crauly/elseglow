@@ -72,7 +72,9 @@ async function ShioriScreen({ searchParams }: Pick<PageProps<"/shiori">, "search
                   <RubyText segments={view.work} />
                 </cite>
               </p>
-              <p className="mt-1 text-xs text-stone-600">{view.era}</p>
+              <p className="mt-1 text-xs text-stone-600">
+                <RubyText segments={view.era} />
+              </p>
             </figcaption>
             {view.translated ? (
               <details className="mt-5 border-t border-stone-300 pt-3 text-xs text-stone-700">

@@ -24,7 +24,7 @@ export type ShioriView = {
   original: { text: RubySegment[]; language: Language };
   author: RubySegment[];
   work: RubySegment[];
-  era: string;
+  era: RubySegment[];
 };
 
 type JapaneseOriginal = Extract<ShioriEntry, { original: { language: "ja" } }>;
@@ -49,6 +49,6 @@ export function shioriView(entry: ShioriEntry, locale: Language): ShioriView {
     original: { text: text[entry.original.language], language: entry.original.language },
     author: name(entry.author),
     work: name(entry.work),
-    era: entry.era[locale],
+    era: name(entry.era),
   };
 }

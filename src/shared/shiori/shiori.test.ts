@@ -9,7 +9,7 @@ import { plainText } from "./ruby";
 const common = {
   author: { ja: [{ text: "作者", reading: "さくしゃ" }], en: "Author" },
   work: { ja: [{ text: "作品", reading: "さくひん" }], en: "Work" },
-  era: { ja: "江戸時代", en: "Edo period, 17th century" },
+  era: { ja: [{ text: "江戸", reading: "えど" }, { text: "時代", reading: "じだい" }], en: "Edo period, 17th century" },
   record: { locator: "1", edition: "edition", checkedOn: "2026-11-14", rights: "public domain", translator: "Elseglow" },
 };
 const entry = (id: string, language: "ja" | "en" = "ja"): ShioriEntry =>
@@ -32,8 +32,7 @@ describe("approved entries (SH-04)", () => {
     for (const item of SHIORI_ENTRIES) {
       const view = shioriView(item, "ja");
       const english = shioriView(item, "en");
-      const texts = [view.text, view.original.text, view.author, view.work, english.text, english.original.text, english.author, english.work].map(plainText);
-      texts.push(...Object.values(item.era));
+      const texts = [view.text, view.original.text, view.author, view.work, view.era, english.text, english.original.text, english.author, english.work, english.era].map(plainText);
       for (const value of texts) expect(checkFormat(value), `${item.id}: ${value}`).toEqual([]);
     }
   });
@@ -97,7 +96,8 @@ describe("pickEntry (SH-02)", () => {
 describe("shioriView (SH-03)", () => {
   it("shows a Japanese original as is in ja, and the translation with the original in en", () => {
     const ja = shioriView(entry("a", "ja"), "ja");
-    expect(ja).toMatchObject({ textLanguage: "ja", translated: false, era: "江戸時代" });
+    expect(ja).toMatchObject({ textLanguage: "ja", translated: false });
+    expect(plainText(ja.era)).toBe("江戸時代");
     expect([plainText(ja.text), plainText(ja.author)]).toEqual(["原文a", "作者"]);
     expect(ja.text[0]).toEqual({ text: "原文", reading: "げんぶん" });
     const en = shioriView(entry("a", "ja"), "en");
