@@ -14,7 +14,8 @@
     "test:db:down": "docker stop elseglow-test-pg",
     "db:migrate": "tsx db/cli.ts",
     "db:promote-admin": "tsx db/promote-admin-cli.ts",
-    "db:verify-shared": "tsx db/verify-cli.ts"
+    "db:verify-shared": "tsx db/verify-cli.ts",
+    "content:format": "tsx scripts/shiori-content.mjs"
   },
   "dependencies": {
     "@noble/curves": "2.4.0",
