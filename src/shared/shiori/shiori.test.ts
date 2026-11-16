@@ -4,16 +4,18 @@ import { describe, expect, it } from "vitest";
 import { checkFormat } from "@/shared/moderation/format";
 import { SHIORI_ENTRIES, SHIORI_MIN_ENTRIES, shioriAvailable, shioriEntrySchema, type ShioriEntry } from "./entries";
 import { pickEntry, shioriView } from "./pick";
+import { plainText } from "./ruby";
 
-const entry = (id: string, language: "ja" | "en" = "ja"): ShioriEntry => ({
-  id,
-  original: { language, text: language === "ja" ? `原文${id}` : `original ${id}` },
-  translation: language === "ja" ? `translation ${id}` : `訳${id}`,
-  author: { ja: "作者", en: "Author" },
-  work: { ja: "作品", en: "Work" },
-  era: { ja: "江戸時代", en: "Edo period, 17th century" },
+const common = {
+  author: { ja: [{ text: "作者", reading: "さくしゃ" }], en: "Author" },
+  work: { ja: [{ text: "作品", reading: "さくひん" }], en: "Work" },
+  era: { ja: [{ text: "江戸", reading: "えど" }, { text: "時代", reading: "じだい" }], en: "Edo period, 17th century" },
   record: { locator: "1", edition: "edition", checkedOn: "2026-11-14", rights: "public domain", translator: "Elseglow" },
-});
+};
+const entry = (id: string, language: "ja" | "en" = "ja"): ShioriEntry =>
+  language === "ja"
+    ? { id, ...common, original: { language, segments: [{ text: "原文", reading: "げんぶん" }, { text: id }] }, translation: `translation ${id}` }
+    : { id, ...common, original: { language, text: `original ${id}` }, translation: [{ text: "訳", reading: "やく" }, { text: id }] };
 const fixed = (value: number) => () => value;
 
 describe("approved entries (SH-04)", () => {
@@ -28,7 +30,9 @@ describe("approved entries (SH-04)", () => {
 
   it("no shown text contains a link, an emoji or a kaomoji", () => {
     for (const item of SHIORI_ENTRIES) {
-      const texts = [item.original.text, item.translation, ...Object.values(item.author), ...Object.values(item.work), ...Object.values(item.era)];
+      const view = shioriView(item, "ja");
+      const english = shioriView(item, "en");
+      const texts = [view.text, view.original.text, view.author, view.work, view.era, english.text, english.original.text, english.author, english.work, english.era].map(plainText);
       for (const value of texts) expect(checkFormat(value), `${item.id}: ${value}`).toEqual([]);
     }
   });
@@ -41,6 +45,9 @@ describe("schema (SH-04)", () => {
 
   it("rejects a language other than ja or en, a missing record field, an empty translation and extra keys", () => {
     expect(shioriEntrySchema.safeParse({ ...entry("a"), original: { language: "fr", text: "x" } }).success).toBe(false);
+    // The Japanese side must be segments, the English side plain text, never the other way.
+    expect(shioriEntrySchema.safeParse({ ...entry("a"), original: { language: "ja", text: "原文" } }).success).toBe(false);
+    expect(shioriEntrySchema.safeParse({ ...entry("b", "en"), translation: "訳" }).success).toBe(false);
     const record: Partial<ShioriEntry["record"]> = { ...entry("a").record };
     delete record.rights;
     expect(shioriEntrySchema.safeParse({ ...entry("a"), record }).success).toBe(false);
@@ -89,14 +96,20 @@ describe("pickEntry (SH-02)", () => {
 describe("shioriView (SH-03)", () => {
   it("shows a Japanese original as is in ja, and the translation with the original in en", () => {
     const ja = shioriView(entry("a", "ja"), "ja");
-    expect(ja).toMatchObject({ text: "原文a", textLanguage: "ja", translated: false, author: "作者", era: "江戸時代" });
+    expect(ja).toMatchObject({ textLanguage: "ja", translated: false });
+    expect(plainText(ja.era)).toBe("江戸時代");
+    expect([plainText(ja.text), plainText(ja.author)]).toEqual(["原文a", "作者"]);
+    expect(ja.text[0]).toEqual({ text: "原文", reading: "げんぶん" });
     const en = shioriView(entry("a", "ja"), "en");
-    expect(en).toMatchObject({ text: "translation a", textLanguage: "en", translated: true, original: { language: "ja", text: "原文a" }, author: "Author" });
+    expect(en).toMatchObject({ text: [{ text: "translation a" }], textLanguage: "en", translated: true, original: { language: "ja" }, author: [{ text: "Author" }] });
+    expect(plainText(en.original.text)).toBe("原文a");
   });
 
   it("shows an English original as is in en, and the translation in ja", () => {
-    expect(shioriView(entry("b", "en"), "en")).toMatchObject({ text: "original b", translated: false });
-    expect(shioriView(entry("b", "en"), "ja")).toMatchObject({ text: "訳b", textLanguage: "ja", translated: true, original: { language: "en" } });
+    expect(shioriView(entry("b", "en"), "en")).toMatchObject({ text: [{ text: "original b" }], translated: false });
+    const ja = shioriView(entry("b", "en"), "ja");
+    expect(ja).toMatchObject({ textLanguage: "ja", translated: true, original: { language: "en", text: [{ text: "original b" }] } });
+    expect(plainText(ja.text)).toBe("訳b");
   });
 
   it("carries only the words, author, work, era and original (SH-01, SH-11)", () => {

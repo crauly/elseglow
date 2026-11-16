@@ -8,6 +8,7 @@ import { t } from "@/shared/i18n/messages";
 import { SHIORI_BACKING, pickBackground } from "@/shared/shiori/backgrounds";
 import { SHIORI_ENTRIES, shioriAvailable } from "@/shared/shiori/entries";
 import { pickEntry, shioriView } from "@/shared/shiori/pick";
+import { RubyText } from "../_components/ruby-text";
 import { BrandHeader, Shell } from "../_components/shell";
 import { ShioriStage } from "./shiori-stage";
 
@@ -61,15 +62,19 @@ async function ShioriScreen({ searchParams }: Pick<PageProps<"/shiori">, "search
           </h1>
           <figure className={`relative w-full max-w-sm rounded-2xl border border-white/60 px-6 pt-8 pb-6 shadow-sm ${SHIORI_BACKING}`}>
             <blockquote lang={view.textLanguage} className="whitespace-pre-line text-lg leading-loose text-stone-800 [overflow-wrap:anywhere]">
-              {view.text}
+              <RubyText segments={view.text} />
             </blockquote>
             <figcaption className="mt-6 text-right text-sm text-stone-700">
               <p>
-                {view.author}
+                <RubyText segments={view.author} />
                 <span className="mx-1">/</span>
-                <cite className="not-italic">{view.work}</cite>
+                <cite className="not-italic">
+                  <RubyText segments={view.work} />
+                </cite>
               </p>
-              <p className="mt-1 text-xs text-stone-600">{view.era}</p>
+              <p className="mt-1 text-xs text-stone-600">
+                <RubyText segments={view.era} />
+              </p>
             </figcaption>
             {view.translated ? (
               <details className="mt-5 border-t border-stone-300 pt-3 text-xs text-stone-700">
@@ -78,8 +83,8 @@ async function ShioriScreen({ searchParams }: Pick<PageProps<"/shiori">, "search
                   <span className="mx-1">·</span>
                   {t(locale, "showOriginal")}
                 </summary>
-                <p lang={view.original.language} className="mt-3 whitespace-pre-line text-sm leading-relaxed text-stone-700">
-                  {view.original.text}
+                <p lang={view.original.language} className="mt-3 whitespace-pre-line text-sm leading-loose text-stone-700">
+                  <RubyText segments={view.original.text} />
                 </p>
               </details>
             ) : null}
