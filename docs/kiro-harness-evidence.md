@@ -640,3 +640,13 @@ Change: on the しおり screen the top-bar link in the same place and style lea
 | Logged out, production build on localhost | Playwright MCP | feed → しおり → 投稿を読む → `/`; also after "ほかの言葉にふれる"; English shows "Read posts" |
 | Signed in (local dev account) | Playwright MCP | bottom nav 読む → `/`; top link → `/`; Back returns to `/shiori` |
 | Unit / types / lint / build | `npm test`, `npm run typecheck`, `npx eslint src`, `npm run build` | passed / exit 0 / clean / succeeded |
+
+## 2026-11-18: navigation name 日々の灯り / Everyday Lights (`fix/nav-everyday-lights`)
+
+User decision: the way to the public feed is named 日々の灯り (en: Everyday Lights), in the bottom tab (was 読む / Read) and in the しおり top-bar link (was 投稿を読む / Read posts, PR #43). One catalog key (`navFeed`) for both. ADR-003 gains "追記：導線の名称".
+
+| Check | How | Result |
+|---|---|---|
+| Labels and transitions | Playwright MCP, local production build | ja/en, logged out and signed in: しおり → 日々の灯り (top bar or bottom tab) → `/` |
+| Width | Playwright MCP, 320 and 360 px | 3-item tab bar (users) fits on one line in ja and en. 4-item admin bar in English at 360 px wraps "Everyday Lights" and "My posts" onto two lines; no horizontal overflow; unchanged layout |
+| Unit / types / lint / build | `npm test`, `npm run typecheck`, `npx eslint src`, `npm run build` | passed / exit 0 / clean / succeeded |

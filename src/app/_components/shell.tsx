@@ -48,10 +48,10 @@ export function Shell({
         />
         <div className="flex items-center">
           {/* 言の葉のしおり (ADR-003 4.2): a quiet top-bar link for every viewer, shown once enough entries are approved.
-              On the しおり screen the same place leads back to the posts, since logged-out viewers have no bottom navigation. */}
+              On the しおり screen the same place leads to 日々の灯り (the posts), since logged-out viewers have no bottom navigation (ADR-003 追記：導線の名称). */}
           {current === "shiori" ? (
             <Link href="/" className="whitespace-nowrap rounded-full px-2 py-1 text-xs text-stone-700 underline underline-offset-2">
-              {t(locale, "navBackToFeed")}
+              {t(locale, "navFeed")}
             </Link>
           ) : shioriAvailable() ? (
             <Link href="/shiori" className="whitespace-nowrap rounded-full px-2 py-1 text-xs text-stone-700 underline underline-offset-2">
