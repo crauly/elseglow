@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { MESSAGES } from "@/shared/i18n/messages";
 import { feedResponseSchema, type FeedItem, type Language } from "@/shared/posts/api";
+import type { SampleFeedItem } from "@/shared/posts/samples";
 import { displayedPostSchema, type DisplayedPost } from "@/shared/translation";
 import { PostActions } from "./post-actions";
 import { PostCard } from "./post-card";
@@ -11,32 +12,42 @@ type Messages = (typeof MESSAGES)["ja"];
 
 const fill = (text: string, lang: string) => text.replace("{lang}", lang);
 
+type ViewItem = FeedItem | SampleFeedItem;
+const isSample = (item: ViewItem): item is SampleFeedItem => "sampleTranslation" in item;
+
 /**
  * The post in the reader's language (START HERE v2.0): the original when it is already in that
  * language, otherwise its translation, labelled as such, with the original one tap away. When no
  * translation is available the original is shown and its language is named.
  */
-function ReadablePost({ item, locale, messages }: { item: FeedItem; locale: Language; messages: Messages }) {
+function ReadablePost({ item, locale, messages }: { item: ViewItem; locale: Language; messages: Messages }) {
   const needsTranslation = item.language !== locale;
-  const [shown, setShown] = useState<DisplayedPost | null>(null);
+  const [fetched, setFetched] = useState<DisplayedPost | null>(null);
   const [showOriginal, setShowOriginal] = useState(false);
 
   useEffect(() => {
-    if (!needsTranslation) return;
+    if (!needsTranslation || isSample(item)) return;
     let cancelled = false;
     fetch(`/api/posts/${item.id}/translation?to=${locale}`, { cache: "no-store" })
       .then(async (response) => {
         const parsed = displayedPostSchema.safeParse(await response.json());
-        if (!cancelled) setShown(response.ok && parsed.success ? parsed.data : { body: item.body, language: item.language, originalLanguage: item.language, translated: false, fallback: true });
+        if (!cancelled) setFetched(response.ok && parsed.success ? parsed.data : { body: item.body, language: item.language, originalLanguage: item.language, translated: false, fallback: true });
       })
       .catch(() => {
-        if (!cancelled) setShown({ body: item.body, language: item.language, originalLanguage: item.language, translated: false, fallback: true });
+        if (!cancelled) setFetched({ body: item.body, language: item.language, originalLanguage: item.language, translated: false, fallback: true });
       });
     return () => {
       cancelled = true;
     };
   }, [item, locale, needsTranslation]);
 
+  // A sample carries its other-language text, derived from the current locale so a language switch
+  // (router.refresh keeps this state) updates it; only real posts ask the translation API.
+  const shown: DisplayedPost | null = isSample(item)
+    ? needsTranslation
+      ? { body: item.sampleTranslation, language: locale, originalLanguage: item.language, translated: true }
+      : null
+    : fetched;
   const originalName = messages[`languageName_${item.language}`];
   const translation = needsTranslation && shown?.translated && !showOriginal ? shown : null;
   return (
@@ -68,16 +79,19 @@ function ReadablePost({ item, locale, messages }: { item: FeedItem; locale: Lang
  */
 export function FeedViewer({
   initial,
+  samples,
   locale,
   messages,
   signedIn,
 }: {
   initial: FeedItem[];
+  /** Shown only while no user post is published (user decision 2026-11-18). */
+  samples: SampleFeedItem[];
   locale: Language;
   messages: Messages;
   signedIn: boolean;
 }) {
-  const [items, setItems] = useState(initial);
+  const [items, setItems] = useState<ViewItem[]>(initial.length ? initial : samples);
   const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -96,7 +110,8 @@ export function FeedViewer({
       if (!response.ok || !parsed.success) throw new Error("feed");
       // Avoid showing the same post twice in a row when the new batch starts with it.
       const fresh = parsed.data.items.filter((item, position) => position > 0 || item.id !== current?.id);
-      setItems(fresh.length ? fresh : parsed.data.items);
+      // Still no published post: go round the samples again.
+      setItems(parsed.data.items.length ? (fresh.length ? fresh : parsed.data.items) : samples);
       setIndex(0);
     } catch {
       setFailed(true);
@@ -111,7 +126,8 @@ export function FeedViewer({
   return (
     <section className="flex flex-col items-center gap-5" aria-live="polite">
       <ReadablePost key={`post-${current.id}`} item={current} locale={locale} messages={messages} />
-      {signedIn ? <PostActions key={`actions-${current.id}`} postId={current.id} messages={messages} /> : null}
+      {isSample(current) ? <p className="text-center text-xs text-stone-600">{messages.feedSampleNote}</p> : null}
+      {signedIn && !isSample(current) ? <PostActions key={`actions-${current.id}`} postId={current.id} messages={messages} /> : null}
       {failed ? (
         <p role="alert" className="text-center text-sm text-rose-700">
           {messages.feedError}

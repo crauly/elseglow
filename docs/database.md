@@ -103,7 +103,7 @@ These change an external, shared service and are done by the operator after the 
 
 ## Demo seed (not a migration)
 
-`db/seeds/demo-posts.json` holds 8 short demo posts (4 ja, 4 en, all 6 backgrounds) so the random feed, the ja/en switch and the backgrounds can be checked with real rows before anyone else has posted. Migrations, the build and CI never load it. Running it against the shared project is a Human Gate.
+`content/samples/everyday-lights.json` holds the 8 sample posts (also shown in 日々の灯り as static samples while no post is published, see "Sample posts" below) (4 ja, 4 en, all 6 backgrounds) so the random feed, the ja/en switch and the backgrounds can be checked with real rows before anyone else has posted. Migrations, the build and CI never load it. Running it against the shared project is a Human Gate.
 
 ```
 SEED_DATABASE_URL=<app_runtime URL> SEED_SESSION_TOKEN=<session cookie value> MODERATION_PROVIDER=gemini GEMINI_API_KEY=<key> npm run db:seed-demo
@@ -133,3 +133,7 @@ npm run test:db:down
 Each test file creates and drops its own database. Never point `TEST_DATABASE_URL` at a shared or production server.
 
 Every test database starts in the shared project's worst case: the API roles already have USAGE on `app_private`, and default privileges (schema-level and global) on new tables, sequences and functions. `shared-database.test.ts` also models the other application's `public` schema (tables with grants to the API roles, RLS, a policy, a function, `authenticator` exposing `public`). It checks that the migrations leave all of it unchanged and that the verification passes.
+
+## Sample posts in 日々の灯り (no database)
+
+User decision (2026-11-18): while no user post is published, the feed shows the 8 texts of `content/samples/everyday-lights.json` as samples (`src/shared/posts/samples.ts`, `FeedViewer`). They are static display data: never stored, no account, no review, no thank-you or report, and labelled as samples. Each has its text in the other language, shown with the usual translation label. Once one post is published, only real posts are shown.
