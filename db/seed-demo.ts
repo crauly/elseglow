@@ -1,34 +1,20 @@
-// Operator-only demo seed: submits the posts in db/seeds/demo-posts.json as one signed-in account,
+// Operator-only demo seed: submits the sample posts (content/samples/everyday-lights.json) as one signed-in account,
 // through the same createPost service as the app (session, format and point checks, `reviewing`,
 // AI review). Nothing is published unless the review publishes it; a held post waits for an admin.
 // Each entry has a fixed request key, so a rerun creates nothing new (UNIQUE(owner_id, request_key))
 // and only resumes reviews that did not finish. It is never run by migrations, the build or CI.
 // Run it with `npm run db:seed-demo` (db/seed-demo-cli.ts, docs/database.md "Demo seed").
 import type { Sql } from "postgres";
-import { z } from "zod";
 import { geminiConfigFromEnv } from "@/server/ai/gemini";
 import { geminiModerationProvider, type ModerationProvider } from "@/server/moderation/provider";
 import { resolveActor } from "@/server/services/authorization";
 import { createPost } from "@/server/services/posts";
-import { LANGUAGES, type PostStatus } from "@/shared/posts/api";
-import { isBackgroundId } from "@/shared/posts/backgrounds";
-import demoPosts from "./seeds/demo-posts.json";
+import type { PostStatus } from "@/shared/posts/api";
+import { SAMPLE_POSTS, type SamplePostEntry } from "@/shared/posts/samples";
 
 export class SeedError extends Error {}
 
-const seedSchema = z
-  .array(
-    z.strictObject({
-      requestKey: z.uuid(),
-      language: z.enum(LANGUAGES),
-      backgroundId: z.string().refine(isBackgroundId, "unknown background"),
-      body: z.string().min(1),
-    }),
-  )
-  .min(1)
-  .refine((items) => new Set(items.map((item) => item.requestKey)).size === items.length, "duplicate request key");
-
-export type SeedEntry = z.infer<typeof seedSchema>[number];
+export type SeedEntry = SamplePostEntry;
 export type SeedOutcome = { requestKey: string; created: boolean; status: PostStatus } | { requestKey: string; error: string };
 
 /**
@@ -48,7 +34,7 @@ export function seedProviderFromEnv(env: Record<string, string | undefined>): Mo
 }
 
 export function demoSeedEntries(): SeedEntry[] {
-  return seedSchema.parse(demoPosts);
+  return SAMPLE_POSTS;
 }
 
 /**
@@ -72,7 +58,7 @@ export async function seedDemoPosts(
   const outcomes: SeedOutcome[] = [];
   // Sequential on purpose: each entry is one submission with its own review call.
   for (const entry of entries) {
-    const result = await createPost(sql, actor, entry, { provider });
+    const result = await createPost(sql, actor, { body: entry.body, language: entry.language, backgroundId: entry.backgroundId, requestKey: entry.requestKey }, { provider });
     outcomes.push(
       result.ok
         ? { requestKey: entry.requestKey, created: result.value.created, status: result.value.post.status }

@@ -650,3 +650,14 @@ User decision: the way to the public feed is named 日々の灯り (en: Everyday
 | Labels and transitions | Playwright MCP, local production build | ja/en, logged out and signed in: しおり → 日々の灯り (top bar or bottom tab) → `/` |
 | Width | Playwright MCP, 320 and 360 px | 3-item tab bar (users) fits on one line in ja and en. 4-item admin bar in English at 360 px wraps "Everyday Lights" and "My posts" onto two lines; no horizontal overflow; unchanged layout |
 | Unit / types / lint / build | `npm test`, `npm run typecheck`, `npx eslint src`, `npm run build` | passed / exit 0 / clean / succeeded |
+
+## 2026-11-18: sample posts in 日々の灯り (`feat/feed-sample-posts`)
+
+User decision: the 8 demo texts are static samples, distinct from user posts; no account, no auth change, no automatic DB writes. Produced: `content/samples/everyday-lights.json` (moved from `db/seeds/demo-posts.json`, plus the other-language text), `src/shared/posts/samples.ts`, `FeedViewer` shows them only while no post is published, labelled, without thank-you or report.
+
+| Check | How | Result |
+|---|---|---|
+| Display | Playwright MCP, local production build on an empty migrated DB | ja and en: 8 different samples in random order, then round again; 6 backgrounds; other-language samples show the translation label; sample note on each; no thank-you/report buttons |
+| Unit | `npm test` | 27 files, 377 passed (new `samples.test.ts`) |
+| Seed | `TEST_DATABASE_URL=… npx vitest run --project integration tests/integration/seed-demo.test.ts` | 12 passed (reads the moved file) |
+| Types / lint / build | `npm run typecheck`, `npx eslint src db tests`, `npm run build` | exit 0 / clean / succeeded |
