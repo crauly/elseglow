@@ -3,7 +3,7 @@
 Agent Plugins format power for Kiro. It pairs one skill (`skills/web-ui-verification`) with a pinned Playwright MCP server (`mcp.json`).
 
 - Loads on demand: Kiro activates the power when a request matches its keywords. The Playwright server is managed by the power and is not written to `~/.kiro/settings/mcp.json`.
-- Scope limits: the server runs `--isolated` (no persistent profile), accepts only `localhost:3000` and `127.0.0.1:3000`, and writes captures to `.kiro/workflow-output/ui-verification/` (gitignored).
+- Scope limits: the server runs `--isolated` (no persistent profile), accepts only `localhost:3000`, `127.0.0.1:3000` and `https://elseglow.vercel.app` (production is read-only by the skill's rules), and writes captures to `.kiro/workflow-output/ui-verification/` (gitignored).
 - Permissions: tool calls use the normal Kiro permission settings. The power grants nothing extra.
 
 ## Install (local folder)
@@ -16,7 +16,7 @@ Kiro IDE: Powers panel, Add Custom Power, Import power from a folder, select thi
 
 ## Avoiding a duplicate Playwright server
 
-A user-level `playwright` entry in `~/.kiro/settings/mcp.json` stays loaded in every session. After this power works, set `"disabled": true` on that entry so the browser tools load only through the power. Agents that list `@playwright` in `tools` (for example `.kiro/agents/elseglow-builder.md`) must then reference the power's server instead.
+Do not edit the user-level `~/.kiro/settings/mcp.json`: it applies to every project. A workspace `.kiro/settings/mcp.json` overrides it for this repository only, so disable `playwright` there (`"disabled": true`). Agents that list `@playwright` in `tools` (for example `.kiro/agents/elseglow-builder.md`) must then reference the power's server. Do this after the power is installed and its server name is confirmed from the session's tool list.
 
 ## Update
 

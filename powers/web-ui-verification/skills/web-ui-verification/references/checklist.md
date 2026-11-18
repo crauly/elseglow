@@ -25,4 +25,4 @@ Use for Step 2 and Step 3. Check only the items in scope.
 
 ## Errors
 - Console: no errors; warnings are explained or ignored with a reason.
-- Network: no failed requests, no request to an origin other than localhost.
+- Network: no failed requests, no request to an origin other than the allowed ones (localhost, elseglow.vercel.app).

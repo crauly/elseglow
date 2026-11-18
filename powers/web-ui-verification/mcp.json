@@ -11,7 +11,7 @@
         "@playwright/mcp@0.0.85",
         "--isolated",
         "--allowed-origins",
-        "http://localhost:3000;http://127.0.0.1:3000",
+        "http://localhost:3000;http://127.0.0.1:3000;https://elseglow.vercel.app",
         "--output-dir",
         ".kiro/workflow-output/ui-verification"
       ]
