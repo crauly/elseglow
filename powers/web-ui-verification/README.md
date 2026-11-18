@@ -6,6 +6,11 @@ Agent Plugins format power for Kiro. It pairs one skill (`skills/web-ui-verifica
 - Scope limits: the server runs `--isolated` (no persistent profile), accepts only `localhost:3000`, `127.0.0.1:3000` and `https://elseglow.vercel.app` (production is read-only by the skill's rules), and writes captures to `.kiro/workflow-output/ui-verification/` (gitignored).
 - Permissions: tool calls use the normal Kiro permission settings. The power grants nothing extra.
 
+## What is enforced and what is not
+
+- Enforced by the server flags: no persistent browser profile, requests only to the three allowed origins.
+- Rule-based, not technical: production is read-only because the skill says so. Playwright MCP has no read-only mode. The session's tool permission prompts remain the control; do not auto-approve browser tools. To harden this, the user can add `ask` rules for the click, type, fill, select, upload and run-code tools of the power's server in the workspace `permissions.yaml` (outside the repository).
+
 ## Install (local folder)
 
 Kiro IDE: Powers panel, Add Custom Power, Import power from a folder, select this directory (`powers/web-ui-verification`).
@@ -20,4 +25,4 @@ Do not edit the user-level `~/.kiro/settings/mcp.json`: it applies to every proj
 
 ## Update
 
-Change the pinned `@playwright/mcp` version deliberately and re-run the verification in `docs/` or the PR description.
+Change the pinned `@playwright/mcp` version deliberately and record the check in the PR description.

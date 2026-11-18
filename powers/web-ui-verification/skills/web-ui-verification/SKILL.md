@@ -13,7 +13,8 @@ Work from what the real browser shows, not from what the code suggests. Change o
 ## Boundaries (read first)
 
 - Allowed origins: `http://localhost:3000`, `http://127.0.0.1:3000` and the official production site `https://elseglow.vercel.app`. The bundled Playwright server rejects other origins (a convenience limit, not a security boundary: do not try to get around it). Never open Supabase, the Vercel dashboard or any other service. Needing one is a Human Gate: stop and ask.
-- Local site: change-and-verify work is allowed. Use only throwaway local accounts.
+- Local site: change-and-verify work is allowed. Use only throwaway local accounts. Before any local write (register, post, thank-you, report), check that `DATABASE_URL` in the local environment points to a local database (`localhost` or `127.0.0.1`), without printing its value. If it does not, or you cannot tell, stop and ask: the local server would write to the shared Supabase project.
+- Never read or print cookies, `localStorage`, `sessionStorage` or IndexedDB (the local origin keeps the encrypted private key there), and do not paste cookies, headers or tokens from network captures into reports.
 - Production site is read-only observation (see "Production: read-only"). Fixes are always made and verified locally, never against production.
 - Never type a real private key, passphrase or backup file into the browser, and never save them in screenshots or notes.
 - Screenshots go to `.kiro/workflow-output/ui-verification/` (gitignored). Do not commit them. Do not edit provided images in `kiroween_kiro_handoff_v1/`; adjust only placement, cropping and readability.
@@ -22,7 +23,9 @@ Work from what the real browser shows, not from what the code suggests. Change o
 
 ## Production: read-only
 
-On `https://elseglow.vercel.app` use only reading tools: `browser_navigate` to GET pages, `browser_resize`, `browser_snapshot`, `browser_take_screenshot`, `browser_console_messages`, `browser_network_requests`, `browser_find`, and `browser_evaluate` for reading computed styles and sizes. Following a plain navigation link is allowed. Do not:
+This is a rule you follow, not a technical block: `--allowed-origins` limits which sites the browser reaches, not what it does there. Tool calls still go through the session's permission prompts; never ask to auto-approve them for production.
+
+On `https://elseglow.vercel.app` use only reading tools: `browser_navigate` to GET pages, `browser_resize`, `browser_snapshot`, `browser_take_screenshot`, `browser_console_messages`, `browser_network_requests`, `browser_find`, and `browser_evaluate` for reading computed styles and sizes. `browser_click` is allowed only on an `<a href>` link that stays within the origin; otherwise navigate by URL. Never use `browser_type`, `browser_fill_form`, `browser_press_key` on a field, `browser_select_option`, `browser_file_upload`, `browser_drag`, `browser_drop`, `browser_run_code_unsafe`, or `browser_click` on a button. Stop and ask the user if a page asks for sign-in, or the URL is under `/admin` or `/api`. Do not:
 
 - sign in, register, restore a key or open any admin page;
 - fill or submit a form, post, send a thank-you, report, delete, appeal or change a setting;
@@ -54,15 +57,15 @@ Write each problem as: what is wrong, where (selector or accessible name), which
 
 ## Step 4: Locate the code with Code Intelligence
 
-Use Kiro's built-in `code` tool, not broad text search:
+Use Kiro's built-in `code` tool, not broad text search. Symbol search, document symbols and AST pattern search are built in (tree-sitter) and need no language server. Find references and diagnostics need a language server (TypeScript).
 
 1. Symbol search for the component or function named by the DOM or the page route (for example the component rendering the failing element).
 2. Document symbols to see the structure of the file before reading it.
-3. Find references (needs the language server) to see every place that renders or uses it. Find the message catalog key for any text involved.
+3. Find references (LSP) to see every place that renders or uses it. Find the message catalog key for any text involved.
 4. Pattern search (AST) when the same construct may repeat, for example every use of one class pattern.
-5. Diagnostics for the files you will edit.
+5. Diagnostics (LSP) for the files you will edit.
 
-Read only the located files. If a language server is not available, say so and fall back to symbol search and `grep`.
+Read only the located files. If no language server is available, say so. Fall back to AST pattern search and `grep` for references, and to `npm run typecheck` and `npm run lint` (Step 6) for diagnostics.
 
 ## Step 5: Fix, narrowly
 
