@@ -18,7 +18,7 @@ body {
 }
 
 /*
- * 言の葉のしおり: Tailwind animations animate-shiori-fade-in / animate-shiori-fade-out (timings as in
+ * 言の葉のしおり (also 日々の灯り): Tailwind animations animate-shiori-fade-in / animate-shiori-fade-out (timings as in
  * src/shared/shiori/fade.ts). Tailwind has no utility for keyframes, so they are defined in @theme.
  */
 @theme {

@@ -663,3 +663,14 @@ User decision: the 8 demo texts are static samples, distinct from user posts; no
 | Types / lint / build | `npm run typecheck`, `npx eslint src db tests`, `npm run build` | exit 0 / clean / succeeded |
 
 Codex round 1 on PR #45 (2 findings, both fixed): a sample's translation is now derived from the current locale (a language switch keeps client state), and the samples are always passed to the feed so they appear when the last published post disappears during a session. Playwright MCP, local production build: one published post shown alone without the sample note; after unpublishing it, "next" shows the samples; switching ja → en on a Japanese sample shows the English text with "Translated from Japanese", and "Show original" returns the Japanese.
+
+## 2026-11-18: fade in/out in 日々の灯り (`feat/feed-fade`)
+
+User request: 日々の灯り shows and switches posts with the same fade as 言の葉のしおり. `FeedViewer` wraps the current post (card, labels, actions) in a stage keyed by the post: it fades in on display; "next" fades it out (`SHIORI_FADE_OUT_MS`), then shows the next one, which fades in. The button is disabled during the fade. Reduced motion: no animation, immediate switch. Same Tailwind animations as しおり (`animate-shiori-fade-in/out`).
+
+| Check | How | Result |
+|---|---|---|
+| Timing | Playwright MCP, opacity sampled every ~100 ms on a local production build | Load: 0 → 0.94 by 800 ms. Next: 1.00 → 0.12 at ~490 ms (button off), next post from ~600 ms, 1.00 at ~1.27 s |
+| Double click | Playwright MCP | Advances one post |
+| Reduced motion | Playwright MCP (`reducedMotion: reduce`) | `animation-name: none`, switches at once |
+| Unit / types / lint / build | `npm test`, `npm run typecheck`, `npx eslint src`, `npm run build` | 27 files, 377 passed / exit 0 / clean / succeeded |
