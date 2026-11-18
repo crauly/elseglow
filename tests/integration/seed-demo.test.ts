@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { demoSeedEntries, seedDemoPosts, SeedError } from "../../db/seed-demo";
+import { demoSeedEntries, seedDemoPosts, SeedError, seedProviderFromEnv } from "../../db/seed-demo";
 import { issueChallenge, verifyChallenge } from "@/server/services/auth";
 import { localFakeProvider, unconfiguredProvider } from "@/server/moderation/provider";
 import { deletePost, publicFeed } from "@/server/services/posts";
@@ -54,6 +54,23 @@ describe("demo seed data", () => {
     expect(entries.length).toBeLessThanOrEqual(10);
     expect(new Set(entries.map((entry) => entry.language))).toEqual(new Set(["ja", "en"]));
     expect(new Set(entries.map((entry) => entry.backgroundId))).toEqual(new Set(BACKGROUND_IDS));
+  });
+});
+
+describe("seedProviderFromEnv", () => {
+  it.each([{}, { MODERATION_PROVIDER: "local-fake" }, { MODERATION_PROVIDER: "Gemini" }, { MODERATION_PROVIDER: "" }])(
+    "refuses %j before any write",
+    (env) => {
+      expect(() => seedProviderFromEnv({ ...env, GEMINI_API_KEY: "test-key" })).toThrow(SeedError);
+    },
+  );
+
+  it("refuses gemini without a key", () => {
+    expect(() => seedProviderFromEnv({ MODERATION_PROVIDER: "gemini" })).toThrow(SeedError);
+  });
+
+  it("accepts gemini with a key", () => {
+    expect(typeof seedProviderFromEnv({ MODERATION_PROVIDER: "gemini", GEMINI_API_KEY: "test-key" }).review).toBe("function");
   });
 });
 

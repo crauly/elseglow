@@ -619,3 +619,13 @@ Produced: `db/seeds/demo-posts.json` (8 posts, 4 ja and 4 en, all 6 backgrounds)
 | CLI on local `elseglow_dev` | `npm run db:seed-demo` twice with `MODERATION_PROVIDER=local-fake` | Run 1: 8 created, published. Run 2: 8 existing, nothing added. Missing env: usage, exit 1 |
 
 Not done: seeding the shared Supabase project (Human Gate, waits for the user).
+
+## 2026-11-17: seed CLI requires Gemini (`fix/db-seed-require-gemini`)
+
+Used: `elseglow-reviewer` (delta review). Produced: `seedProviderFromEnv` in `db/seed-demo.ts`, called by `db/seed-demo-cli.ts` before it connects; `docs/database.md` "Demo seed" updated. The app's `providerFromEnv` and the post and review services are unchanged.
+
+| Check | Command | Result |
+|---|---|---|
+| Seed tests | `TEST_DATABASE_URL=… npx vitest run --project integration tests/integration/seed-demo.test.ts` | 12 passed |
+| CLI refusals on local `elseglow_dev` | `.kiro/workflow-output/check-seed-guard.sh` | unset, `local-fake`, `other`, gemini without key: exit 1 before connecting; gemini with key reaches the connection. Rows 8 before and after |
+| Types / lint | `npm run typecheck`, `npx eslint db tests` | exit 0 / clean |
