@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MESSAGES } from "@/shared/i18n/messages";
 import { feedResponseSchema, type FeedItem, type Language } from "@/shared/posts/api";
 import type { SampleFeedItem } from "@/shared/posts/samples";
+import { SHIORI_FADE_OUT_MS } from "@/shared/shiori/fade";
 import { displayedPostSchema, type DisplayedPost } from "@/shared/translation";
 import { PostActions } from "./post-actions";
 import { PostCard } from "./post-card";
@@ -13,6 +14,7 @@ type Messages = (typeof MESSAGES)["ja"];
 const fill = (text: string, lang: string) => text.replace("{lang}", lang);
 
 type ViewItem = FeedItem | SampleFeedItem;
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isSample = (item: ViewItem): item is SampleFeedItem => "sampleTranslation" in item;
 
 /**
@@ -75,7 +77,8 @@ function ReadablePost({ item, locale, messages }: { item: ViewItem; locale: Lang
 
 /**
  * One post at a time; "next" moves through the batch and fetches a new random batch at the end.
- * A signed-in reader may also send a thank-you or a report.
+ * A signed-in reader may also send a thank-you or a report. Like 言の葉のしおり, each post fades in,
+ * and "next" fades it out first (same animations and timing); with reduced motion it switches at once.
  */
 export function FeedViewer({
   initial,
@@ -95,9 +98,29 @@ export function FeedViewer({
   const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const fadeTimer = useRef<number | null>(null);
   const current = items[index];
 
-  async function next() {
+  useEffect(() => () => {
+    if (fadeTimer.current !== null) window.clearTimeout(fadeTimer.current);
+  }, []);
+
+  function next() {
+    if (leaving || loading) return;
+    if (reducedMotion()) {
+      void advance();
+      return;
+    }
+    setLeaving(true);
+    fadeTimer.current = window.setTimeout(() => {
+      fadeTimer.current = null;
+      // The next post mounts and fades in; when the same post stays (fetch failed), it fades back in.
+      void advance().finally(() => setLeaving(false));
+    }, SHIORI_FADE_OUT_MS);
+  }
+
+  async function advance() {
     if (index + 1 < items.length) {
       setIndex(index + 1);
       return;
@@ -125,9 +148,17 @@ export function FeedViewer({
   }
   return (
     <section className="flex flex-col items-center gap-5" aria-live="polite">
-      <ReadablePost key={`post-${current.id}`} item={current} locale={locale} messages={messages} />
-      {isSample(current) ? <p className="text-center text-xs text-stone-600">{messages.feedSampleNote}</p> : null}
-      {signedIn && !isSample(current) ? <PostActions key={`actions-${current.id}`} postId={current.id} messages={messages} /> : null}
+      <div
+        key={`post-${current.id}`}
+        data-testid="feed-stage"
+        data-leaving={leaving}
+        aria-busy={leaving}
+        className={`flex w-full flex-col items-center gap-5 motion-reduce:animate-none ${leaving ? "animate-shiori-fade-out" : "animate-shiori-fade-in"}`}
+      >
+        <ReadablePost item={current} locale={locale} messages={messages} />
+        {isSample(current) ? <p className="text-center text-xs text-stone-600">{messages.feedSampleNote}</p> : null}
+        {signedIn && !isSample(current) ? <PostActions postId={current.id} messages={messages} /> : null}
+      </div>
       {failed ? (
         <p role="alert" className="text-center text-sm text-rose-700">
           {messages.feedError}
@@ -136,7 +167,7 @@ export function FeedViewer({
       <button
         type="button"
         onClick={next}
-        disabled={loading}
+        disabled={loading || leaving}
         className="rounded-full bg-emerald-700 px-6 py-3 text-sm font-medium text-white disabled:opacity-60"
       >
         {messages.feedNext}
