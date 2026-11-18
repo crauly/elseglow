@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "playwright": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@playwright/mcp@0.0.85",
+        "--isolated",
+        "--allowed-origins",
+        "http://localhost:3000;http://127.0.0.1:3000;https://elseglow.vercel.app",
+        "--output-dir",
+        ".kiro/workflow-output/ui-verification"
+      ]
+    }
+  }
+}
