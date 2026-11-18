@@ -6,7 +6,8 @@
 // Run it with `npm run db:seed-demo` (db/seed-demo-cli.ts, docs/database.md "Demo seed").
 import type { Sql } from "postgres";
 import { z } from "zod";
-import type { ModerationProvider } from "@/server/moderation/provider";
+import { geminiConfigFromEnv } from "@/server/ai/gemini";
+import { geminiModerationProvider, type ModerationProvider } from "@/server/moderation/provider";
 import { resolveActor } from "@/server/services/authorization";
 import { createPost } from "@/server/services/posts";
 import { LANGUAGES, type PostStatus } from "@/shared/posts/api";
@@ -29,6 +30,22 @@ const seedSchema = z
 
 export type SeedEntry = z.infer<typeof seedSchema>[number];
 export type SeedOutcome = { requestKey: string; created: boolean; status: PostStatus } | { requestKey: string; error: string };
+
+/**
+ * The review for the seed CLI: Gemini only, chosen explicitly. Unset, `local-fake` or any other
+ * value is refused, so a seed run never publishes through the local stand-in. Called before the
+ * CLI opens a connection; the app keeps using providerFromEnv unchanged.
+ */
+export function seedProviderFromEnv(env: Record<string, string | undefined>): ModerationProvider {
+  if (env.MODERATION_PROVIDER !== "gemini") {
+    throw new SeedError("The seed requires MODERATION_PROVIDER=gemini. Nothing changed.");
+  }
+  try {
+    return geminiModerationProvider(geminiConfigFromEnv(env));
+  } catch (error) {
+    throw new SeedError(`${error instanceof Error ? error.message : "Gemini is not configured"}. Nothing changed.`);
+  }
+}
 
 export function demoSeedEntries(): SeedEntry[] {
   return seedSchema.parse(demoPosts);

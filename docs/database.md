@@ -106,11 +106,13 @@ These change an external, shared service and are done by the operator after the 
 `db/seeds/demo-posts.json` holds 8 short demo posts (4 ja, 4 en, all 6 backgrounds) so the random feed, the ja/en switch and the backgrounds can be checked with real rows before anyone else has posted. Migrations, the build and CI never load it. Running it against the shared project is a Human Gate.
 
 ```
-SEED_DATABASE_URL=<app_runtime URL> SEED_SESSION_TOKEN=<session cookie value> MODERATION_PROVIDER=<as the app> npm run db:seed-demo
+SEED_DATABASE_URL=<app_runtime URL> SEED_SESSION_TOKEN=<session cookie value> MODERATION_PROVIDER=gemini GEMINI_API_KEY=<key> npm run db:seed-demo
 ```
 
+- The review must be Gemini. With `MODERATION_PROVIDER` unset, `local-fake` or any other value, or without `GEMINI_API_KEY`, the command exits 1 before it connects to the database. The app's own provider selection is unchanged.
+
 - The owner is the account of a live session: sign up or sign in through the app connected to the target database, then copy the value of the `__Host-elseglow_session` cookie (browser developer tools). Keep it out of files and logs; logging out revokes it.
-- The command refuses any role other than `app_runtime` and an invalid session, before writing anything. Each entry goes through `createPost`: the same point and format checks, stored as `reviewing`, then the configured review. Only a `publish` result makes a post public. A `hold` waits for an admin; without a provider every post stays `reviewing`.
+- The command refuses any role other than `app_runtime` and an invalid session, before writing anything. Each entry goes through `createPost`: the same point and format checks, stored as `reviewing`, then the Gemini review. Only a `publish` result makes a post public. A `hold` waits for an admin; a failed or invalid review keeps the post `reviewing`, and a rerun retries it.
 - Each entry has a fixed `requestKey`, so a rerun creates nothing: it reports `existing` and only resumes reviews that did not finish. A seed post the owner deleted stays deleted (reported as `conflict`, exit 1).
 - The posts are ordinary posts of that owner: same feed, same translation, same deletion. There is no seed flag and no special display.
 
