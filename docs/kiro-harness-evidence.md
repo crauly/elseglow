@@ -629,3 +629,14 @@ Used: `elseglow-reviewer` (delta review). Produced: `seedProviderFromEnv` in `db
 | Seed tests | `TEST_DATABASE_URL=… npx vitest run --project integration tests/integration/seed-demo.test.ts` | 12 passed |
 | CLI refusals on local `elseglow_dev` | `.kiro/workflow-output/check-seed-guard.sh` | unset, `local-fake`, `other`, gemini without key: exit 1 before connecting; gemini with key reaches the connection. Rows 8 before and after |
 | Types / lint | `npm run typecheck`, `npx eslint db tests` | exit 0 / clean |
+
+## 2026-11-18: way back from 言の葉のしおり (`fix/shiori-back-to-feed`)
+
+Found with Playwright MCP on https://elseglow.vercel.app/shiori (logged out): the top bar offers only 言の葉のしおり and sign-in, and the brand is not a link, so there is no way back to the posts. Signed in, the bottom navigation already had 読む.
+Change: on the しおり screen the top-bar link in the same place and style leads to `/` (`navBackToFeed`: 投稿を読む / Read posts). Other screens unchanged.
+
+| Check | How | Result |
+|---|---|---|
+| Logged out, production build on localhost | Playwright MCP | feed → しおり → 投稿を読む → `/`; also after "ほかの言葉にふれる"; English shows "Read posts" |
+| Signed in (local dev account) | Playwright MCP | bottom nav 読む → `/`; top link → `/`; Back returns to `/shiori` |
+| Unit / types / lint / build | `npm test`, `npm run typecheck`, `npx eslint src`, `npm run build` | passed / exit 0 / clean / succeeded |

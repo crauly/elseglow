@@ -47,9 +47,14 @@ export function Shell({
           names={{ ja: t(locale, "languageLabel_ja"), en: t(locale, "languageLabel_en") }}
         />
         <div className="flex items-center">
-          {/* 言の葉のしおり (ADR-003 4.2): a quiet top-bar link for every viewer, shown once enough entries are approved. */}
-          {shioriAvailable() ? (
-            <Link href="/shiori" aria-current={current === "shiori" ? "page" : undefined} className="whitespace-nowrap rounded-full px-2 py-1 text-xs text-stone-700 underline underline-offset-2">
+          {/* 言の葉のしおり (ADR-003 4.2): a quiet top-bar link for every viewer, shown once enough entries are approved.
+              On the しおり screen the same place leads back to the posts, since logged-out viewers have no bottom navigation. */}
+          {current === "shiori" ? (
+            <Link href="/" className="whitespace-nowrap rounded-full px-2 py-1 text-xs text-stone-700 underline underline-offset-2">
+              {t(locale, "navBackToFeed")}
+            </Link>
+          ) : shioriAvailable() ? (
+            <Link href="/shiori" className="whitespace-nowrap rounded-full px-2 py-1 text-xs text-stone-700 underline underline-offset-2">
               {t(locale, "navShiori")}
             </Link>
           ) : null}
