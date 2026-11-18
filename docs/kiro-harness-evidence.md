@@ -605,3 +605,17 @@ Housekeeping:
 - A local development database `elseglow_dev` on the disposable test container and a gitignored `.env.local` were set up so that `npm run dev` starts. Nothing shared was touched.
 
 Not done: deployment (held by the user).
+
+## 2026-11-17: demo seed posts (`feat/db-demo-seed`)
+
+Used: `elseglow-builder` conventions (steering `architecture.md`, `coding-standards.md`, `workflow.md`), `elseglow-reviewer` for the independent review.
+Produced: `db/seeds/demo-posts.json` (8 posts, 4 ja and 4 en, all 6 backgrounds), `db/seed-demo.ts`, `db/seed-demo-cli.ts`, `npm run db:seed-demo`, `tests/integration/seed-demo.test.ts`, `docs/database.md` "Demo seed".
+
+| Check | Command | Result |
+|---|---|---|
+| Seed integration | `TEST_DATABASE_URL=… npx vitest run --project integration tests/integration/seed-demo.test.ts` | 6 passed |
+| Integration (full) | `TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres npx vitest run --project integration` | 18 files, 256 passed |
+| Unit / types / lint | `npm test`, `npm run typecheck`, `npx eslint src db tests scripts` | 26 files, 375 passed / exit 0 / clean |
+| CLI on local `elseglow_dev` | `npm run db:seed-demo` twice with `MODERATION_PROVIDER=local-fake` | Run 1: 8 created, published. Run 2: 8 existing, nothing added. Missing env: usage, exit 1 |
+
+Not done: seeding the shared Supabase project (Human Gate, waits for the user).

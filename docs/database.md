@@ -101,6 +101,19 @@ These change an external, shared service and are done by the operator after the 
    ```
    The command matches the exact key, rolls back unless exactly one account changes, and prints only the account id. There is no API, screen or automatic promotion that grants admin.
 
+## Demo seed (not a migration)
+
+`db/seeds/demo-posts.json` holds 8 short demo posts (4 ja, 4 en, all 6 backgrounds) so the random feed, the ja/en switch and the backgrounds can be checked with real rows before anyone else has posted. Migrations, the build and CI never load it. Running it against the shared project is a Human Gate.
+
+```
+SEED_DATABASE_URL=<app_runtime URL> SEED_SESSION_TOKEN=<session cookie value> MODERATION_PROVIDER=<as the app> npm run db:seed-demo
+```
+
+- The owner is the account of a live session: sign up or sign in through the app connected to the target database, then copy the value of the `__Host-elseglow_session` cookie (browser developer tools). Keep it out of files and logs; logging out revokes it.
+- The command refuses any role other than `app_runtime` and an invalid session, before writing anything. Each entry goes through `createPost`: the same point and format checks, stored as `reviewing`, then the configured review. Only a `publish` result makes a post public. A `hold` waits for an admin; without a provider every post stays `reviewing`.
+- Each entry has a fixed `requestKey`, so a rerun creates nothing: it reports `existing` and only resumes reviews that did not finish. A seed post the owner deleted stays deleted (reported as `conflict`, exit 1).
+- The posts are ordinary posts of that owner: same feed, same translation, same deletion. There is no seed flag and no special display.
+
 ## Authentication endpoints (step B)
 
 The session cookie is `__Host-elseglow_session` (`HttpOnly; Secure; SameSite=Lax; Path=/`, 7 days). `APP_ORIGIN` must be the exact https origin of the deployment (plain http only for localhost): it is the origin that signed challenges are bound to. Sign-up spam is bounded per public key only (5 open challenges); per-client limits are an open decision (`.kiro/specs/step-b/tasks.md`).
