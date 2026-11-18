@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "web-ui-verification",
+  "version": "1.0.0",
+  "description": "Verify and improve web UI and UX against a real browser: screenshots, DOM snapshot, console and network errors, scoped re-checks and before/after comparison. Bundles a pinned Playwright MCP that loads only while this power is active.",
+  "author": {
+    "name": "Elseglow"
+  },
+  "keywords": [
+    "ui",
+    "ux",
+    "screenshot",
+    "browser",
+    "layout",
+    "responsive",
+    "visual",
+    "contrast",
+    "accessibility",
+    "console error",
+    "before and after",
+    "playwright"
+  ],
+  "repository": "https://github.com/crauly/elseglow"
+}
