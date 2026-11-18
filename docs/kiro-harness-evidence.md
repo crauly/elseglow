@@ -661,3 +661,5 @@ User decision: the 8 demo texts are static samples, distinct from user posts; no
 | Unit | `npm test` | 27 files, 377 passed (new `samples.test.ts`) |
 | Seed | `TEST_DATABASE_URL=… npx vitest run --project integration tests/integration/seed-demo.test.ts` | 12 passed (reads the moved file) |
 | Types / lint / build | `npm run typecheck`, `npx eslint src db tests`, `npm run build` | exit 0 / clean / succeeded |
+
+Codex round 1 on PR #45 (2 findings, both fixed): a sample's translation is now derived from the current locale (a language switch keeps client state), and the samples are always passed to the feed so they appear when the last published post disappears during a session. Playwright MCP, local production build: one published post shown alone without the sample note; after unpublishing it, "next" shows the samples; switching ja → en on a Japanese sample shows the English text with "Translated from Japanese", and "Show original" returns the Japanese.

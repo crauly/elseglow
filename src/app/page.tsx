@@ -22,7 +22,7 @@ async function FeedScreen() {
   return (
     <Shell locale={locale} signedIn={actor.kind === "account"} admin={actor.kind === "account" && actor.role === "admin"} current="feed">
       <h1 className="sr-only">{t(locale, "feedTitle")}</h1>
-      <FeedViewer initial={items} samples={items.length ? [] : shuffledSamples(Math.random)} locale={locale} messages={MESSAGES[locale]} signedIn={actor.kind === "account"} />
+      <FeedViewer initial={items} samples={shuffledSamples(Math.random)} locale={locale} messages={MESSAGES[locale]} signedIn={actor.kind === "account"} />
     </Shell>
   );
 }

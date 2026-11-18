@@ -22,10 +22,7 @@ const isSample = (item: ViewItem): item is SampleFeedItem => "sampleTranslation"
  */
 function ReadablePost({ item, locale, messages }: { item: ViewItem; locale: Language; messages: Messages }) {
   const needsTranslation = item.language !== locale;
-  // A sample carries its other-language text; only real posts ask the translation API.
-  const [shown, setShown] = useState<DisplayedPost | null>(() =>
-    needsTranslation && isSample(item) ? { body: item.sampleTranslation, language: locale, originalLanguage: item.language, translated: true } : null,
-  );
+  const [fetched, setFetched] = useState<DisplayedPost | null>(null);
   const [showOriginal, setShowOriginal] = useState(false);
 
   useEffect(() => {
@@ -34,16 +31,23 @@ function ReadablePost({ item, locale, messages }: { item: ViewItem; locale: Lang
     fetch(`/api/posts/${item.id}/translation?to=${locale}`, { cache: "no-store" })
       .then(async (response) => {
         const parsed = displayedPostSchema.safeParse(await response.json());
-        if (!cancelled) setShown(response.ok && parsed.success ? parsed.data : { body: item.body, language: item.language, originalLanguage: item.language, translated: false, fallback: true });
+        if (!cancelled) setFetched(response.ok && parsed.success ? parsed.data : { body: item.body, language: item.language, originalLanguage: item.language, translated: false, fallback: true });
       })
       .catch(() => {
-        if (!cancelled) setShown({ body: item.body, language: item.language, originalLanguage: item.language, translated: false, fallback: true });
+        if (!cancelled) setFetched({ body: item.body, language: item.language, originalLanguage: item.language, translated: false, fallback: true });
       });
     return () => {
       cancelled = true;
     };
   }, [item, locale, needsTranslation]);
 
+  // A sample carries its other-language text, derived from the current locale so a language switch
+  // (router.refresh keeps this state) updates it; only real posts ask the translation API.
+  const shown: DisplayedPost | null = isSample(item)
+    ? needsTranslation
+      ? { body: item.sampleTranslation, language: locale, originalLanguage: item.language, translated: true }
+      : null
+    : fetched;
   const originalName = messages[`languageName_${item.language}`];
   const translation = needsTranslation && shown?.translated && !showOriginal ? shown : null;
   return (
