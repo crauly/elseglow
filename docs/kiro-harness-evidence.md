@@ -742,13 +742,10 @@ Changes:
 ## 2026-11-20: admin authorization before input validation
 
 Kiro features used: none beyond the project steering and the delivery rules (no Kiro review recorded yet for this change).
-Changes: the four admin routes that read a body (posts/[id]/decision, eports/[id]/resolution, settings PUT, ules POST) call equireAdmin right after equestActor, as the shiori routes already do. The service-level equireAdmin stays.
+Changes: the four admin routes that read a body (`posts/[id]/decision`, `reports/[id]/resolution`, `settings` PUT, `rules` POST) call `requireAdmin` right after `requestActor`, as the shiori routes already do. The service-level `requireAdmin` stays.
+
 | Check | How | Result |
 |---|---|---|
-| New test AZ-01 | 
-px vitest run --project integration tests/integration/interactions-api.test.ts with the route change stashed | failed: POST /api/admin/posts/not-a-uuid/decision: expected 404 to be 403 |
-| Same test with the change | 
-px vitest run --project integration on interactions-api, interactions-service, moderation-api, translation | 4 files, 37 passed |
-| Typecheck / lint | 
-pm run typecheck, 
-pm run lint | no errors |
+| New test AZ-01 | `npx vitest run --project integration tests/integration/interactions-api.test.ts` with the route change stashed | failed: `POST /api/admin/posts/not-a-uuid/decision: expected 404 to be 403` |
+| Same test with the change | `npx vitest run --project integration` on interactions-api, interactions-service, moderation-api, translation | 4 files, 37 passed |
+| Typecheck / lint | `npm run typecheck`, `npm run lint` | no errors |
