@@ -674,3 +674,16 @@ User request: 日々の灯り shows and switches posts with the same fade as 言
 | Double click | Playwright MCP | Advances one post |
 | Reduced motion | Playwright MCP (`reducedMotion: reduce`) | `animation-name: none`, switches at once |
 | Unit / types / lint / build | `npm test`, `npm run typecheck`, `npx eslint src`, `npm run build` | 27 files, 377 passed / exit 0 / clean / succeeded |
+
+## 2026-11-19: web-ui-verification power (PR #47) and Playwright deduplication (`chore/dedupe-playwright-builder`)
+
+Kiro features used: a custom power in Agent Plugins format (`powers/web-ui-verification/`: `plugin.json`, a bundled skill, a pinned Playwright MCP in `mcp.json`), installed by the user through the Powers panel (Import power from a folder); a workspace `.kiro/settings/mcp.json` that disables the user-level `playwright` server for this repository only; the custom agent field `includePowers` in `elseglow-builder`.
+
+| Check | How | Result |
+|---|---|---|
+| Pinned server and tool list | `@playwright/mcp@0.0.85` started with the power's flags; MCP `tools/list` | 25 tools, including every tool the skill names (`browser_find`, `browser_run_code_unsafe` present) |
+| Which setting exposes which tools | Temporary probe agents (not committed), run as one-step workflows | `tools: [read]` only: no browser tools. `includePowers: true`: only `plugin::web-ui-verification::tool::playwright::*`. `@playwright` + `includeMcpJson`: only `tool::playwright::*`. Both: duplicated |
+| Builder after the change, before the workspace override | `elseglow-builder`, verification prompt | Power skill loaded; power browser tools opened `https://elseglow.vercel.app` read-only (title "Elseglow"); plain `tool::playwright::*` still visible through `includeMcpJson` |
+| Builder after the workspace override | `elseglow-builder`, verification prompt | Plain `tool::playwright::*` absent; skill loaded; production opened read-only with the power's tools (title "Elseglow", 0 console errors); no click, typing or sign-in |
+| Shell rule copies unchanged | `npx vitest run scripts/workflow/permissions.test.mjs` | 1 file, 9 passed |
+| Reviews of PR #47 | `elseglow-reviewer` (review, delta review, final), Codex | CHANGES REQUESTED, then APPROVED, APPROVED; Codex no findings; merged by `merge-pr.mjs` at `71174e1` |
