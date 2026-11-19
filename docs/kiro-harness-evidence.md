@@ -723,3 +723,17 @@ Design: one command, `scripts/workflow/compaction-context.mjs pre|post`, reads o
 | Kiro review | `elseglow-reviewer` on 8180685 | APPROVED with 4 MINOR findings, all fixed: shorter git timeouts so the 15 s hook limit is never reached, `process.exitCode` instead of `process.exit`, no commit subjects and facts labelled as data, clearer `merge-pr.mjs` wording. A manual run also showed the first changed path losing its first letter (`trim()` removed the porcelain status space); fixed with a test |
 | Kiro delta review | `elseglow-reviewer` on 3b545b6 | APPROVED; 4 findings resolved. Its new MINOR note (a failed `git status` printed "Working tree: clean") was fixed: the tree is reported as unknown, and outside a repository the branch is `(unknown)`, checked by running the command in an empty temporary folder (exit 0) |
 Not verified: a live compaction in the IDE. Compaction is automatic near the context limit and cannot be forced from a session, so the hook firing and the output reaching the summarizer are unconfirmed until one occurs.
+
+## 2026-11-19: context split and workflow choice (`chore/context-harness-alignment`)
+User request: after PR #52, align Powers, Skills, Memory and the compaction hooks with steering, `AGENTS.md` and workflows, to reduce always-loaded context, remove duplicated instructions and start a workflow that fits the size of the work, keeping Human Gates and permissions.
+Kiro features used: steering inclusion mode `auto` (kiro.dev "Steering"); agent `resources` (`file://.kiro/steering/*.md`) for the builder and reviewer; Kiro Memory; the compaction hooks from PR #52.
+Changes:
+- The "Delivery cycle" section moved unchanged from `workflow.md` to `.kiro/steering/delivery-cycle.md` (`inclusion: auto`). Always-loaded text in a normal session (`AGENTS.md` and the always steering files): 46667 to 41418 bytes. The builder and reviewer still load every steering file through `resources`, so their rules are unchanged.
+- `workflow.md` gained a short table for choosing a form by work size (delivery workflow, `bundled://investigate`, `agent://elseglow-reviewer`, by hand), the reviewer verdict-line requirement, and how Memory and the compaction hooks are used. Workflows change no Human Gate or permission.
+- References to the moved sections updated in `AGENTS.md`, `elseglow-builder.md`, `permissions.workspace.yaml` (comments only) and `merge-gate.mjs` (comment only). No rule, gate, policy or permission line changed.
+| Check | How | Result |
+|---|---|---|
+| Auto inclusion in the IDE | `load_resource steering::delivery-cycle` in the main session | the moved section was returned in full |
+| Structure test | `npx vitest run --project unit scripts/workflow/steering.test.mjs` | 12 passed |
+| Mutation | old `AGENTS.md` reference and `inclusion: always` restored | 3 failed (restored afterwards) |
+| Unit / lint | `npm test`, `npx eslint scripts` | 29 files, 404 passed / clean |
