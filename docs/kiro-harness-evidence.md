@@ -738,3 +738,17 @@ Changes:
 | Structure test | `npx vitest run --project unit scripts/workflow/steering.test.mjs` | 18 passed (agent prompts name the file, stale references in agents, recipe and skills, recipe row) |
 | Mutation | old `AGENTS.md` reference and `inclusion: always` restored; separately the reviewer's "not preloaded" sentence removed | 3 failed; 1 failed (both restored afterwards) |
 | Unit / lint | `npm test`, `npx eslint scripts` | 29 files, 410 passed / clean |
+
+## 2026-11-20: admin authorization before input validation
+
+Kiro features used: none beyond the project steering and the delivery rules (no Kiro review recorded yet for this change).
+Changes: the four admin routes that read a body (posts/[id]/decision, eports/[id]/resolution, settings PUT, ules POST) call equireAdmin right after equestActor, as the shiori routes already do. The service-level equireAdmin stays.
+| Check | How | Result |
+|---|---|---|
+| New test AZ-01 | 
+px vitest run --project integration tests/integration/interactions-api.test.ts with the route change stashed | failed: POST /api/admin/posts/not-a-uuid/decision: expected 404 to be 403 |
+| Same test with the change | 
+px vitest run --project integration on interactions-api, interactions-service, moderation-api, translation | 4 files, 37 passed |
+| Typecheck / lint | 
+pm run typecheck, 
+pm run lint | no errors |
