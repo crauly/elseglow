@@ -3,7 +3,7 @@ name: web-ui-verification
 description: Verify and improve web UI and UX in a real browser. Use when fixing or reviewing layout, spacing, responsive behavior, text contrast, ja/en display, backgrounds, visual regressions, console errors or accessibility of a page, and when a before/after comparison of a UI change is needed.
 compatibility: Needs the web-ui-verification power (pinned Playwright MCP). Local checks need a dev server on http://localhost:3000; production checks are read-only on https://elseglow.vercel.app. Code Intelligence reference search needs a language server (TypeScript).
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Web UI verification
@@ -41,19 +41,36 @@ State in one line the target (local or production), the page or component, the v
 ## Step 2: Observe the current state (before)
 
 1. For a local target, check the dev server answers on port 3000. If it does not, ask the user to start it or run `npm run dev` as a background process. A production capture may serve as the "before" for a problem seen in production; take the "after" locally and say that the two come from different environments.
-2. `browser_resize` to the first viewport, then `browser_navigate` to the page. Start mobile first (390x844), then desktop (1280x800).
-3. Capture the evidence, named `before-<page>-<viewport>-<lang>`:
-   - `browser_take_screenshot` of the page.
-   - `browser_snapshot` for the DOM and accessibility tree (roles, names, order, focusable items).
-   - `browser_console_messages` for errors and warnings.
-   - `browser_network_requests` for failed (4xx/5xx) or blocked requests.
-4. Repeat for each language (ja, en) and state in scope.
+2. Write the capture plan (see "Choosing captures"): for each problem or question in scope, the one or two captures that can show it. Capture nothing outside the plan.
+3. `browser_resize` to the first viewport in scope, then `browser_navigate` to the page. Mobile first (390x844), then desktop (1280x800), only if the scope includes it.
+4. Take the planned captures, named `before-<page>-<viewport>-<lang>`.
+5. Repeat only for the languages, viewports and states in scope.
 
 Read `references/checklist.md` for what to look for.
 
+## Choosing captures
+
+Each capture costs context. Pick by purpose, use the narrowest form, and take each one once per page state.
+
+| Purpose | Capture | Narrow form |
+|---|---|---|
+| Visual: layout, spacing, overflow, contrast, backgrounds, brand | `browser_take_screenshot` | Viewport by default; `target` for one element; `fullPage` only when the problem is below the fold |
+| Structure: headings, landmarks, names, order, focus, `lang`, text present or absent | `browser_find` with `text` or `regex` | `browser_snapshot` with `target` or `depth` only when you need the tree; full snapshot at most once per page state |
+| Size or computed style of one element | `browser_evaluate` (read only) | One element, the properties you need |
+| Script errors, hydration, missing translation keys | `browser_console_messages` | `level: "error"`; `"warning"` only if errors do not explain the problem |
+| Failed or unexpected requests, slow or missing data | `browser_network_requests` | Default (static assets excluded); `filter` for the request in question; `browser_network_request` for one entry |
+
+Rules:
+
+- `browser_navigate` already returns the page URL and title, and a link to a saved snapshot file. Do not call `browser_snapshot` just to confirm the page loaded. Search the saved file or use `browser_find` instead of loading it whole.
+- Console and network lists cover the time since the last navigation. Read them once, after the page has settled, not after every action.
+- Do not re-take a capture whose page state has not changed. Do not poll; use `browser_wait_for` once with the expected text or a short time.
+- Add a capture outside the plan only when the planned ones contradict each other or point to a cause they cannot show. Say why in the report.
+- Use `filename` on any capture whose content you need only as evidence, so it is saved to the output directory instead of returned in full.
+
 ## Step 3: Identify the problem from evidence
 
-Write each problem as: what is wrong, where (selector or accessible name), which evidence shows it (screenshot, snapshot line, console message), and what the expected behavior is according to the design. Use `browser_evaluate` only to read computed styles or sizes of the element in question, never to change the page or call APIs. Discard guesses that no evidence supports.
+Write each problem as: what is wrong, where (selector or accessible name), which capture shows it (screenshot, snapshot or find result, console message, network entry), and what the expected behavior is according to the design. Use `browser_evaluate` only to read computed styles or sizes of the element in question, never to change the page or call APIs. Discard guesses that no evidence supports.
 
 ## Step 4: Locate the code with Code Intelligence
 
@@ -73,9 +90,9 @@ Edit only the code that causes a problem from Step 3. No unrelated cleanup, no n
 
 ## Step 6: Verify only what changed
 
-1. Reload and repeat the Step 2 captures for the affected page, viewports and languages only, named `after-<page>-<viewport>-<lang>`.
-2. Re-check each problem from Step 3 against its own evidence. Check that the console shows no new errors.
-3. Check neighbours of the changed code that Step 4 found by references, with one screenshot each at most.
+1. Reload and repeat only the captures that showed each problem in Step 3, in the same narrow form, for the affected page, viewports and languages, named `after-<page>-<viewport>-<lang>`.
+2. Re-check each problem against its own evidence. Read `browser_console_messages` with `level: "error"` once to confirm no new errors.
+3. Check neighbours of the changed code that Step 4 found by references, with the single capture that would show a regression there (usually one screenshot).
 4. Run the project's checks that cover the edited files (type check, lint, the unit tests of that area) once. Do not run unrelated suites.
 
 ## Step 7: Compare and report

@@ -5,6 +5,11 @@
       "args": ["/c", "npx", "-y", "@playwright/mcp@latest"],
       "disabled": true,
       "autoApprove": []
+    },
+    "context7": {
+      "url": "https://mcp.context7.com/mcp",
+      "disabled": true,
+      "autoApprove": []
     }
   }
 }
