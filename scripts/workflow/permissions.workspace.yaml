@@ -61,12 +61,12 @@ rules:
     exclude:
       - "git merge --ff-only origin/main"
       - "git merge --no-edit origin/main"
-  # Routine delivery cycle (workflow.md "Delivery cycle"), exact forms only, one per shell call.
+  # Routine delivery cycle (delivery-cycle.md), exact forms only, one per shell call.
   # Excluded: redirects, command substitution, --output, and flags that force, discard work,
   # skip hooks or amend. push-branch.mjs pushes only the current feat/, fix/ or chore/ branch
   # without force; merge-pr.mjs merges only when the gate from origin/main passes and refuses
   # approval-path PRs. npm scripts and tests run code from the branch: this is a guardrail
-  # against wrong commands, not a sandbox (see workflow.md "Permissions").
+  # against wrong commands, not a sandbox (see delivery-cycle.md "Permissions").
   - capability: shell
     effect: allow
     match:

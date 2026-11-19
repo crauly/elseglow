@@ -723,3 +723,18 @@ Design: one command, `scripts/workflow/compaction-context.mjs pre|post`, reads o
 | Kiro review | `elseglow-reviewer` on 8180685 | APPROVED with 4 MINOR findings, all fixed: shorter git timeouts so the 15 s hook limit is never reached, `process.exitCode` instead of `process.exit`, no commit subjects and facts labelled as data, clearer `merge-pr.mjs` wording. A manual run also showed the first changed path losing its first letter (`trim()` removed the porcelain status space); fixed with a test |
 | Kiro delta review | `elseglow-reviewer` on 3b545b6 | APPROVED; 4 findings resolved. Its new MINOR note (a failed `git status` printed "Working tree: clean") was fixed: the tree is reported as unknown, and outside a repository the branch is `(unknown)`, checked by running the command in an empty temporary folder (exit 0) |
 Not verified: a live compaction in the IDE. Compaction is automatic near the context limit and cannot be forced from a session, so the hook firing and the output reaching the summarizer are unconfirmed until one occurs.
+
+## 2026-11-19: context split and workflow choice (`chore/context-harness-alignment`)
+User request: after PR #52, align Powers, Skills, Memory and the compaction hooks with steering, `AGENTS.md` and workflows, to reduce always-loaded context, remove duplicated instructions and start a workflow that fits the size of the work, keeping Human Gates and permissions.
+Kiro features used: steering inclusion mode `auto` (kiro.dev "Steering"); agent `resources` (`file://.kiro/steering/*.md`) for the builder and reviewer; Kiro Memory; the compaction hooks from PR #52.
+Changes:
+- The "Delivery cycle" section moved unchanged from `workflow.md` to `.kiro/steering/delivery-cycle.md` (`inclusion: auto`). Always-loaded text in a normal session (`AGENTS.md` and the always steering files): 46667 to 41418 bytes. An `auto` file is not preloaded through an agent's `resources` glob (the reviewer reported it only as an on-demand resource), so both agent prompts now say to read `delivery-cycle.md` before PR or review work.
+- `workflow.md` gained a short table for choosing a form by work size (delivery workflow for Implementation Plan steps only, `bundled://investigate`, `agent://elseglow-reviewer`, by hand), the reviewer verdict-line requirement, and how Memory and the compaction hooks are used. Workflows change no Human Gate or permission.
+- References to the moved sections updated in `AGENTS.md`, `elseglow-builder.md`, `permissions.workspace.yaml` (comments only) and `merge-gate.mjs` (comment only). No rule, gate, policy or permission line changed.
+| Check | How | Result |
+|---|---|---|
+| Auto file on demand in the IDE | `load_resource steering::delivery-cycle` in the main session | the moved section was returned in full; it is offered as an on-demand resource, not preloaded |
+| Agent `resources` and an auto file | `elseglow-reviewer` review of d8943cf, asked what it had loaded | `delivery-cycle.md` was not in its loaded context, only in its on-demand catalogue. Kiro review: CHANGES REQUESTED (M1 this, M2 the recipe row also named non-plan features, which the recipe cannot run). Fixed: both agent prompts say to read the file before PR or review work, the recipe row is limited to steps A–F |
+| Structure test | `npx vitest run --project unit scripts/workflow/steering.test.mjs` | 18 passed (agent prompts name the file, stale references in agents, recipe and skills, recipe row) |
+| Mutation | old `AGENTS.md` reference and `inclusion: always` restored; separately the reviewer's "not preloaded" sentence removed | 3 failed; 1 failed (both restored afterwards) |
+| Unit / lint | `npm test`, `npx eslint scripts` | 29 files, 410 passed / clean |
