@@ -35,8 +35,8 @@ Consequences: captures can never be committed by accident; read them by the path
 
 The power uses Semantic Versioning. Keep `plugin.json` `version` and the skill's `metadata.version` equal.
 
-- Patch (`1.1.0` → `1.1.1`): wording or documentation fixes that do not change what the agent does.
-- Minor (`1.1.1` → `1.2.0`): new or changed steps, rules or captures; a changed `@playwright/mcp` pin or server flag.
+- Patch (`1.2.0` → `1.2.1`): wording or documentation fixes that do not change what the agent does.
+- Minor (`1.1.0` → `1.2.0`): new or changed steps, rules or captures; a changed `@playwright/mcp` pin or server flag.
 - Major (`2.0.0`): removed or renamed skills or servers, or a change that breaks how agents reference the power.
 
 Change the pinned `@playwright/mcp` version deliberately: run `tools/list` against the new version, confirm every tool and parameter the skill names, and record the check in the PR description.
@@ -45,8 +45,8 @@ Change the pinned `@playwright/mcp` version deliberately: run `tools/list` again
 
 Kiro installs a copy of this folder. Edits in the repository reach the agent only after the copy is refreshed.
 
-1. Merge the change into `main` and update the local checkout (`git merge --ff-only origin/main`).
-2. In the Kiro Powers panel, open `web-ui-verification` and choose **Uninstall**. Then **Add Custom Power** → **Import power from a folder** → select `powers/web-ui-verification` → **Install**. (If the panel offers **Check for updates** for this local power, that works too.)
+1. Merge the change into `main` and update the local checkout: `git fetch origin`, then `git merge --ff-only origin/main` on `main`.
+2. In the Kiro Powers panel, uninstall `web-ui-verification`, then **Add Custom Power** → **Import power from a folder** → select `powers/web-ui-verification` → **Install**. This uninstall-and-reimport route follows the "Install powers" documentation; whether **Check for updates** refreshes a local-folder power has not been verified.
 3. Confirm the installed version: `version` in `~/.kiro/powers/installed/web-ui-verification/plugin.json` equals the one in the repository.
 4. Start a new session and confirm the tools appear as `plugin::web-ui-verification::tool::playwright::browser_*`, then run one read-only check (for example navigate and `browser_find` on a page) to see that the skill and server load.
 
