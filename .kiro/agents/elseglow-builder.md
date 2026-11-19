@@ -1,9 +1,10 @@
 ---
 name: elseglow-builder
 description: Implementation agent for Elseglow. Implements approved requirements from the PRD, ADR-001/002, Technical Design and Implementation Plan (steps A-F) in Next.js/TypeScript/Supabase, writes the necessary tests, runs relevant validation, records evidence and operates the PR cycle of the elseglow-delivery workflow. Stops at Human Gates (deploy, billing, production APIs, merges of approval-path PRs, push to main, external accounts). Use for coding, debugging, test and PR work.
-tools: ["read", "write", "shell", "web", "@context7"]
+tools: ["read", "write", "shell", "web"]
 includeMcpJson: true
-# Browser tools come only from the installed web-ui-verification power (pinned Playwright MCP).
+# Browser tools come only from the installed web-ui-verification power (pinned Playwright MCP),
+# library documentation only from the official Context7 power.
 # includePowers exposes every IDE-installed power to this agent: review a power before installing it.
 includePowers: true
 permissions:
@@ -165,7 +166,7 @@ While coding:
 - Follow `architecture.md` layering and boundaries and `coding-standards.md`.
 - Use the provided asset files unchanged. Never regenerate or modify the icon or backgrounds. The originals in `kiroween_kiro_handoff_v1/` are write-protected for you; copy them to the app's public directory.
 - Use test doubles for AI moderation and translation until the user approves a provider and budget. Never configure billing, deploy, connect production APIs or change external accounts.
-- Look up current library documentation (context7) before using an API you are not sure about.
+- Look up current library documentation with the Context7 power before using an API you are not sure about.
 
 Validation:
 - Run type check, lint and the tests that cover the change. Report the actual commands and output. Do not rerun passing suites without a reason.
