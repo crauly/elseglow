@@ -29,7 +29,7 @@ Captures land in the installed power's folder, not in the workspace: `<power roo
 
 Why: Agent Plugins 1.0 (§7.2.1, §9.2) starts a stdio server in the plugin root when `cwd` is omitted and expands only `${PLUGIN_ROOT}` and `${PLUGIN_DATA}`. Kiro's `mcp.json` expands only approved environment variables. Neither offers a workspace-folder variable, so `--output-dir` and the tools' relative `filename` both resolve against the power root. Checked on 2026-11-19: a screenshot and a console file saved with `filename: ".kiro/workflow-output/ui-verification/..."` and the `browser_navigate` snapshot all appeared in the installed power's folder, and none in the workspace.
 
-Consequences: captures can never be committed by accident; read them by the path the tool response returns; a reinstall or update may replace the folder, so copy anything you must keep first. No machine-specific absolute path is configured.
+Consequences: captures can never be committed by accident; read them by the path the tool response returns; old captures stay until deleted by hand (see below). No machine-specific absolute path is configured.
 
 ## Versioning
 
@@ -50,4 +50,4 @@ Kiro installs a copy of this folder. Edits in the repository reach the agent onl
 3. Confirm the installed version: `version` in `~/.kiro/powers/installed/web-ui-verification/plugin.json` equals the one in the repository.
 4. Start a new session and confirm the tools appear as `plugin::web-ui-verification::tool::playwright::browser_*`, then run one read-only check (for example navigate and `browser_find` on a page) to see that the skill and server load.
 
-Uninstalling removes the installed copy and with it any captures saved there (step 2).
+Captures were kept across one uninstall and reinstall: on 2026-11-19 an uninstall and reimport replaced the power files but left `.kiro/workflow-output/ui-verification/` in place. Delete old captures by hand when they are no longer needed.
