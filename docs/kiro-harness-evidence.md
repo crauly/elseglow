@@ -688,3 +688,15 @@ Kiro features used: a custom power in Agent Plugins format (`powers/web-ui-verif
 | context7 after the workspace override | `elseglow-builder`, `tool::context7::resolve-library-id` for `next.js` | Works; first id `/vercel/next.js` |
 | Shell rule copies unchanged | `npx vitest run scripts/workflow/permissions.test.mjs` | 1 file, 9 passed |
 | Reviews of PR #47 | `elseglow-reviewer` (review, delta review, final), Codex | CHANGES REQUESTED, then APPROVED, APPROVED; Codex no findings; merged by `merge-pr.mjs` at `71174e1` |
+
+## 2026-11-19: Context7 power and selective UI captures (`chore/context7-power-selective-capture`)
+
+Kiro features used: the official Context7 power (`kiro-recommended`, POWER.md format; its server is registered by Kiro as `power-context7-context7` with the same public URL and no credentials); the workspace `.kiro/settings/mcp.json`, now also disabling the user-level `context7` server for this repository only (edited by the user); `includePowers` in `elseglow-builder`, which now lists no MCP server in `tools`; web-ui-verification skill 1.1.0 with a capture plan per purpose.
+
+| Check | How | Result |
+|---|---|---|
+| Narrowing parameters exist | `@playwright/mcp@0.0.85` MCP `tools/list` | `browser_console_messages` `level`; `browser_network_requests` `filter`, `static`; `browser_snapshot` `target`, `depth`, `filename`; `browser_take_screenshot` `target`, `fullPage`; `browser_find` `text`, `regex`, `maxResults` |
+| What `browser_navigate` returns | MCP `tools/call` against production, headless | URL, title and a link to a saved snapshot file (254 characters); no inline snapshot, so no extra snapshot is needed to confirm a load |
+| Builder after removing `@context7`, before the override | `elseglow-builder`, verification prompt | Power Context7 works; plain `tool::context7::*` still present through `includeMcpJson` |
+| Builder after the override | `elseglow-builder`, verification prompt | Plain `tool::context7::*` and `tool::playwright::*` absent. Power `resolve-library-id` (`next.js`) gave `/vercel/next.js`; one `query-docs` returned the `cacheComponents` docs |
+| Selective capture on production | `elseglow-builder` with the skill, read-only | 3 browser calls (navigate, `browser_find` "Elseglow", console at `error`): brand found in the banner with ひと灯り and the subtitle, 0 errors; no screenshot, no full snapshot, no click or typing |
