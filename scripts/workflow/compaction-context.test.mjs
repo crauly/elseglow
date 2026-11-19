@@ -58,6 +58,14 @@ describe("parsePorcelain", () => {
   });
 });
 
+describe("unknown tree", () => {
+  it("does not claim a clean tree when git status could not be read", () => {
+    const text = buildContext("post", { ...facts, dirty: null });
+    expect(text).toContain("Working tree: unknown");
+    expect(text).not.toContain("Working tree: clean");
+  });
+});
+
 describe("collectFacts", () => {
   it("reads the local repository without throwing", () => {
     const real = collectFacts();
