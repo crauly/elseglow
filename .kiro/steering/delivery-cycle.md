@@ -6,7 +6,7 @@ description: Elseglow PR delivery cycle - elseglow-delivery workflow, pushes, PR
 
 # Elseglow: delivery cycle (`.kiro/workflows/elseglow-delivery.workflow.json`)
 
-Moved unchanged from `workflow.md`. `AGENTS.md` (merge policy) wins where they differ. The builder and reviewer agents load this file through their `resources`.
+How a change reaches `main`. Extends `workflow.md`; `AGENTS.md` (merge policy) wins where they differ.
 
 Per Implementation Plan step, in order A→F: spec (`.kiro/specs/step-<x>/tasks.md`) → implement task by task → Kiro independent review (`elseglow-reviewer`) → PR titled `Step <X>: …` → Codex Code Review → fixes with delta re-review → merge gate → merge → next step.
 

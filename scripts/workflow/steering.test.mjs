@@ -1,5 +1,6 @@
-// Keeps the context split consistent: the delivery cycle loads on demand in a normal session but
-// always for the builder and reviewer, and nothing points at a section that moved.
+// Keeps the context split consistent: the delivery cycle loads on demand (an agent's resources
+// glob does not preload an auto file), both agents are told to read it before PR or review work,
+// and nothing points at a section that moved.
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -20,8 +21,11 @@ describe("steering inclusion", () => {
     }
   });
 
-  it.each([".kiro/agents/elseglow-builder.md", ".kiro/agents/elseglow-reviewer.md"])("gives %s every steering file", (agent) => {
-    expect(frontMatter(read(agent))).toContain("- file://.kiro/steering/*.md");
+  it.each([".kiro/agents/elseglow-builder.md", ".kiro/agents/elseglow-reviewer.md"])("tells %s to read the delivery cycle", (agent) => {
+    const text = read(agent);
+    const head = frontMatter(text);
+    expect(head).toContain("- file://.kiro/steering/*.md");
+    expect(text.slice(head.length)).toMatch(/`\.kiro\/steering\/delivery-cycle\.md`[^.]*not preloaded/);
   });
 });
 
@@ -46,10 +50,24 @@ describe("references to the delivery cycle", () => {
     expect(read(file)).toContain(reference);
   });
 
-  it.each([".kiro/agents/elseglow-builder.md", "scripts/workflow/permissions.workspace.yaml", "AGENTS.md", "scripts/workflow/merge-gate.mjs"])(
-    "%s has no reference to a section that left workflow.md",
-    (file) => {
-      expect(read(file)).not.toMatch(/workflow\.md`? \(?"(Delivery cycle|Permissions|Merge policy|Approval-path merges)"/);
-    },
-  );
+  const referencing = [
+    "AGENTS.md",
+    ".kiro/agents/elseglow-builder.md",
+    ".kiro/agents/elseglow-reviewer.md",
+    ".kiro/workflows/elseglow-delivery.workflow.json",
+    "scripts/workflow/permissions.workspace.yaml",
+    "scripts/workflow/merge-gate.mjs",
+    ...readdirSync(".kiro/skills").map((skill) => `.kiro/skills/${skill}/SKILL.md`),
+  ];
+  it.each(referencing)("%s has no reference to a section that left workflow.md", (file) => {
+    expect(read(file)).not.toMatch(/workflow\.md\W{0,6}(Delivery cycle|Permissions|Merge policy|Approval-path merges|Pushes|Codex|Loop limits)/i);
+  });
+
+  it("sends only Implementation Plan steps to the delivery recipe", () => {
+    const row = read(".kiro/steering/workflow.md")
+      .split(/\r?\n/)
+      .find((line) => line.startsWith("|") && line.includes("elseglow-delivery.workflow.json"));
+    expect(row).toMatch(/Implementation Plan step A–F/);
+    expect(row).not.toMatch(/feature/i);
+  });
 });

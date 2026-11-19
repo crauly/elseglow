@@ -46,13 +46,14 @@ PR description contains:
 
 ## Delivery cycle and choosing a workflow
 
-The full PR cycle (pushes, PRs, Kiro verdicts, Codex, CI, merge gate, permission rules, approval-path merges) is in `.kiro/steering/delivery-cycle.md`. It loads when a request is about PRs, pushes, reviews or merges, and always for `elseglow-builder` and `elseglow-reviewer` through their `resources`. Read it before pushing, opening or merging a PR.
+The full PR cycle (pushes, PRs, Kiro verdicts, Codex, CI, merge gate, permission rules, approval-path merges) is in `.kiro/steering/delivery-cycle.md`. It is not always loaded: Kiro includes it when a request matches its description (PRs, pushes, reviews, merges, blocked workflow commands), and an agent's `resources` glob does not preload it. Read it before pushing, opening, reviewing or merging a PR, or when a workflow command is blocked; `elseglow-builder` and `elseglow-reviewer` are told to read it before PR or review work.
 
 Start the smallest form that fits the work, and start a workflow only when the session's workflow launch setting allows it:
 
 | Work | Form |
 |---|---|
-| Implementation Plan step, or a feature across several files that needs the spec, review, Codex and merge loop | `.kiro/workflows/elseglow-delivery.workflow.json` |
+| Implementation Plan step A–F (the recipe picks the step from merged `Step <X>:` PRs) | `.kiro/workflows/elseglow-delivery.workflow.json` |
+| Other feature or fix across several files | by hand in the session following `delivery-cycle.md`, review by `agent://elseglow-reviewer` |
 | Read-only investigation or diagnosis | `bundled://investigate` |
 | Independent review of a finished change | `agent://elseglow-reviewer` with the diff path and the review scope |
 | Small fix, docs or harness change | by hand in the session, following `delivery-cycle.md` (review by `elseglow-reviewer`, PR, Codex, merge gate) |
