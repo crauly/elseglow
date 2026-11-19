@@ -1,0 +1,19 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Keep work state through compaction",
+      "description": "Before compaction: tells the summarizer what to keep (goal, progress, open questions, pending approvals) and adds local git facts. Never cancels compaction.",
+      "trigger": "PreCompact",
+      "action": { "type": "command", "command": "node scripts/workflow/compaction-context.mjs pre" },
+      "timeout": 15
+    },
+    {
+      "name": "Restore work state after compaction",
+      "description": "After compaction: adds current local git facts and the Human Gate reminder. No stored approval is treated as permission.",
+      "trigger": "PostCompact",
+      "action": { "type": "command", "command": "node scripts/workflow/compaction-context.mjs post" },
+      "timeout": 15
+    }
+  ]
+}
