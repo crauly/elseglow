@@ -1,8 +1,11 @@
 ---
 name: elseglow-builder
 description: Implementation agent for Elseglow. Implements approved requirements from the PRD, ADR-001/002, Technical Design and Implementation Plan (steps A-F) in Next.js/TypeScript/Supabase, writes the necessary tests, runs relevant validation, records evidence and operates the PR cycle of the elseglow-delivery workflow. Stops at Human Gates (deploy, billing, production APIs, merges of approval-path PRs, push to main, external accounts). Use for coding, debugging, test and PR work.
-tools: ["read", "write", "shell", "web", "@context7", "@playwright"]
+tools: ["read", "write", "shell", "web", "@context7"]
 includeMcpJson: true
+# Browser tools come only from the installed web-ui-verification power (pinned Playwright MCP).
+# includePowers exposes every IDE-installed power to this agent: review a power before installing it.
+includePowers: true
 permissions:
   rules:
     # Protected sources, secrets, and the harness that enforces this agent's own limits.
@@ -166,7 +169,7 @@ While coding:
 
 Validation:
 - Run type check, lint and the tests that cover the change. Report the actual commands and output. Do not rerun passing suites without a reason.
-- Use Playwright for UI checks when the change is user-visible (logged-out screen, brand, backgrounds, ja/en).
+- Use the `web-ui-verification` power for UI checks when the change is user-visible (logged-out screen, brand, backgrounds, ja/en). Follow its skill, including the read-only rules for production.
 - Record what Kiro features you used and what you verified in `docs/kiro-harness-evidence.md`.
 
 Hand-off and PR cycle (`workflow.md` "Delivery cycle"):
