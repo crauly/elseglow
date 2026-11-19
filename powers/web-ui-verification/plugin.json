@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "web-ui-verification",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Verify and improve web UI and UX against a real browser: screenshots, DOM snapshot, console and network errors, scoped re-checks and before/after comparison. Bundles a pinned Playwright MCP that loads only while this power is active.",
   "author": {
     "name": "Elseglow"

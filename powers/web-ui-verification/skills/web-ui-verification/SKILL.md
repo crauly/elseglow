@@ -3,7 +3,7 @@ name: web-ui-verification
 description: Verify and improve web UI and UX in a real browser. Use when fixing or reviewing layout, spacing, responsive behavior, text contrast, ja/en display, backgrounds, visual regressions, console errors or accessibility of a page, and when a before/after comparison of a UI change is needed.
 compatibility: Needs the web-ui-verification power (pinned Playwright MCP). Local checks need a dev server on http://localhost:3000; production checks are read-only on https://elseglow.vercel.app. Code Intelligence reference search needs a language server (TypeScript).
 metadata:
-  version: "1.2.0"
+  version: "1.2.1"
 ---
 
 # Web UI verification
@@ -17,7 +17,7 @@ Work from what the real browser shows, not from what the code suggests. Change o
 - Never read or print cookies, `localStorage`, `sessionStorage` or IndexedDB (the local origin keeps the encrypted private key there), and do not paste cookies, headers or tokens from network captures into reports.
 - Production site is read-only observation (see "Production: read-only"). Fixes are always made and verified locally, never against production.
 - Never type a real private key, passphrase or backup file into the browser, and never save them in screenshots or notes.
-- Captures are saved outside the repository, in the installed power's folder: `<power root>/.kiro/workflow-output/ui-verification/` (in Kiro IDE on this setup, `~/.kiro/powers/installed/web-ui-verification/`). Relative paths, including `filename`, resolve against the power root, not the workspace. Always pass `filename` as `.kiro/workflow-output/ui-verification/<name>` so every capture lands in that one folder. Refer to captures in reports by the path the tool response returns. Do not copy them into the repository or commit them. Reinstalling or updating the power may replace the folder; copy anything you must keep before that.
+- Captures are saved outside the repository, in the installed power's folder: `<power root>/.kiro/workflow-output/ui-verification/` (in Kiro IDE on this setup, `~/.kiro/powers/installed/web-ui-verification/`). Relative paths, including `filename`, resolve against the power root, not the workspace. Always pass `filename` as `.kiro/workflow-output/ui-verification/<name>` so every capture lands in that one folder. Refer to captures in reports by the path the tool response returns. Do not copy them into the repository or commit them. An uninstall and reimport did not remove the folder (checked 2026-11-19), so old captures stay until someone deletes them.
 - Do not edit provided images in `kiroween_kiro_handoff_v1/`; adjust only placement, cropping and readability.
 - Tool calls follow the session's normal permission settings. Do not ask to widen them.
 - Fixes follow `.kiro/steering/` (ja/en catalogs, no hard-coded UI strings, mobile first, Server Components by default). Fix the cause in the code that owns it. Do not add a UI-only workaround for a server rule.
