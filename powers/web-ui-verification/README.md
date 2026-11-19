@@ -50,4 +50,4 @@ Kiro installs a copy of this folder. Edits in the repository reach the agent onl
 3. Confirm the installed version: `version` in `~/.kiro/powers/installed/web-ui-verification/plugin.json` equals the one in the repository.
 4. Start a new session and confirm the tools appear as `plugin::web-ui-verification::tool::playwright::browser_*`, then run one read-only check (for example navigate and `browser_find` on a page) to see that the skill and server load.
 
-Captures are kept across uninstall and reinstall: on 2026-11-19 an uninstall and reimport replaced the power files but left `.kiro/workflow-output/ui-verification/` in place. Delete old captures by hand when they are no longer needed.
+Captures were kept across one uninstall and reinstall: on 2026-11-19 an uninstall and reimport replaced the power files but left `.kiro/workflow-output/ui-verification/` in place. Delete old captures by hand when they are no longer needed.
