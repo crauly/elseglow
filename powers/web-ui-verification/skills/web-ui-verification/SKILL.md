@@ -3,7 +3,7 @@ name: web-ui-verification
 description: Verify and improve web UI and UX in a real browser. Use when fixing or reviewing layout, spacing, responsive behavior, text contrast, ja/en display, backgrounds, visual regressions, console errors or accessibility of a page, and when a before/after comparison of a UI change is needed.
 compatibility: Needs the web-ui-verification power (pinned Playwright MCP). Local checks need a dev server on http://localhost:3000; production checks are read-only on https://elseglow.vercel.app. Code Intelligence reference search needs a language server (TypeScript).
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Web UI verification
@@ -17,7 +17,8 @@ Work from what the real browser shows, not from what the code suggests. Change o
 - Never read or print cookies, `localStorage`, `sessionStorage` or IndexedDB (the local origin keeps the encrypted private key there), and do not paste cookies, headers or tokens from network captures into reports.
 - Production site is read-only observation (see "Production: read-only"). Fixes are always made and verified locally, never against production.
 - Never type a real private key, passphrase or backup file into the browser, and never save them in screenshots or notes.
-- Screenshots go to `.kiro/workflow-output/ui-verification/` (gitignored). Do not commit them. Do not edit provided images in `kiroween_kiro_handoff_v1/`; adjust only placement, cropping and readability.
+- Captures are saved outside the repository, in the installed power's folder: `<power root>/.kiro/workflow-output/ui-verification/` (in Kiro IDE on this setup, `~/.kiro/powers/installed/web-ui-verification/`). Relative paths, including `filename`, resolve against the power root, not the workspace. Always pass `filename` as `.kiro/workflow-output/ui-verification/<name>` so every capture lands in that one folder. Refer to captures in reports by the path the tool response returns. Do not copy them into the repository or commit them. Reinstalling or updating the power may replace the folder; copy anything you must keep before that.
+- Do not edit provided images in `kiroween_kiro_handoff_v1/`; adjust only placement, cropping and readability.
 - Tool calls follow the session's normal permission settings. Do not ask to widen them.
 - Fixes follow `.kiro/steering/` (ja/en catalogs, no hard-coded UI strings, mobile first, Server Components by default). Fix the cause in the code that owns it. Do not add a UI-only workaround for a server rule.
 
@@ -32,7 +33,7 @@ On `https://elseglow.vercel.app` use only reading tools: `browser_navigate` to G
 - call an API with `browser_evaluate`, or change cookies, storage or the DOM;
 - load test, loop requests or crawl; make the fewest page loads that answer the question.
 
-If the check needs a signed-in state or any write, reproduce it locally instead. Name production captures `prod-<page>-<viewport>-<lang>` and state in the report that they come from production, with the date. The public feed shows random published posts, so compare layout and behavior, not post text.
+If the check needs a signed-in state or any write, reproduce it locally instead. Name production captures `prod-<page>-<viewport>-<lang>` (same folder prefix) and state in the report that they come from production, with the date. The public feed shows random published posts, so compare layout and behavior, not post text.
 
 ## Step 1: Fix the scope
 
@@ -43,7 +44,7 @@ State in one line the target (local or production), the page or component, the v
 1. For a local target, check the dev server answers on port 3000. If it does not, ask the user to start it or run `npm run dev` as a background process. A production capture may serve as the "before" for a problem seen in production; take the "after" locally and say that the two come from different environments.
 2. Write the capture plan (see "Choosing captures"): for each problem or question in scope, the one or two captures that can show it. Capture nothing outside the plan.
 3. `browser_resize` to the first viewport in scope, then `browser_navigate` to the page. Mobile first (390x844), then desktop (1280x800), only if the scope includes it.
-4. Take the planned captures, named `before-<page>-<viewport>-<lang>`.
+4. Take the planned captures, saved as `.kiro/workflow-output/ui-verification/before-<page>-<viewport>-<lang>.<ext>` (see Boundaries).
 5. Repeat only for the languages, viewports and states in scope.
 
 Read `references/checklist.md` for what to look for.
@@ -66,7 +67,7 @@ Rules:
 - Console and network lists cover the time since the last navigation. Read them once, after the page has settled, not after every action.
 - Do not re-take a capture whose page state has not changed. Do not poll; use `browser_wait_for` once with the expected text or a short time.
 - Add a capture outside the plan only when the planned ones contradict each other or point to a cause they cannot show. Say why in the report.
-- Use `filename` on any capture whose content you need only as evidence, so it is saved to the output directory instead of returned in full.
+- Use `filename` (in the form given under Boundaries) on any capture whose content you need only as evidence, so it is saved to a file instead of returned in full.
 
 ## Step 3: Identify the problem from evidence
 
@@ -90,7 +91,7 @@ Edit only the code that causes a problem from Step 3. No unrelated cleanup, no n
 
 ## Step 6: Verify only what changed
 
-1. Reload and repeat only the captures that showed each problem in Step 3, in the same narrow form, for the affected page, viewports and languages, named `after-<page>-<viewport>-<lang>`.
+1. Reload and repeat only the captures that showed each problem in Step 3, in the same narrow form, for the affected page, viewports and languages, saved as `.kiro/workflow-output/ui-verification/after-<page>-<viewport>-<lang>.<ext>`.
 2. Re-check each problem against its own evidence. Read `browser_console_messages` with `level: "error"` once to confirm no new errors.
 3. Check neighbours of the changed code that Step 4 found by references, with the single capture that would show a regression there (usually one screenshot).
 4. Run the project's checks that cover the edited files (type check, lint, the unit tests of that area) once. Do not run unrelated suites.

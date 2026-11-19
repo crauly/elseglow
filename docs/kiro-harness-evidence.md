@@ -700,3 +700,13 @@ Kiro features used: the official Context7 power (`kiro-recommended`, POWER.md fo
 | Builder after removing `@context7`, before the override | `elseglow-builder`, verification prompt | Power Context7 works; plain `tool::context7::*` still present through `includeMcpJson` |
 | Builder after the override | `elseglow-builder`, verification prompt | Plain `tool::context7::*` and `tool::playwright::*` absent. Power `resolve-library-id` (`next.js`) gave `/vercel/next.js`; one `query-docs` returned the `cacheComponents` docs |
 | Selective capture on production | `elseglow-builder` with the skill, read-only | 3 browser calls (navigate, `browser_find` "Elseglow", console at `error`): brand found in the banner with ひと灯り and the subtitle, 0 errors; no screenshot, no full snapshot, no click or typing |
+
+## 2026-11-19: where web-ui-verification captures are saved (`chore/ui-verification-output-location`)
+
+User request: use a workspace-path variable if the official specs offer one; otherwise document the real location, without machine-specific absolute paths; document versioning and how to refresh the installed power.
+
+| Check | How | Result |
+|---|---|---|
+| Workspace variable in Kiro MCP config | kiro.dev "MCP configuration" | Only `${VAR}` for approved environment variables; no workspace variable |
+| Placeholders in Agent Plugins 1.0 | spec §7.2.1, §9.2 | Only `${PLUGIN_ROOT}` and `${PLUGIN_DATA}`; any other expansion is forbidden; omitted `cwd` means the plugin root |
+| Actual save location | `elseglow-builder`, power tools on production read-only: navigate, screenshot and console with `filename: ".kiro/workflow-output/ui-verification/..."` | All three files in `~/.kiro/powers/installed/web-ui-verification/.kiro/workflow-output/ui-verification/`; none in the workspace. The probe files were deleted afterwards |

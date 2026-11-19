@@ -3,7 +3,7 @@
 Agent Plugins format power for Kiro. It pairs one skill (`skills/web-ui-verification`) with a pinned Playwright MCP server (`mcp.json`).
 
 - Loads on demand: Kiro activates the power when a request matches its keywords. The Playwright server is managed by the power and is not written to `~/.kiro/settings/mcp.json`.
-- Scope limits: the server runs `--isolated` (no persistent profile), accepts only `localhost:3000`, `127.0.0.1:3000` and `https://elseglow.vercel.app` (production is read-only by the skill's rules), and writes captures to `.kiro/workflow-output/ui-verification/` (gitignored).
+- Scope limits: the server runs `--isolated` (no persistent profile), accepts only `localhost:3000`, `127.0.0.1:3000` and `https://elseglow.vercel.app` (production is read-only by the skill's rules), and writes captures to `.kiro/workflow-output/ui-verification/` under the installed power's folder (see "Where captures are saved").
 - Permissions: tool calls use the normal Kiro permission settings. The power grants nothing extra.
 
 ## What is enforced and what is not
@@ -23,6 +23,31 @@ Kiro IDE: Powers panel, Add Custom Power, Import power from a folder, select thi
 
 Do not edit the user-level `~/.kiro/settings/mcp.json`: it applies to every project. A workspace `.kiro/settings/mcp.json` overrides it for this repository only, so disable `playwright` there (`"disabled": true`). Agents that list `@playwright` in `tools` (for example `.kiro/agents/elseglow-builder.md`) must then reference the power's server. Do this after the power is installed and its server name is confirmed from the session's tool list.
 
-## Update
+## Where captures are saved
 
-Change the pinned `@playwright/mcp` version deliberately and record the check in the PR description.
+Captures land in the installed power's folder, not in the workspace: `<power root>/.kiro/workflow-output/ui-verification/`. In Kiro IDE the power root is the installed copy, `~/.kiro/powers/installed/web-ui-verification/`.
+
+Why: Agent Plugins 1.0 (§7.2.1, §9.2) starts a stdio server in the plugin root when `cwd` is omitted and expands only `${PLUGIN_ROOT}` and `${PLUGIN_DATA}`. Kiro's `mcp.json` expands only approved environment variables. Neither offers a workspace-folder variable, so `--output-dir` and the tools' relative `filename` both resolve against the power root. Checked on 2026-11-19: a screenshot and a console file saved with `filename: ".kiro/workflow-output/ui-verification/..."` and the `browser_navigate` snapshot all appeared in the installed power's folder, and none in the workspace.
+
+Consequences: captures can never be committed by accident; read them by the path the tool response returns; a reinstall or update may replace the folder, so copy anything you must keep first. No machine-specific absolute path is configured.
+
+## Versioning
+
+The power uses Semantic Versioning. Keep `plugin.json` `version` and the skill's `metadata.version` equal.
+
+- Patch (`1.2.0` → `1.2.1`): wording or documentation fixes that do not change what the agent does.
+- Minor (`1.1.0` → `1.2.0`): new or changed steps, rules or captures; a changed `@playwright/mcp` pin or server flag.
+- Major (`2.0.0`): removed or renamed skills or servers, or a change that breaks how agents reference the power.
+
+Change the pinned `@playwright/mcp` version deliberately: run `tools/list` against the new version, confirm every tool and parameter the skill names, and record the check in the PR description.
+
+## Applying an update to the installed power
+
+Kiro installs a copy of this folder. Edits in the repository reach the agent only after the copy is refreshed.
+
+1. Merge the change into `main` and update the local checkout: `git fetch origin`, then `git merge --ff-only origin/main` on `main`.
+2. In the Kiro Powers panel, uninstall `web-ui-verification`, then **Add Custom Power** → **Import power from a folder** → select `powers/web-ui-verification` → **Install**. This uninstall-and-reimport route follows the "Install powers" documentation; whether **Check for updates** refreshes a local-folder power has not been verified.
+3. Confirm the installed version: `version` in `~/.kiro/powers/installed/web-ui-verification/plugin.json` equals the one in the repository.
+4. Start a new session and confirm the tools appear as `plugin::web-ui-verification::tool::playwright::browser_*`, then run one read-only check (for example navigate and `browser_find` on a page) to see that the skill and server load.
+
+Uninstalling removes the installed copy and with it any captures saved there (step 2).
