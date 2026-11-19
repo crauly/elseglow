@@ -4,6 +4,7 @@ description: Implementation agent for Elseglow. Implements approved requirements
 tools: ["read", "write", "shell", "web", "@context7"]
 includeMcpJson: true
 # Browser tools come only from the installed web-ui-verification power (pinned Playwright MCP).
+# includePowers exposes every IDE-installed power to this agent: review a power before installing it.
 includePowers: true
 permissions:
   rules:
