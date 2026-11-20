@@ -144,83 +144,92 @@ export function AccountPanel({
     );
   }
 
+  const signIn = (passphrase: string) =>
+    run(async () => {
+      if (!local) return "accountErrorNetwork";
+      const key = await decryptBackup(local, passphrase);
+      if (!key.ok) return errorKey(key.error, "login");
+      const login = await loginWithKey({ secretKey: key.value.secretKey, publicKey: publicKeyFromSecret(key.value.secretKey) }, browserAuthDeps());
+      return login.ok ? null : errorKey(login.error, "login");
+    });
+  const create = (passphrase: string, confirmation: string) =>
+    run(async () => {
+      if (passphrase !== confirmation) return errorKey("mismatch", "register");
+      const keys = generateKeyPair();
+      const record = await encryptSecretKey(keys.secretKey, passphrase);
+      if (!record.ok) return errorKey(record.error, "register");
+      const registered = await registerWithKey(keys, browserAuthDeps());
+      if (!registered.ok) return errorKey(registered.error, "register");
+      // The backup comes first: the account exists now, and the file is what restores it.
+      // The local copy is kept only after the account exists, so a failed registration
+      // leaves no stray key.
+      downloadBackup(record.value);
+      // The signed-in account's backup is the one offered from now on, even if this
+      // device cannot keep it, so "save the backup" never hands out another account's key.
+      setLocal(record.value);
+      try {
+        await createIndexedDbKeyStore().save(record.value);
+      } catch {
+        router.refresh();
+        return "accountErrorLocalSave";
+      }
+      return null;
+    });
+  const restore = (file: File, passphrase: string, replaceConfirmed: boolean) =>
+    run(async () => {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(await file.text());
+      } catch {
+        return "accountErrorFile";
+      }
+      const otherAccount =
+        local && typeof parsed === "object" && parsed !== null && "publicKeyFingerprint" in parsed && parsed.publicKeyFingerprint !== local.publicKeyFingerprint;
+      if (otherAccount && !replaceConfirmed) return "accountErrorReplaceUnconfirmed";
+      const restored = await restoreAndLogin(parsed, passphrase, browserAuthDeps());
+      if (!restored.ok) return errorKey(restored.error, "login");
+      // The file decrypted and matched an account: keep it as this device's local copy.
+      setLocal(parsed as KeyBackupV1);
+      try {
+        await createIndexedDbKeyStore().save(parsed as KeyBackupV1);
+      } catch {
+        router.refresh();
+        return "accountErrorRestoreLocalSave";
+      }
+      return null;
+    });
+  const replacesLocalKey = Boolean(local);
+  // A key kept on this device means a normal sign-in comes first. Without one, a first-time visitor
+  // starts below, and a returning visitor is pointed to the restore form. The replace protection of
+  // the create and restore forms is unchanged.
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm text-stone-700">{messages.accountIntro}</p>
-      {local ? (
-        <SignInForm
-          messages={messages}
-          busy={busy}
-          onSubmit={(passphrase) =>
-            run(async () => {
-              const key = await decryptBackup(local, passphrase);
-              if (!key.ok) return errorKey(key.error, "login");
-              const login = await loginWithKey({ secretKey: key.value.secretKey, publicKey: publicKeyFromSecret(key.value.secretKey) }, browserAuthDeps());
-              return login.ok ? null : errorKey(login.error, "login");
-            })
-          }
-        />
-      ) : null}
-      <CreateForm
-        messages={messages}
-        busy={busy}
-        replacesLocalKey={Boolean(local)}
-        onSubmit={(passphrase, confirmation) =>
-          run(async () => {
-            if (passphrase !== confirmation) return errorKey("mismatch", "register");
-            const keys = generateKeyPair();
-            const record = await encryptSecretKey(keys.secretKey, passphrase);
-            if (!record.ok) return errorKey(record.error, "register");
-            const registered = await registerWithKey(keys, browserAuthDeps());
-            if (!registered.ok) return errorKey(registered.error, "register");
-            // The backup comes first: the account exists now, and the file is what restores it.
-            // The local copy is kept only after the account exists, so a failed registration
-            // leaves no stray key.
-            downloadBackup(record.value);
-            // The signed-in account's backup is the one offered from now on, even if this
-            // device cannot keep it, so "save the backup" never hands out another account's key.
-            setLocal(record.value);
-            try {
-              await createIndexedDbKeyStore().save(record.value);
-            } catch {
-              router.refresh();
-              return "accountErrorLocalSave";
-            }
-            return null;
-          })
-        }
-      />
-      <RestoreForm
-        messages={messages}
-        busy={busy}
-        replacesLocalKey={Boolean(local)}
-        onSubmit={(file, passphrase, replaceConfirmed) =>
-          run(async () => {
-            let parsed: unknown;
-            try {
-              parsed = JSON.parse(await file.text());
-            } catch {
-              return "accountErrorFile";
-            }
-            const otherAccount =
-              local && typeof parsed === "object" && parsed !== null && "publicKeyFingerprint" in parsed && parsed.publicKeyFingerprint !== local.publicKeyFingerprint;
-            if (otherAccount && !replaceConfirmed) return "accountErrorReplaceUnconfirmed";
-            const restored = await restoreAndLogin(parsed, passphrase, browserAuthDeps());
-            if (!restored.ok) return errorKey(restored.error, "login");
-            // The file decrypted and matched an account: keep it as this device's local copy.
-            setLocal(parsed as KeyBackupV1);
-            try {
-              await createIndexedDbKeyStore().save(parsed as KeyBackupV1);
-            } catch {
-              router.refresh();
-              return "accountErrorRestoreLocalSave";
-            }
-            return null;
-          })
-        }
-      />
+      {local === undefined ? null : (
+        <>
+          {local ? <SignInForm messages={messages} busy={busy} onSubmit={signIn} /> : <NoKeyNotice messages={messages} />}
+          {local ? <RestoreForm messages={messages} busy={busy} replacesLocalKey={replacesLocalKey} onSubmit={restore} /> : null}
+          <CreateForm messages={messages} busy={busy} replacesLocalKey={replacesLocalKey} onSubmit={create} />
+          {local ? null : <RestoreForm messages={messages} busy={busy} replacesLocalKey={replacesLocalKey} onSubmit={restore} />}
+        </>
+      )}
       {status}
     </div>
+  );
+}
+
+/** No key on this device: the way back into an existing account is stated before anything else. */
+function NoKeyNotice({ messages }: { messages: Messages }) {
+  return (
+    <section aria-labelledby="nokey-title" className={panel}>
+      <h2 id="nokey-title" className="font-medium">
+        {messages.accountNoKeyTitle}
+      </h2>
+      <p className="text-stone-700">{messages.accountNoKeyHint}</p>
+      <a href="#restore-title" className={`${secondary} self-start text-center`}>
+        {messages.accountNoKeyAction}
+      </a>
+    </section>
   );
 }
 
@@ -260,6 +269,7 @@ function SignInForm({ messages, busy, onSubmit }: { messages: Messages; busy: bo
       <h2 id="signin-title" className="font-medium">
         {messages.accountSignInTitle}
       </h2>
+      <p className="text-xs text-stone-600">{messages.accountSignInHint}</p>
       <PassphraseField id="signin-passphrase" label={messages.accountPassphrase} value={passphrase} onChange={setPassphrase} autoComplete="current-password" />
       <button type="submit" className={`${primary} self-start`} disabled={busy}>
         {messages.accountSignIn}
@@ -294,6 +304,7 @@ function CreateForm({
       <h2 id="create-title" className="font-medium">
         {messages.accountCreateTitle}
       </h2>
+      <p className="text-xs text-stone-600">{messages.accountCreateHint}</p>
       <PassphraseField id="create-passphrase" label={messages.accountPassphrase} value={passphrase} onChange={setPassphrase} autoComplete="new-password" />
       <PassphraseField id="create-confirmation" label={messages.accountPassphraseConfirm} value={confirmation} onChange={setConfirmation} autoComplete="new-password" />
       <p className="text-xs text-stone-600">{messages.accountBackupHint}</p>
@@ -334,8 +345,10 @@ function RestoreForm({
       <p className="text-xs text-stone-600">{messages.accountRestoreHint}</p>
       <label htmlFor="restore-file" className="flex flex-col gap-1">
         <span className="text-xs text-stone-600">{messages.accountBackupFile}</span>
+        <span className="text-xs text-stone-500">{messages.accountBackupFileHint}</span>
         <input id="restore-file" type="file" accept="application/json,.json" required onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="text-sm" />
       </label>
+      <p className="text-xs text-stone-600">{messages.accountRestorePassphraseHint}</p>
       <PassphraseField id="restore-passphrase" label={messages.accountPassphrase} value={passphrase} onChange={setPassphrase} autoComplete="current-password" />
       {replacesLocalKey ? <ReplaceConfirmation id="restore-replace" messages={messages} checked={replace} onChange={setReplace} /> : null}
       <button type="submit" className={`${secondary} self-start`} disabled={busy || !file}>

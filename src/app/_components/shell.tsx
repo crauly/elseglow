@@ -65,7 +65,7 @@ export function Shell({
         </div>
       </div>
       <BrandHeader compact={current !== "feed"} />
-      <main className={`flex flex-1 flex-col px-4 ${signedIn ? "pb-24" : "pb-8"}`}>{children}</main>
+      <main className={`flex flex-1 flex-col px-4 ${signedIn ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))]" : "pb-8"}`}>{children}</main>
       {signedIn ? <BottomNav locale={locale} current={current} admin={admin} /> : null}
     </div>
   );
@@ -79,14 +79,14 @@ function BottomNav({ locale, current, admin }: { locale: Language; current: Scre
     ...(admin ? [{ key: "admin" as const, href: "/admin", label: t(locale, "navAdmin") }] : []),
   ];
   return (
-    <nav aria-label="Elseglow" data-testid="bottom-nav" className="fixed inset-x-0 bottom-0 border-t border-stone-200 bg-white/95">
-      <ul className="mx-auto flex max-w-md justify-around">
+    <nav aria-label="Elseglow" data-testid="bottom-nav" className="fixed bottom-0 left-1/2 z-10 w-full max-w-md -translate-x-1/2 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)]">
+      <ul className="flex">
         {items.map((item) => (
-          <li key={item.key}>
+          <li key={item.key} className="min-w-0 flex-1">
             <Link
               href={item.href}
               aria-current={current === item.key ? "page" : undefined}
-              className={`block px-4 py-3 text-sm ${current === item.key ? "font-semibold text-emerald-800" : "text-stone-600"}`}
+              className={`block px-1 py-3.5 text-center text-sm ${current === item.key ? "font-semibold text-emerald-800" : "text-stone-600"}`}
             >
               {item.label}
             </Link>
