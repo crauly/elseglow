@@ -1,6 +1,16 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { BRAND } from "@/shared/brand";
 import "./globals.css";
+
+// viewport-fit=cover exposes the device safe areas as env(safe-area-inset-*), which the bottom navigation
+// uses. The on-screen keyboard overlays the page without resizing the layout, so the fixed navigation
+// stays at the bottom of the page and the focused field is scrolled into view.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-visual",
+};
 
 export const metadata: Metadata = {
   title: BRAND.name,
