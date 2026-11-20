@@ -109,6 +109,31 @@ describe("admin endpoints", () => {
     expect(await database.owner`select status, updated_at from app_private.posts where id = ${post.id}`).toEqual(before);
   });
 
+  it("AZ-01 refuse a non-admin (403) and an anonymous caller (401) before checking the id or body, changing nothing", async () => {
+    const readState = async () => ({
+      posts: await database.owner`select id, status, updated_at from app_private.posts order by id`,
+      settings: await database.owner`select * from app_private.app_settings order by 1`,
+      rules: await database.owner`select version, status from app_private.moderation_rules order by version`,
+    });
+    const before = await readState();
+    const calls: [string, string, unknown?, string?][] = [
+      ["POST", "/api/admin/posts/not-a-uuid/decision", { decision: "publish", revision: 1 }],
+      ["POST", `/api/admin/posts/${randomUUID()}/decision`, { decision: "nope" }],
+      ["POST", "/api/admin/posts/not-a-uuid/decision", {}],
+      ["POST", "/api/admin/reports/not-a-uuid/resolution", { resolution: "kept" }],
+      ["POST", `/api/admin/reports/${randomUUID()}/resolution`, { resolution: "nope" }],
+      ["PUT", "/api/admin/settings", { postPointLimit: 100000, appreciationLimitPerPost: -1 }],
+      ["POST", "/api/admin/rules", {}],
+      ["POST", "/api/admin/rules", { policy: "x".repeat(64 * 1024 + 1), examples: [] }],
+    ];
+    const regular = await signedIn();
+    for (const [method, path, body] of calls) {
+      expect((await send(regular, method, path, body)).status, `${method} ${path}`).toBe(403);
+      expect((await send(newDevice(routes), method, path, body)).status, `${method} ${path}`).toBe(401);
+    }
+    expect(await readState()).toEqual(before);
+  });
+
   it("let an admin see the queue and decide, with a conflict for a stale decision", async () => {
     const admin = await signedIn(true);
     const post = await publish(await signedIn(), "これは何だろう？");
