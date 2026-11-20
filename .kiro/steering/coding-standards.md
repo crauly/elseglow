@@ -29,7 +29,7 @@ These are engineering conventions. Product behavior comes from `project.md` and 
 - Server Components by default. Add `"use client"` only for interaction (input, key handling, signing).
 - Everything under the server layers imports `server-only`. Secrets, the DB client and AI clients are never importable from client code.
 - Environment variables without `NEXT_PUBLIC_` hold secrets. Never put a secret in a `NEXT_PUBLIC_` variable.
-- Route Handlers and Server Actions are thin: parse → authorize → call one domain service → map result. No business rules or SQL in them.
+- Route Handlers and Server Actions are thin: check Origin/CSRF and get the actor (`requestActor` / `actionActor`) → for an admin route that reads a body or parameters, confirm the admin role before reading them → parse → call one domain service → map result. Where ownership depends on the parsed input (a user route), the service checks it after parsing. No business rules or SQL in them.
 - State-changing requests check `Origin` and CSRF through one shared helper.
 - Caching: public feed responses and anything user-specific are dynamic. Do not let a cache serve one user's data to another, or serve deleted or unpublished posts.
 - Respect Vercel function time limits: the AI call has a timeout shorter than the review lease.
