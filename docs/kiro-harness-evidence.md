@@ -749,3 +749,18 @@ Changes: the four admin routes that read a body (`posts/[id]/decision`, `reports
 | New test AZ-01 | `npx vitest run --project integration tests/integration/interactions-api.test.ts` with the route change stashed | failed: `POST /api/admin/posts/not-a-uuid/decision: expected 404 to be 403` |
 | Same test with the change | `npx vitest run --project integration` on interactions-api, interactions-service, moderation-api, translation | 4 files, 37 passed |
 | Typecheck / lint | `npm run typecheck`, `npm run lint` | no errors |
+
+## 2026-11-20: account screens and bottom navigation (`fix/account-nav-ux`)
+
+Kiro features used: none beyond the project steering and the delivery rules. No Kiro independent review has been run for this change yet.
+Changes (e840fce): English and clearer account screens (`account-panel.tsx`, `messages.ts`); the bottom navigation stays inside the column with safe-area support (`shell.tsx`, `layout.tsx`).
+
+| Check | How | Result |
+|---|---|---|
+| Admin navigation at 320, 375 and 1280 px, English and Japanese | Edge headless driven over CDP against a local dev server and the local test Postgres (127.0.0.1:54329, `elseglow_dev`, never the shared database); measured `scrollWidth`/`clientWidth` and each item's bounding box; viewed 320 px screenshots | No horizontal scroll, navigation and all four items inside the column, no overlap, no clipped text at any size. At 320 px (en and ja) and 375 px (en) one label wraps to two lines (`Everyday Lights`; `わたしの投稿` breaks mid-word at 320 px); at 1280 px and 375 px (ja) nothing wraps |
+| Account screen in English, signed out and signed in, 320, 375 and 1280 px | same method, body text scanned for Japanese | All copy is English; the only Japanese is the language switch and the brand subtitle (outside this diff). No horizontal scroll |
+| Account screen in Japanese | same method | Japanese copy, no horizontal scroll |
+| English error display | 320 px, submitted the create form with two different passphrases (no network call) | The alert read "The two passphrases do not match."; other error messages were not triggered |
+| Lint | `npx eslint` after the checks | exit 0 |
+
+Not verified (the user checks after the merge): iOS device safe-area rendering and the on-screen keyboard. Also not verified: every English error message individually. Observed outside this diff: at 320 px the header's language button wraps to two lines. The development server's issue badge overlaps the navigation in screenshots (development only).
