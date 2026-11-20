@@ -763,4 +763,6 @@ Changes (e840fce): English and clearer account screens (`account-panel.tsx`, `me
 | English error display | 320 px, submitted the create form with two different passphrases (no network call) | The alert read "The two passphrases do not match."; other error messages were not triggered |
 | Lint | `npx eslint` after the checks | exit 0 |
 
+User decision: the language switch label "日本語" and the brand subtitle "ひと灯り" shown on English screens follow the existing design and are not treated as missing translations.
+
 Not verified (the user checks after the merge): iOS device safe-area rendering and the on-screen keyboard. Also not verified: every English error message individually. Observed outside this diff: at 320 px the header's language button wraps to two lines. The development server's issue badge overlaps the navigation in screenshots (development only).
