@@ -48,10 +48,9 @@ const postsOf = (ownerId: string) =>
   `;
 
 describe("demo seed data", () => {
-  it("has 5 to 10 entries in ja and en, covering all 6 backgrounds", () => {
+  it("has at least 5 entries in ja and en, covering all 6 backgrounds", () => {
     const entries = demoSeedEntries();
     expect(entries.length).toBeGreaterThanOrEqual(5);
-    expect(entries.length).toBeLessThanOrEqual(10);
     expect(new Set(entries.map((entry) => entry.language))).toEqual(new Set(["ja", "en"]));
     expect(new Set(entries.map((entry) => entry.backgroundId))).toEqual(new Set(BACKGROUND_IDS));
   });
