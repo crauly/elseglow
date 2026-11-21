@@ -95,14 +95,14 @@
     "language": "ja",
     "backgroundId": "bg-morning",
     "body": "湯気の向こうに、朝の静かな時間があった。",
-    "translation": "Beyond the rising steam, the morning felt wonderfully still."
+    "translation": "Beyond the rising steam, there was a quiet moment of morning."
   },
   {
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000007",
     "language": "ja",
     "backgroundId": "bg-fresh-green",
-    "body": "公園のベンチに、落ち葉が一枚だけ残っていた。",
-    "translation": "A single fallen leaf rested on a park bench."
+    "body": "公園のベンチに落ち葉が一枚あって、嬉しくなった。",
+    "translation": "A single fallen leaf lay on a park bench, and it made me happy."
   },
   {
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000008",
@@ -122,8 +122,8 @@
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000010",
     "language": "ja",
     "backgroundId": "bg-fresh-green",
-    "body": "風が止んだ瞬間、木々の葉音も静かになった。",
-    "translation": "When the wind paused, the rustling leaves fell silent too."
+    "body": "風が止んで木々の葉音が静まり、気持ちまで落ち着いた。",
+    "translation": "When the wind stopped, the leaves went quiet, and my mind felt calm too."
   },
   {
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000011",
@@ -228,14 +228,14 @@
     "language": "ja",
     "backgroundId": "bg-blue-sky",
     "body": "久しぶりに晴れて、遠くの山がはっきり見えた。",
-    "translation": "After days of clouds, the distant mountains came clearly into view."
+    "translation": "The sky cleared for the first time in a while, and the distant mountains came into clear view."
   },
   {
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000026",
     "language": "en",
     "backgroundId": "bg-morning",
     "body": "The bakery door opened, and warm air followed me onto the street.",
-    "translation": "パン屋の扉が開くと、温かな空気が通りへ流れてきた。"
+    "translation": "パン屋の扉が開き、温かな空気が私を追って通りへ出てきた。"
   },
   {
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000027",
@@ -248,8 +248,8 @@
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000028",
     "language": "en",
     "backgroundId": "bg-sunlight",
-    "body": "The first sip of tea was still a little too hot.",
-    "translation": "お茶の最初の一口は、まだ少し熱すぎた。"
+    "body": "The first sip of warm tea made my shoulders relax.",
+    "translation": "温かいお茶を一口飲むと、肩の力がふっと抜けた。"
   },
   {
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000029",
@@ -270,7 +270,7 @@
     "language": "en",
     "backgroundId": "bg-morning",
     "body": "My old sweater felt just right on a cool morning.",
-    "translation": "肌寒い朝に、いつものセーターがちょうどよかった。"
+    "translation": "肌寒い朝に、古いセーターがちょうどよかった。"
   },
   {
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000032",
@@ -291,14 +291,14 @@
     "language": "en",
     "backgroundId": "bg-evening",
     "body": "I heard laughter from the next room and smiled without thinking.",
-    "translation": "隣の部屋から笑い声がして、つられて笑ってしまった。"
+    "translation": "隣の部屋から笑い声がして、つられて思わず微笑んでしまった。"
   },
   {
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000035",
     "language": "en",
     "backgroundId": "bg-evening",
-    "body": "A paper bag rustled gently in the breeze on my walk home.",
-    "translation": "帰り道、紙袋が風にそっと鳴った。"
+    "body": "The breeze on my walk home felt so good that my steps grew lighter.",
+    "translation": "帰り道の風が心地よくて、足取りが軽くなった。"
   },
   {
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000036",
@@ -319,7 +319,7 @@
     "language": "en",
     "backgroundId": "bg-sunlight",
     "body": "The smell of oranges lingered on my hands.",
-    "translation": "オレンジをむいた香りが、手に少し残っていた。"
+    "translation": "オレンジの香りが、手に少し残っていた。"
   },
   {
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000039",
@@ -339,8 +339,8 @@
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000041",
     "language": "en",
     "backgroundId": "bg-blue-sky",
-    "body": "I heard the rain long before I saw it.",
-    "translation": "雨が見えるより先に、その音が聞こえてきた。"
+    "body": "The sound of rain on the roof made the room feel cozy.",
+    "translation": "屋根を打つ雨の音で、部屋がなんだか心地よかった。"
   },
   {
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000042",
@@ -367,8 +367,8 @@
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000045",
     "language": "en",
     "backgroundId": "bg-evening",
-    "body": "The old wooden floor creaked in a familiar way.",
-    "translation": "古い木の床が、いつもの音を立てた。"
+    "body": "The old wooden floor creaked as usual, and it felt like home.",
+    "translation": "古い木の床がいつもの音を立てて、家に帰ってきた気がした。"
   },
   {
     "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000046",
