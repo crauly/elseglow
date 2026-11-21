@@ -54,5 +54,355 @@
     "backgroundId": "bg-evening",
     "body": "A child on the train waved at me, and I waved back.",
     "translation": "電車で子どもが手を振ってくれたので、私も振り返した。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000001",
+    "language": "ja",
+    "backgroundId": "bg-morning",
+    "body": "朝の台所に、焼きたてのパンの香りが広がった。",
+    "translation": "The scent of freshly baked bread filled the kitchen this morning."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000002",
+    "language": "ja",
+    "backgroundId": "bg-sunlight",
+    "body": "窓辺のコップに、午後の光が小さく揺れていた。",
+    "translation": "Afternoon light shimmered softly in a glass by the window."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000003",
+    "language": "ja",
+    "backgroundId": "bg-blue-sky",
+    "body": "雨上がりの道に、雲の切れ間が映っていた。",
+    "translation": "A break in the clouds was reflected on the road after the rain."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000004",
+    "language": "ja",
+    "backgroundId": "bg-fresh-green",
+    "body": "いつもの曲がり角に、知らない花が咲いていた。",
+    "translation": "An unfamiliar flower was blooming at the corner I always pass."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000005",
+    "language": "ja",
+    "backgroundId": "bg-evening",
+    "body": "夕方の空が、桃の皮みたいな色をしていた。",
+    "translation": "The evening sky had the color of a peach's skin."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000006",
+    "language": "ja",
+    "backgroundId": "bg-morning",
+    "body": "湯気の向こうに、朝の静かな時間があった。",
+    "translation": "Beyond the rising steam, the morning felt wonderfully still."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000007",
+    "language": "ja",
+    "backgroundId": "bg-fresh-green",
+    "body": "公園のベンチに、落ち葉が一枚だけ残っていた。",
+    "translation": "A single fallen leaf rested on a park bench."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000008",
+    "language": "ja",
+    "backgroundId": "bg-sunlight",
+    "body": "読みかけの本に挟んだしおりを、ようやく見つけた。",
+    "translation": "I finally found the bookmark tucked into my half-read book."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000009",
+    "language": "ja",
+    "backgroundId": "bg-morning",
+    "body": "いつもより早く出たら、街が少し違って見えた。",
+    "translation": "I left a little earlier than usual, and the town looked different."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000010",
+    "language": "ja",
+    "backgroundId": "bg-fresh-green",
+    "body": "風が止んだ瞬間、木々の葉音も静かになった。",
+    "translation": "When the wind paused, the rustling leaves fell silent too."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000011",
+    "language": "ja",
+    "backgroundId": "bg-evening",
+    "body": "小さな喫茶店の窓に、夕焼けが映っていた。",
+    "translation": "The sunset was reflected in the window of a small café."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000012",
+    "language": "ja",
+    "backgroundId": "bg-sunlight",
+    "body": "洗濯物を取り込むと、布に昼間のぬくもりが残っていた。",
+    "translation": "The laundry still held a little of the day's warmth."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000013",
+    "language": "ja",
+    "backgroundId": "bg-morning",
+    "body": "遠くで電車の音がして、朝が動き始めた気がした。",
+    "translation": "A train sounded in the distance, and the morning seemed to begin."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000014",
+    "language": "ja",
+    "backgroundId": "bg-fresh-green",
+    "body": "雨粒が葉の先で光り、なかなか落ちなかった。",
+    "translation": "A raindrop glimmered at the tip of a leaf and held on."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000015",
+    "language": "ja",
+    "backgroundId": "bg-sunlight",
+    "body": "曲がったクッキーも、お茶の時間にはちょうどよかった。",
+    "translation": "Even the crooked cookies were just right for tea time."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000016",
+    "language": "ja",
+    "backgroundId": "bg-evening",
+    "body": "帰り道の月が、建物の間からちらりと見えた。",
+    "translation": "On my way home, the moon peeked between the buildings."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000017",
+    "language": "ja",
+    "backgroundId": "bg-evening",
+    "body": "引き出しの奥から、昔の旅の切符が出てきた。",
+    "translation": "An old ticket from a trip turned up at the back of a drawer."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000018",
+    "language": "ja",
+    "backgroundId": "bg-blue-sky",
+    "body": "冷たい水を一口飲んで、夏の午後を思い出した。",
+    "translation": "A sip of cold water reminded me of a summer afternoon."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000019",
+    "language": "ja",
+    "backgroundId": "bg-blue-sky",
+    "body": "道端の水たまりに、青い空がまるごと入っていた。",
+    "translation": "A roadside puddle held a whole patch of blue sky."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000020",
+    "language": "ja",
+    "backgroundId": "bg-sakura",
+    "body": "昨日まで固かったつぼみが、今朝は少し開いていた。",
+    "translation": "A bud that was tightly closed yesterday had opened a little this morning."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000021",
+    "language": "ja",
+    "backgroundId": "bg-morning",
+    "body": "新しい靴の音が、いつもの道で軽く響いた。",
+    "translation": "My new shoes made a light sound along the familiar street."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000022",
+    "language": "ja",
+    "backgroundId": "bg-sakura",
+    "body": "棚の隅に、誰かが置いた小さな折り鶴を見つけた。",
+    "translation": "I found a tiny paper crane someone had left on a shelf."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000023",
+    "language": "ja",
+    "backgroundId": "bg-fresh-green",
+    "body": "庭の石に、雨のあとだけ見える模様があった。",
+    "translation": "After the rain, a pattern appeared on a stone in the garden."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000024",
+    "language": "ja",
+    "backgroundId": "bg-evening",
+    "body": "夕飯の支度をする音が、開いた窓から聞こえてきた。",
+    "translation": "Through an open window came the sounds of someone making dinner."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000025",
+    "language": "ja",
+    "backgroundId": "bg-blue-sky",
+    "body": "久しぶりに晴れて、遠くの山がはっきり見えた。",
+    "translation": "After days of clouds, the distant mountains came clearly into view."
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000026",
+    "language": "en",
+    "backgroundId": "bg-morning",
+    "body": "The bakery door opened, and warm air followed me onto the street.",
+    "translation": "パン屋の扉が開くと、温かな空気が通りへ流れてきた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000027",
+    "language": "en",
+    "backgroundId": "bg-fresh-green",
+    "body": "A sparrow hopped twice, then vanished beneath a hedge.",
+    "translation": "スズメが二度跳ねて、生け垣の下に消えた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000028",
+    "language": "en",
+    "backgroundId": "bg-sunlight",
+    "body": "The first sip of tea was still a little too hot.",
+    "translation": "お茶の最初の一口は、まだ少し熱すぎた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000029",
+    "language": "en",
+    "backgroundId": "bg-evening",
+    "body": "Someone had drawn a small star in the fog on the window.",
+    "translation": "誰かが曇った窓に、小さな星を描いていた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000030",
+    "language": "en",
+    "backgroundId": "bg-blue-sky",
+    "body": "The clouds parted for just long enough to show the hills.",
+    "translation": "雲がほんの少し切れて、丘が姿を見せた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000031",
+    "language": "en",
+    "backgroundId": "bg-morning",
+    "body": "My old sweater felt just right on a cool morning.",
+    "translation": "肌寒い朝に、いつものセーターがちょうどよかった。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000032",
+    "language": "en",
+    "backgroundId": "bg-fresh-green",
+    "body": "A seed had sprouted in the crack beside the steps.",
+    "translation": "階段の脇のすき間から、小さな芽が出ていた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000033",
+    "language": "en",
+    "backgroundId": "bg-sunlight",
+    "body": "The light on the wall slowly changed as I read.",
+    "translation": "本を読んでいる間に、壁に差す光が少しずつ動いた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000034",
+    "language": "en",
+    "backgroundId": "bg-evening",
+    "body": "I heard laughter from the next room and smiled without thinking.",
+    "translation": "隣の部屋から笑い声がして、つられて笑ってしまった。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000035",
+    "language": "en",
+    "backgroundId": "bg-evening",
+    "body": "A paper bag rustled gently in the breeze on my walk home.",
+    "translation": "帰り道、紙袋が風にそっと鳴った。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000036",
+    "language": "en",
+    "backgroundId": "bg-blue-sky",
+    "body": "The bus arrived just as the rain began.",
+    "translation": "雨が降り始めたちょうどそのとき、バスが来た。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000037",
+    "language": "en",
+    "backgroundId": "bg-fresh-green",
+    "body": "I found a perfectly round pebble near the river.",
+    "translation": "川のそばで、まん丸の小石を見つけた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000038",
+    "language": "en",
+    "backgroundId": "bg-sunlight",
+    "body": "The smell of oranges lingered on my hands.",
+    "translation": "オレンジをむいた香りが、手に少し残っていた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000039",
+    "language": "en",
+    "backgroundId": "bg-morning",
+    "body": "There was a quiet moment before the market opened.",
+    "translation": "市場が開く前、ほんの短い静けさがあった。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000040",
+    "language": "en",
+    "backgroundId": "bg-evening",
+    "body": "The sunset made the empty cups on the table glow.",
+    "translation": "夕日が差して、テーブルの空のカップが光っていた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000041",
+    "language": "en",
+    "backgroundId": "bg-blue-sky",
+    "body": "I heard the rain long before I saw it.",
+    "translation": "雨が見えるより先に、その音が聞こえてきた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000042",
+    "language": "en",
+    "backgroundId": "bg-fresh-green",
+    "body": "A little green leaf was caught in the pages of my notebook.",
+    "translation": "ノートのページに、小さな緑の葉が挟まっていた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000043",
+    "language": "en",
+    "backgroundId": "bg-sunlight",
+    "body": "The rice was ready just as everyone gathered around the table.",
+    "translation": "みんなが食卓に集まったころ、ちょうどご飯が炊けた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000044",
+    "language": "en",
+    "backgroundId": "bg-morning",
+    "body": "A bicycle bell rang once along the quiet lane.",
+    "translation": "静かな小道に、自転車のベルが一度だけ響いた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000045",
+    "language": "en",
+    "backgroundId": "bg-evening",
+    "body": "The old wooden floor creaked in a familiar way.",
+    "translation": "古い木の床が、いつもの音を立てた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000046",
+    "language": "en",
+    "backgroundId": "bg-blue-sky",
+    "body": "For a moment, the clouds looked like soft brushstrokes.",
+    "translation": "一瞬、雲が柔らかな筆あとみたいに見えた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000047",
+    "language": "en",
+    "backgroundId": "bg-sakura",
+    "body": "A small butterfly rested on the fence beside me.",
+    "translation": "そばの柵に、小さな蝶がとまっていた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000048",
+    "language": "en",
+    "backgroundId": "bg-morning",
+    "body": "I opened the window and heard birds before traffic.",
+    "translation": "窓を開けると、車の音より先に鳥の声が聞こえた。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000049",
+    "language": "en",
+    "backgroundId": "bg-sunlight",
+    "body": "The last slice of cake was smaller, but tasted just as good.",
+    "translation": "最後のケーキは小さかったけれど、同じくらいおいしかった。"
+  },
+  {
+    "requestKey": "6e15a1a0-5b9c-4fc2-8ad4-100000000050",
+    "language": "en",
+    "backgroundId": "bg-evening",
+    "body": "The streetlights came on one by one as I walked.",
+    "translation": "歩いていると、街灯が一つずつともり始めた。"
   }
 ]
