@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { demoSeedEntries, seedDemoPosts, SeedError, seedProviderFromEnv } from "../../db/seed-demo";
 import { issueChallenge, verifyChallenge } from "@/server/services/auth";
 import { localFakeProvider, unconfiguredProvider } from "@/server/moderation/provider";
-import { deletePost, publicFeed } from "@/server/services/posts";
+import { deletePost, FEED_BATCH_SIZE, publicFeed } from "@/server/services/posts";
 import { resolveActor } from "@/server/services/authorization";
 import { generateKeyPair } from "@/shared/auth/keys";
 import { signAuthMessage } from "@/shared/auth/signing";
@@ -87,7 +87,11 @@ describe("seedDemoPosts", () => {
     expect(reviews).toHaveLength(rows.length);
     expect(reviews.every((review) => review.source === "ai" && review.decision === "publish")).toBe(true);
     const feed = await publicFeed(database.runtime);
-    expect(feed.map((item) => item.body).sort()).toEqual(demoSeedEntries().map((entry) => entry.body).sort());
+    // The feed returns one random batch, not every post.
+    const seeded = new Set(demoSeedEntries().map((entry) => entry.body));
+    expect(feed).toHaveLength(Math.min(FEED_BATCH_SIZE, seeded.size));
+    expect(new Set(feed.map((item) => item.body)).size).toBe(feed.length);
+    expect(feed.every((item) => seeded.has(item.body))).toBe(true);
     expect(Object.keys(feed[0] ?? {}).sort()).toEqual(["backgroundId", "body", "id", "language"]);
   });
 
