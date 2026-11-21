@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { MESSAGES } from "@/shared/i18n/messages";
 import { feedResponseSchema, type FeedItem, type Language } from "@/shared/posts/api";
-import type { SampleFeedItem } from "@/shared/posts/samples";
+import { mixedFeed, type SampleFeedItem } from "@/shared/posts/samples";
 import { SHIORI_FADE_OUT_MS } from "@/shared/shiori/fade";
 import { displayedPostSchema, type DisplayedPost } from "@/shared/translation";
 import { PostActions } from "./post-actions";
@@ -82,19 +82,17 @@ function ReadablePost({ item, locale, messages }: { item: ViewItem; locale: Lang
  */
 export function FeedViewer({
   initial,
-  samples,
   locale,
   messages,
   signedIn,
 }: {
-  initial: FeedItem[];
-  /** Shown only while no user post is published (user decision 2026-11-18). */
-  samples: SampleFeedItem[];
+  /** One random batch of published posts and static samples (mixedFeed, built on the server). */
+  initial: (FeedItem | SampleFeedItem)[];
   locale: Language;
   messages: Messages;
   signedIn: boolean;
 }) {
-  const [items, setItems] = useState<ViewItem[]>(initial.length ? initial : samples);
+  const [items, setItems] = useState<ViewItem[]>(initial);
   const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -132,9 +130,10 @@ export function FeedViewer({
       const parsed = feedResponseSchema.safeParse(await response.json());
       if (!response.ok || !parsed.success) throw new Error("feed");
       // Avoid showing the same post twice in a row when the new batch starts with it.
-      const fresh = parsed.data.items.filter((item, position) => position > 0 || item.id !== current?.id);
-      // Still no published post: go round the samples again.
-      setItems(parsed.data.items.length ? (fresh.length ? fresh : parsed.data.items) : samples);
+      // Samples are mixed into every new batch, so they keep appearing next to published posts.
+      const batch = mixedFeed(parsed.data.items, Math.random);
+      const fresh = batch.filter((item, position) => position > 0 || item.id !== current?.id);
+      setItems(fresh.length ? fresh : batch);
       setIndex(0);
     } catch {
       setFailed(true);
