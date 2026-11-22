@@ -9,6 +9,7 @@ import {
   getOwnPost,
   insertPostOnce,
   listOwnPosts,
+  publishedPostById,
   randomPublishedPosts,
   type OwnPostsCursor,
 } from "@/server/repositories/posts";
@@ -121,4 +122,9 @@ export async function deletePost(sql: Sql, actor: Actor, postId: string): Promis
 /** Public, no login: a random batch of published posts with public fields only (AC01, AC02). */
 export async function publicFeed(sql: ISql): Promise<FeedItem[]> {
   return randomPublishedPosts(sql, FEED_BATCH_SIZE, Math.random());
+}
+
+/** A single published post for a reader who comes back to it after signing in; undefined when it is gone. */
+export async function publicPostById(sql: ISql, id: string): Promise<FeedItem | undefined> {
+  return publishedPostById(sql, id);
 }

@@ -156,3 +156,12 @@ export async function randomPublishedPosts(sql: ISql, limit: number, start: numb
     limit ${limit}
   `;
 }
+
+/** One published post by id with public fields only; undefined when it is missing or not published. */
+export async function publishedPostById(sql: ISql, id: string): Promise<FeedItem | undefined> {
+  const [row] = await sql<FeedItem[]>`
+    select id, body, language, background_id as "backgroundId"
+    from app_private.posts where id = ${id} and status = 'published'
+  `;
+  return row;
+}

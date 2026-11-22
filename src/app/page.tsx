@@ -1,28 +1,34 @@
 import { Suspense } from "react";
 import { db } from "@/server/db/client";
 import { viewer } from "@/server/http/viewer";
-import { publicFeed } from "@/server/services/posts";
+import { publicFeed, publicPostById } from "@/server/services/posts";
 import { MESSAGES, t } from "@/shared/i18n/messages";
+import { postIdFromReadPath } from "@/shared/navigation/return-path";
 import { mixedFeed } from "@/shared/posts/samples";
 import { FeedViewer } from "./_components/feed-viewer";
 import { BrandHeader, Shell } from "./_components/shell";
 
 /** Public random feed (AC01, AC02). No login needed; no author, time or counts are shown. */
-export default function Home() {
+export default function Home(props: PageProps<"/">) {
   return (
     <Suspense fallback={<BrandHeader />}>
-      <FeedScreen />
+      <FeedScreen searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function FeedScreen() {
+async function FeedScreen({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   const { actor, locale } = await viewer();
-  const items = mixedFeed(await publicFeed(db()), Math.random);
+  const batch = mixedFeed(await publicFeed(db()), Math.random);
+  // A reader returning from sign-in lands on the post they were reading. A post that is gone (deleted,
+  // unpublished) is not shown: the feed starts as usual and says so.
+  const readId = postIdFromReadPath(`/?read=${(await searchParams).read ?? ""}`);
+  const wanted = readId ? await publicPostById(db(), readId) : undefined;
+  const items = wanted ? [wanted, ...batch.filter((item) => item.id !== wanted.id)] : batch;
   return (
     <Shell locale={locale} signedIn={actor.kind === "account"} admin={actor.kind === "account" && actor.role === "admin"} current="feed">
       <h1 className="sr-only">{t(locale, "feedTitle")}</h1>
-      <FeedViewer initial={items} locale={locale} messages={MESSAGES[locale]} signedIn={actor.kind === "account"} />
+      <FeedViewer initial={items} postGone={Boolean(readId && !wanted)} locale={locale} messages={MESSAGES[locale]} signedIn={actor.kind === "account"} />
     </Shell>
   );
 }
