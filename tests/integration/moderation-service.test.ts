@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AccountId, SessionId } from "@/server/domain/accounts";
 import type { ReviewRequest } from "@/server/moderation/contract";
-import { localFakeProvider, type ModerationProvider } from "@/server/moderation/provider";
+import { localFakeProvider, unconfiguredProvider, type ModerationProvider } from "@/server/moderation/provider";
 import type { Actor } from "@/server/services/authorization";
 import { createPost, deletePost, ownPosts, publicFeed } from "@/server/services/posts";
 import { appealPost, retryReview, revisePost, runReview } from "@/server/services/review";
@@ -126,6 +126,7 @@ describe("review outcomes", () => {
 
   it.each([
     ["a provider error", failing],
+    ["no configured provider", unconfiguredProvider],
     ["malformed output", fixed("not json")],
     ["an unknown decision", fixed({ ...answer("publish"), decision: "approve" })],
     ["an unknown rule id", fixed(answer("reject", ["spam"]))],

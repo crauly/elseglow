@@ -7,6 +7,7 @@ import { createPostResponseSchema, formatErrorSchema, type Language, type OwnPos
 import { pointUsage } from "@/shared/posts/points";
 import { afterConflict, keyForSend, type DraftKeyState } from "@/client/posts/draft-key";
 import { ReviewOutcome, type RuleLabels } from "../_components/review-outcome";
+import { ReviewSourceTag } from "../_components/review-source";
 
 type Messages = (typeof MESSAGES)["ja"];
 type BackgroundOption = { id: string; label: string; src: string; position: string };
@@ -177,7 +178,8 @@ export function Composer({
 
       {formatRules.length ? (
         <div role="alert" className="rounded-2xl bg-amber-50 p-4 text-sm text-stone-800">
-          <p>{messages.formatIntro}</p>
+          <ReviewSourceTag source="format" messages={messages} />
+          <p className="mt-2">{messages.formatIntro}</p>
           <ul className="mt-2 list-disc pl-5">
             {formatRules.map((rule) => (
               <li key={rule}>{ruleLabel(ruleLabels, rule, null)}</li>

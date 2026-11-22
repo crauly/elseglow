@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { MESSAGES } from "@/shared/i18n/messages";
 import { ruleLabel, type RuleLabels } from "@/shared/moderation/labels";
 import { createPostResponseSchema, type OwnPost } from "@/shared/posts/api";
+import { ReviewSourceTag } from "./review-source";
 
 type Messages = (typeof MESSAGES)["ja"];
 export type { RuleLabels };
@@ -36,7 +38,7 @@ export function ReviewOutcome({
       if (!response.ok || !parsed.success) throw new Error(action);
       onChange(parsed.data.post);
     } catch {
-      setError(messages.postErrorNetwork);
+      setError(action === "retry" ? messages.postRetryFailed : messages.postErrorNetwork);
     } finally {
       setBusy(false);
     }
@@ -53,9 +55,10 @@ export function ReviewOutcome({
       );
     case "held":
       return (
-        <p role="status" className="text-sm text-stone-700">
-          {messages.postHeld}
-        </p>
+        <div role="status" className="flex flex-col gap-1 text-sm text-stone-700">
+          <p>{messages.postHeld}</p>
+          <p className="text-xs text-stone-600">{messages.postHeldNote}</p>
+        </div>
       );
     case "reviewing":
       return (
@@ -73,6 +76,7 @@ export function ReviewOutcome({
       // A moderator's decision has no certainty and is the answer to an appeal, so it is worded
       // as the moderator's finding and offers rewriting only.
       const byModerator = post.review?.source === "admin";
+      const source = byModerator ? "admin" : post.review?.certainty === "presumed" ? "ai_presumed" : "ai_certain";
       const lead = byModerator
         ? messages.postRejectedByModerator
         : post.review?.certainty === "presumed"
@@ -81,6 +85,7 @@ export function ReviewOutcome({
       return (
         <div role="status" className="flex flex-col gap-2 rounded-2xl bg-rose-50 p-4 text-left text-sm text-stone-800">
           <p className="font-medium">{messages.postRejectedTitle}</p>
+          {post.review ? <ReviewSourceTag source={source} messages={messages} /> : null}
           {post.review?.ruleIds.length ? (
             <div>
               <p className="text-stone-600">{lead}</p>
@@ -93,6 +98,9 @@ export function ReviewOutcome({
           ) : null}
           {post.review?.message ? <p>{post.review.message}</p> : null}
           <p className="text-stone-600">{byModerator ? messages.postRejectedByModeratorHint : messages.postRejectedHint}</p>
+          <Link href="/rules" className="self-start text-xs text-emerald-800 underline underline-offset-2">
+            {messages.linkRules}
+          </Link>
           {byModerator ? null : (
             <button type="button" className={`${button} self-start`} disabled={busy} onClick={() => act("appeal")}>
               {messages.postAppeal}

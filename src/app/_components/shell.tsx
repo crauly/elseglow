@@ -21,7 +21,7 @@ export function BrandHeader({ compact = false }: { compact?: boolean }) {
  * Page frame. The bottom navigation exists only for a signed-in viewer: logged-out screens have
  * no tab bar and no floating post button (START HERE v2.0, UI Design Pack).
  */
-type Screen = "feed" | "post" | "mine" | "admin" | "account" | "shiori";
+type Screen = "feed" | "post" | "mine" | "admin" | "account" | "shiori" | "info";
 
 export function Shell({
   locale,
