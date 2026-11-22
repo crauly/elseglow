@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
 import { db } from "@/server/db/client";
@@ -36,7 +37,12 @@ async function PostScreen({ searchParams }: { searchParams: PageProps<"/post">["
   const [limit, labels] = await Promise.all([getPostPointLimit(sql), ruleLabels(sql, locale)]);
   return (
     <Shell locale={locale} signedIn admin={actor.role === "admin"} current="post">
-      <h1 className="mb-4 text-center text-base font-medium">{t(locale, "postTitle")}</h1>
+      <h1 className="mb-1 text-center text-base font-medium">{t(locale, "postTitle")}</h1>
+      <p className="mb-4 text-center text-xs">
+        <Link href="/rules" className="text-emerald-800 underline underline-offset-2">
+          {t(locale, "linkRules")}
+        </Link>
+      </p>
       <Composer
         locale={locale}
         limitPoints={limit}

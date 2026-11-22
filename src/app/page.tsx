@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { db } from "@/server/db/client";
 import { viewer } from "@/server/http/viewer";
@@ -28,6 +29,14 @@ async function FeedScreen({ searchParams }: { searchParams: PageProps<"/">["sear
   return (
     <Shell locale={locale} signedIn={actor.kind === "account"} admin={actor.kind === "account" && actor.role === "admin"} current="feed">
       <h1 className="sr-only">{t(locale, "feedTitle")}</h1>
+      <p className="mb-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
+        <Link href="/guide" className="text-emerald-800 underline underline-offset-2">
+          {t(locale, "linkGuide")}
+        </Link>
+        <Link href="/rules" className="text-emerald-800 underline underline-offset-2">
+          {t(locale, "linkRules")}
+        </Link>
+      </p>
       <FeedViewer initial={items} postGone={Boolean(readId && !wanted)} locale={locale} messages={MESSAGES[locale]} signedIn={actor.kind === "account"} />
     </Shell>
   );
