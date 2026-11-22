@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
   browserAuthDeps,
   loginWithKey,
@@ -53,6 +54,35 @@ function downloadBackup(record: unknown) {
   URL.revokeObjectURL(url);
 }
 
+const CHECKED_EVENT = "elseglow-backup-checked";
+const checkedInMemory = new Map<string, boolean>();
+function subscribeChecked(listener: () => void) {
+  window.addEventListener("storage", listener);
+  window.addEventListener(CHECKED_EVENT, listener);
+  return () => {
+    window.removeEventListener("storage", listener);
+    window.removeEventListener(CHECKED_EVENT, listener);
+  };
+}
+function readChecked(key: string | null): boolean {
+  if (!key) return false;
+  try {
+    return window.localStorage.getItem(key) === "1";
+  } catch {
+    return checkedInMemory.get(key) ?? false;
+  }
+}
+function writeChecked(key: string | null, value: boolean) {
+  if (!key) return;
+  try {
+    if (value) window.localStorage.setItem(key, "1");
+    else window.localStorage.removeItem(key);
+  } catch {
+    // Without storage the note lasts only until the page is left.
+    checkedInMemory.set(key, value);
+  }
+  window.dispatchEvent(new Event(CHECKED_EVENT));
+}
 const field = "rounded-lg border border-stone-300 bg-white p-2 text-base";
 const primary = "rounded-full bg-emerald-700 px-5 py-2 text-sm font-medium text-white disabled:opacity-50";
 const secondary = "rounded-full border border-stone-400 px-5 py-2 text-sm text-stone-800 disabled:opacity-50";
@@ -66,11 +96,14 @@ const panel = "flex flex-col gap-3 rounded-2xl bg-white/90 p-4 text-sm";
 export function AccountPanel({
   signedIn,
   sessionFingerprint,
+  returnTo,
   messages,
 }: {
   signedIn: boolean;
   /** Fingerprint of the signed-in account's key, so another account's backup is never offered. */
   sessionFingerprint: string | null;
+  /** The post the visitor came from (a validated read path), or null. */
+  returnTo: string | null;
   messages: Messages;
 }) {
   const router = useRouter();
@@ -85,12 +118,24 @@ export function AccountPanel({
       .catch(() => setLocal(null));
   }, []);
 
-  async function run(task: () => Promise<MessageKey | null>) {
+  // A note kept only on this device that the visitor checked the saved file. It is the visitor's own
+  // statement, not proof that the file was saved: the app cannot see the download folder.
+  const checkedKey = sessionFingerprint ? `elseglow.backup-checked.${sessionFingerprint}` : null;
+  const checked = useSyncExternalStore(
+    subscribeChecked,
+    () => readChecked(checkedKey),
+    () => undefined,
+  );
+  function markChecked(value: boolean) {
+    writeChecked(checkedKey, value);
+  }
+  async function run(task: () => Promise<MessageKey | null>, goTo: string | null = null) {
     setBusy(true);
     setError(null);
     try {
       const failure = await task();
       if (failure) setError(failure);
+      else if (goTo) router.push(goTo);
       else router.refresh();
     } catch {
       setError("accountErrorNetwork");
@@ -118,15 +163,35 @@ export function AccountPanel({
     return (
       <div className="flex flex-col gap-6">
         <p className="text-center text-sm text-stone-700">{messages.accountSignedIn}</p>
+        {returnTo ? (
+          <Link href={returnTo} className={`${primary} self-center text-center`}>
+            {messages.accountReturnToPost}
+          </Link>
+        ) : null}
         <section aria-labelledby="backup-title" className={panel}>
           <h2 id="backup-title" className="font-medium">
             {messages.accountBackupTitle}
           </h2>
           <p className="text-stone-700">{messages.accountBackupHint}</p>
           {local && local.publicKeyFingerprint === sessionFingerprint ? (
-            <button type="button" className={`${primary} self-start`} onClick={() => downloadBackup(local)}>
-              {messages.accountDownload}
-            </button>
+            <>
+              <p className="text-xs text-stone-600">{messages.accountBackupRedownload}</p>
+              <button type="button" className={`${primary} self-start`} onClick={() => downloadBackup(local)}>
+                {messages.accountDownload}
+              </button>
+              <p className="text-xs text-stone-600">{messages.accountBackupCheckHint}</p>
+              <label className="flex items-start gap-2 text-stone-800">
+                <input type="checkbox" className="mt-1" checked={checked === true} disabled={checked === undefined} onChange={(event) => markChecked(event.target.checked)} />
+                {messages.accountBackupChecked}
+              </label>
+              {checked === false ? (
+                <p role="note" className="rounded-lg bg-amber-50 p-3 text-xs text-stone-800">
+                  {messages.accountBackupUnchecked}
+                </p>
+              ) : checked ? (
+                <p className="text-xs text-stone-600">{messages.accountBackupCheckedNote}</p>
+              ) : null}
+            </>
           ) : local !== undefined ? (
             <p className="text-stone-600">{messages.accountNoLocalKey}</p>
           ) : null}
@@ -151,7 +216,7 @@ export function AccountPanel({
       if (!key.ok) return errorKey(key.error, "login");
       const login = await loginWithKey({ secretKey: key.value.secretKey, publicKey: publicKeyFromSecret(key.value.secretKey) }, browserAuthDeps());
       return login.ok ? null : errorKey(login.error, "login");
-    });
+    }, returnTo);
   const create = (passphrase: string, confirmation: string) =>
     run(async () => {
       if (passphrase !== confirmation) return errorKey("mismatch", "register");
@@ -197,7 +262,7 @@ export function AccountPanel({
         return "accountErrorRestoreLocalSave";
       }
       return null;
-    });
+    }, returnTo);
   const replacesLocalKey = Boolean(local);
   // A key kept on this device means a normal sign-in comes first. Without one, a first-time visitor
   // starts below, and a returning visitor is pointed to the restore form. The replace protection of
@@ -205,6 +270,12 @@ export function AccountPanel({
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm text-stone-700">{messages.accountIntro}</p>
+      <section aria-labelledby="why-title" className={panel}>
+        <h2 id="why-title" className="font-medium">
+          {messages.accountWhyTitle}
+        </h2>
+        <p className="text-stone-700">{returnTo ? messages.accountReasonThanks : messages.accountWhyBody}</p>
+      </section>
       {local === undefined ? null : (
         <>
           {local ? <SignInForm messages={messages} busy={busy} onSubmit={signIn} /> : <NoKeyNotice messages={messages} />}
@@ -233,12 +304,53 @@ function NoKeyNotice({ messages }: { messages: Messages }) {
   );
 }
 
-function PassphraseField({ id, label, value, onChange, autoComplete }: { id: string; label: string; value: string; onChange: (value: string) => void; autoComplete: string }) {
+function PassphraseField({
+  id,
+  label,
+  value,
+  onChange,
+  autoComplete,
+  messages,
+  hint,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: string;
+  messages: Messages;
+  /** Shown under the field, linked to it for screen readers. */
+  hint?: string;
+}) {
+  const [visible, setVisible] = useState(false);
   return (
-    <label htmlFor={id} className="flex flex-col gap-1">
-      <span className="text-xs text-stone-600">{label}</span>
-      <input id={id} type="password" required autoComplete={autoComplete} value={value} onChange={(event) => onChange(event.target.value)} className={field} />
-    </label>
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-xs text-stone-600">
+        {label}
+      </label>
+      <div className="flex items-stretch gap-2">
+        <input
+          id={id}
+          type={visible ? "text" : "password"}
+          required
+          autoComplete={autoComplete}
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className={`${field} min-w-0 flex-1`}
+        />
+        <button type="button" aria-pressed={visible} onClick={() => setVisible((current) => !current)} className="shrink-0 rounded-lg border border-stone-300 bg-white px-3 text-xs text-stone-700">
+          {visible ? messages.accountHidePassphrase : messages.accountShowPassphrase}
+        </button>
+      </div>
+      {hint ? (
+        <p id={`${id}-hint`} className="text-xs text-stone-600">
+          {hint}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -270,7 +382,7 @@ function SignInForm({ messages, busy, onSubmit }: { messages: Messages; busy: bo
         {messages.accountSignInTitle}
       </h2>
       <p className="text-xs text-stone-600">{messages.accountSignInHint}</p>
-      <PassphraseField id="signin-passphrase" label={messages.accountPassphrase} value={passphrase} onChange={setPassphrase} autoComplete="current-password" />
+      <PassphraseField messages={messages} id="signin-passphrase" label={messages.accountPassphrase} value={passphrase} onChange={setPassphrase} autoComplete="current-password" />
       <button type="submit" className={`${primary} self-start`} disabled={busy}>
         {messages.accountSignIn}
       </button>
@@ -305,8 +417,8 @@ function CreateForm({
         {messages.accountCreateTitle}
       </h2>
       <p className="text-xs text-stone-600">{messages.accountCreateHint}</p>
-      <PassphraseField id="create-passphrase" label={messages.accountPassphrase} value={passphrase} onChange={setPassphrase} autoComplete="new-password" />
-      <PassphraseField id="create-confirmation" label={messages.accountPassphraseConfirm} value={confirmation} onChange={setConfirmation} autoComplete="new-password" />
+      <PassphraseField messages={messages} hint={messages.accountPassphraseRule} id="create-passphrase" label={messages.accountPassphrase} value={passphrase} onChange={setPassphrase} autoComplete="new-password" />
+      <PassphraseField messages={messages} id="create-confirmation" label={messages.accountPassphraseConfirm} value={confirmation} onChange={setConfirmation} autoComplete="new-password" />
       <p className="text-xs text-stone-600">{messages.accountBackupHint}</p>
       {replacesLocalKey ? <ReplaceConfirmation id="create-replace" messages={messages} checked={replace} onChange={setReplace} /> : null}
       <button type="submit" className={`${primary} self-start`} disabled={busy || (replacesLocalKey && !replace)}>
@@ -349,7 +461,7 @@ function RestoreForm({
         <input id="restore-file" type="file" accept="application/json,.json" required onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="text-sm" />
       </label>
       <p className="text-xs text-stone-600">{messages.accountRestorePassphraseHint}</p>
-      <PassphraseField id="restore-passphrase" label={messages.accountPassphrase} value={passphrase} onChange={setPassphrase} autoComplete="current-password" />
+      <PassphraseField messages={messages} id="restore-passphrase" label={messages.accountPassphrase} value={passphrase} onChange={setPassphrase} autoComplete="current-password" />
       {replacesLocalKey ? <ReplaceConfirmation id="restore-replace" messages={messages} checked={replace} onChange={setReplace} /> : null}
       <button type="submit" className={`${secondary} self-start`} disabled={busy || !file}>
         {messages.accountRestore}

@@ -25,6 +25,8 @@ export function PostActions({ postId, messages }: { postId: string; messages: Me
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [reported, setReported] = useState(false);
+  // Only a thank-you the server accepted (204) lights the lamp; a limit (409) or a failure never does.
+  const [lit, setLit] = useState(0);
 
   async function send(path: "thanks" | "report", payload: { reaction: ReactionCode } | { reason: ReportReason }) {
     setBusy(true);
@@ -38,6 +40,7 @@ export function PostActions({ postId, messages }: { postId: string; messages: Me
       });
       const result = outcome(response.status, path === "thanks" ? messages.thanksSent : messages.reportSent, messages);
       if (path === "report" && response.status === 204) setReported(true);
+      if (path === "thanks" && response.status === 204) setLit((count) => count + 1);
       setNotice(result);
     } catch {
       setNotice({ text: messages.interactionFailed, tone: "error" });
@@ -59,6 +62,7 @@ export function PostActions({ postId, messages }: { postId: string; messages: Me
           ))}
         </div>
       </fieldset>
+      {lit > 0 ? <span key={lit} aria-hidden="true" className="h-6 w-6 animate-lamp-glow rounded-full bg-amber-300 shadow-[0_0_24px_8px_rgba(252,211,77,0.6)] motion-reduce:hidden" /> : null}
       {notice ? (
         <p role={notice.tone === "error" ? "alert" : "status"} className={`text-center text-sm ${notice.tone === "error" ? "text-rose-700" : "text-stone-700"}`}>
           {notice.text}

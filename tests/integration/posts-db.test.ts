@@ -165,3 +165,16 @@ describe("runtime grants and constraints", () => {
     await expect(insert()).rejects.toMatchObject({ code: "23505" });
   });
 });
+
+describe("publishedPostById (return to a post after sign-in)", () => {
+  it("returns public fields of a published post only, and nothing for any other state", async () => {
+    const { publishedPostById } = await import("@/server/repositories/posts");
+    const published = await post("published");
+    const found = await publishedPostById(database.runtime, published);
+    expect(found).toEqual({ id: published, body: "text", language: "ja", backgroundId: "bg-sakura" });
+    for (const status of ["reviewing", "rejected", "held", "unpublished", "deleted"]) {
+      expect(await publishedPostById(database.runtime, await post(status))).toBeUndefined();
+    }
+    expect(await publishedPostById(database.runtime, randomUUID())).toBeUndefined();
+  });
+});

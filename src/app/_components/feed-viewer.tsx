@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { MESSAGES } from "@/shared/i18n/messages";
+import { readPostPath } from "@/shared/navigation/return-path";
 import { feedResponseSchema, type FeedItem, type Language } from "@/shared/posts/api";
 import { mixedFeed, type SampleFeedItem } from "@/shared/posts/samples";
 import { SHIORI_FADE_OUT_MS } from "@/shared/shiori/fade";
@@ -11,6 +13,8 @@ import { PostCard } from "./post-card";
 
 type Messages = (typeof MESSAGES)["ja"];
 
+/** After this many posts a quiet pause is offered once; reading is never stopped or limited. */
+const PAUSE_AFTER = 10;
 const fill = (text: string, lang: string) => text.replace("{lang}", lang);
 
 type ViewItem = FeedItem | SampleFeedItem;
@@ -82,12 +86,15 @@ function ReadablePost({ item, locale, messages }: { item: ViewItem; locale: Lang
  */
 export function FeedViewer({
   initial,
+  postGone,
   locale,
   messages,
   signedIn,
 }: {
   /** One random batch of published posts and static samples (mixedFeed, built on the server). */
   initial: (FeedItem | SampleFeedItem)[];
+  /** The post the reader returned to is no longer published: say so and start with the usual feed. */
+  postGone: boolean;
   locale: Language;
   messages: Messages;
   signedIn: boolean;
@@ -97,6 +104,11 @@ export function FeedViewer({
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [goneNotice, setGoneNotice] = useState(postGone);
+  // "asking": the pause is offered; "stopped": the reader chose to stop for today (they can still go on).
+  const [rest, setRest] = useState<"none" | "asking" | "stopped">("none");
+  const viewed = useRef(0);
+  const pauseOffered = useRef(false);
   const fadeTimer = useRef<number | null>(null);
   const current = items[index];
 
@@ -118,9 +130,18 @@ export function FeedViewer({
     }, SHIORI_FADE_OUT_MS);
   }
 
+  function counted() {
+    setGoneNotice(false);
+    viewed.current += 1;
+    if (!pauseOffered.current && viewed.current >= PAUSE_AFTER) {
+      pauseOffered.current = true;
+      setRest("asking");
+    }
+  }
   async function advance() {
     if (index + 1 < items.length) {
       setIndex(index + 1);
+      counted();
       return;
     }
     setLoading(true);
@@ -135,6 +156,7 @@ export function FeedViewer({
       const fresh = batch.filter((item, position) => position > 0 || item.id !== current?.id);
       setItems(fresh.length ? fresh : batch);
       setIndex(0);
+      counted();
     } catch {
       setFailed(true);
     } finally {
@@ -147,6 +169,11 @@ export function FeedViewer({
   }
   return (
     <section className="flex flex-col items-center gap-5" aria-live="polite">
+      {goneNotice ? (
+        <p role="status" className="rounded-2xl bg-white/90 px-4 py-3 text-center text-sm text-stone-700">
+          {messages.feedPostGone}
+        </p>
+      ) : null}
       <div
         key={`post-${current.id}`}
         data-testid="feed-stage"
@@ -157,20 +184,58 @@ export function FeedViewer({
         <ReadablePost item={current} locale={locale} messages={messages} />
         {isSample(current) ? <p className="text-center text-xs text-stone-600">{messages.feedSampleNote}</p> : null}
         {signedIn && !isSample(current) ? <PostActions postId={current.id} messages={messages} /> : null}
+        {!signedIn && !isSample(current) ? (
+          <div className="flex flex-col items-center gap-2 text-center text-xs text-stone-600">
+            <p>{messages.feedLoginToThank}</p>
+            <Link href={`/account?next=${encodeURIComponent(readPostPath(current.id))}`} className="rounded-full border border-emerald-700 bg-white/90 px-4 py-1.5 text-sm text-emerald-900">
+              {messages.feedLoginToThankAction}
+            </Link>
+          </div>
+        ) : null}
       </div>
       {failed ? (
         <p role="alert" className="text-center text-sm text-rose-700">
           {messages.feedError}
         </p>
       ) : null}
-      <button
-        type="button"
-        onClick={next}
-        disabled={loading || leaving}
-        className="rounded-full bg-emerald-700 px-6 py-3 text-sm font-medium text-white disabled:opacity-60"
-      >
-        {messages.feedNext}
-      </button>
+      {rest === "none" ? (
+        <button
+          type="button"
+          onClick={next}
+          disabled={loading || leaving}
+          className="rounded-full bg-emerald-700 px-6 py-3 text-sm font-medium text-white disabled:opacity-60"
+        >
+          {messages.feedNext}
+        </button>
+      ) : (
+        <div role="group" aria-labelledby="pause-title" className="flex w-full flex-col items-center gap-3 rounded-2xl bg-white/90 p-5 text-center">
+          {rest === "asking" ? (
+            <>
+              <h2 id="pause-title" className="text-sm font-medium text-stone-800">
+                {messages.feedPauseTitle}
+              </h2>
+              <p className="text-sm text-stone-600">{messages.feedPauseBody}</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button type="button" onClick={() => setRest("stopped")} className="rounded-full border border-stone-400 px-5 py-2 text-sm text-stone-800">
+                  {messages.feedPauseStop}
+                </button>
+                <button type="button" onClick={() => setRest("none")} className="rounded-full bg-emerald-700 px-5 py-2 text-sm font-medium text-white">
+                  {messages.feedPauseContinue}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 id="pause-title" className="text-sm font-medium text-stone-800">
+                {messages.feedPauseClosed}
+              </h2>
+              <button type="button" onClick={() => setRest("none")} className="rounded-full border border-stone-400 px-5 py-2 text-sm text-stone-800">
+                {messages.feedPauseContinue}
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </section>
   );
 }
