@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { MESSAGES } from "@/shared/i18n/messages";
+import { ThanksGlow } from "./thanks-glow";
 import { REACTION_CODES, REPORT_REASONS, type ReactionCode, type ReportReason } from "@/shared/interactions";
 
 type Messages = (typeof MESSAGES)["ja"];
@@ -62,7 +63,7 @@ export function PostActions({ postId, messages }: { postId: string; messages: Me
           ))}
         </div>
       </fieldset>
-      {lit > 0 ? <span key={lit} aria-hidden="true" className="h-6 w-6 animate-lamp-glow rounded-full bg-amber-300 shadow-[0_0_24px_8px_rgba(252,211,77,0.6)] motion-reduce:hidden" /> : null}
+      {lit > 0 ? <ThanksGlow key={lit} /> : null}
       {notice ? (
         <p role={notice.tone === "error" ? "alert" : "status"} className={`text-center text-sm ${notice.tone === "error" ? "text-rose-700" : "text-stone-700"}`}>
           {notice.text}

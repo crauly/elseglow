@@ -69,7 +69,11 @@ export function ReviewOutcome({
           <button type="button" className={button} disabled={busy} onClick={() => act("retry")}>
             {post.reviewInProgress ? messages.postCheckStatus : messages.postRetry}
           </button>
-          {error ? <p className="text-rose-700">{error}</p> : null}
+          {error ? (
+            <p role="alert" className="text-rose-700">
+              {error}
+            </p>
+          ) : null}
         </div>
       );
     case "rejected": {
@@ -106,7 +110,11 @@ export function ReviewOutcome({
               {messages.postAppeal}
             </button>
           )}
-          {error ? <p className="text-rose-700">{error}</p> : null}
+          {error ? (
+            <p role="alert" className="text-rose-700">
+              {error}
+            </p>
+          ) : null}
         </div>
       );
     }
