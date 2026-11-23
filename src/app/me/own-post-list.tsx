@@ -79,7 +79,16 @@ export function OwnPostList({
   }
 
   // The empty state is final only when there is no older page left to load.
-  if (!items.length && !cursor) return <p className="mt-10 text-center text-sm text-stone-600">{messages.mineEmpty}</p>;
+  if (!items.length && !cursor) {
+    return (
+      <div className="mt-10 flex flex-col items-center gap-4 text-center text-sm text-stone-600">
+        <p>{messages.mineEmpty}</p>
+        <Link href="/post" className="rounded-full bg-emerald-700 px-5 py-2 font-medium text-white">
+          {messages.mineEmptyAction}
+        </Link>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-6">
       {error ? (

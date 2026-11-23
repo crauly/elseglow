@@ -23,8 +23,8 @@ export default function GuidePage() {
 const section = "flex flex-col gap-3 rounded-2xl bg-white/90 p-4 text-sm text-stone-700";
 const heading = "text-base font-medium text-stone-800";
 
-function SampleTag({ locale }: { locale: Language }) {
-  return <p className="self-center rounded-full border border-stone-300 bg-white px-3 py-0.5 text-xs text-stone-600">{t(locale, "guideSampleTag")}</p>;
+function SampleTag({ locale, id }: { locale: Language; id?: string }) {
+  return <p id={id} className="self-center rounded-full border border-stone-300 bg-white px-3 py-0.5 text-xs text-stone-600">{t(locale, "guideSampleTag")}</p>;
 }
 
 async function GuideScreen() {
@@ -63,9 +63,10 @@ async function GuideScreen() {
             {messages.guideExplainTitle}
           </h2>
           <p>{messages.guideExplainBody}</p>
-          <SampleTag locale={locale} />
-          {/* A static picture of the owner's view of a rejection; not a real post or review. */}
-          <div aria-label={messages.guideSampleTag} className="flex flex-col gap-2 rounded-2xl bg-rose-50 p-4 text-left text-sm text-stone-800">
+          <SampleTag locale={locale} id="guide-explain-sample" />
+          {/* A static picture of the owner's view of a rejection; not a real post or review. The visible
+              "Illustration" label names the group for screen readers. */}
+          <div role="group" aria-labelledby="guide-explain-sample" className="flex flex-col gap-2 rounded-2xl bg-rose-50 p-4 text-left text-sm text-stone-800">
             <p className="font-medium">{messages.postRejectedTitle}</p>
             <ReviewSourceTag source="ai_presumed" messages={messages} />
             <div>

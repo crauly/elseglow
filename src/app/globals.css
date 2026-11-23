@@ -43,3 +43,27 @@ body {
     100% { opacity: 0; transform: scale(1.5); }
   }
 }
+
+/*
+ * Post text in its own language, with system fonts only (no web font is downloaded). Japanese gets
+ * a Japanese UI font first, a taller line, strict line breaking and phrase-aware wrapping where the
+ * browser supports it; English gets a slightly tighter line and hyphenation. Long unbroken strings
+ * still wrap instead of overflowing the card.
+ */
+.post-text {
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+  line-height: 1.75;
+  letter-spacing: 0.01em;
+}
+.post-text:lang(ja) {
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, "Noto Sans JP", system-ui, sans-serif;
+  line-height: 1.9;
+  letter-spacing: 0.04em;
+  line-break: strict;
+  word-break: auto-phrase;
+}
+.post-text:lang(en) {
+  line-height: 1.6;
+  hyphens: auto;
+}
