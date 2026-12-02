@@ -4,7 +4,7 @@
 
 Elseglow is a mobile-first web app for reading short, anonymous posts about small joys, discoveries and gratitude, met by chance. Readers can send a fixed, gentle thank-you. It is not a place to ask for advice, and it has no profiles, followers, comments, rankings or public counts.
 
-Built for Kiroween 2026 with Kiro.
+Built for Kiroween 2026 with Kiro. Live: https://elseglow.vercel.app
 
 ## What it does
 
@@ -85,12 +85,11 @@ The integration tests run against a real PostgreSQL. They cover:
 
 CI runs the same steps on every pull request (`.github/workflows/ci.yml`).
 
-## Trying it (test sign-in)
+## Trying it
 
-1. Open **Sign in or start** at the top of the page.
-2. Enter a passphrase of 12 characters or more and choose **Create a key and start**. A backup file is downloaded.
-3. To try another device, open the app in a fresh browser profile. Choose **Restore from a backup**, pick that file and enter the passphrase. A restore never creates a new account.
-4. Switch **日本語 / English** at the top to see the UI and the posts in the other language.
+The guide for judges is in [`docs/judging-guide.md`](docs/judging-guide.md): what works without an account (the feed with sample posts, the language switch, the guide, the rules, Leaves of Words) and how to create an account to write, send thanks or report.
+
+In short: open **Sign in or start**, enter a passphrase twice (12 characters or more, at least 4 different characters) and choose **Create a key and start**. A backup file is downloaded. To use another browser, choose **On another device or without a key: restore from a backup**, pick that file and enter the passphrase. A restore never creates a new account.
 
 Moderator access is granted only through the operator's database path (`npm run db:promote-admin`, see `docs/database.md`). There is no public way to become a moderator.
 
@@ -103,12 +102,12 @@ The `.kiro/` directory is part of the repository:
 - `agents/`: an implementation agent and a read-only reviewer agent;
 - `workflows/`: the delivery cycle (implement → independent Kiro review → PR → Codex review → fixes → gated merge).
 
-Screens were checked in a browser through the Playwright MCP server. What was actually used, and how each step was verified, is recorded in `docs/kiro-harness-evidence.md`.
+Screens were checked in a browser, through the Playwright MCP server and, when it was not connected, with headless Edge driven from local scripts. What was actually used, and how each step was verified, is recorded in `docs/kiro-harness-evidence.md`.
 
 The design source is `docs/Elseglow_設計正本.md`, and the provided assets are in `kiroween_kiro_handoff_v1/`.
 
-## Not done yet (owner decisions)
+## Open items (owner decisions)
 
-- The Gemini providers are implemented but not connected to a deployment. Setting the key on a deployment is a separate approval. A paid tier would be needed before real users, with a target of USD 5 per month, and it is not set up.
-- Not deployed. Hosting, the judging URL, the video and the hackathon submission are still open.
+- The app is deployed at https://elseglow.vercel.app. Its production settings are kept in the hosting and database accounts, not in this repository: whether the Gemini providers are configured and who the first moderator is are operator steps (see "AI review and translation with Gemini" and `docs/database.md`). With the providers unset, no post is published without a completed review, and translations show the original.
+- A paid AI tier would be needed before real users, with a target of USD 5 per month. It is not set up.
 - The open-source license is not chosen yet.
