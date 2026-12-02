@@ -7,7 +7,9 @@ import { createPostResponseSchema, formatErrorSchema, type Language, type OwnPos
 import { pointUsage } from "@/shared/posts/points";
 import { afterConflict, keyForSend, type DraftKeyState } from "@/client/posts/draft-key";
 import { ReviewOutcome, type RuleLabels } from "../_components/review-outcome";
+import { PostSentLight } from "../_components/light-effects";
 import { ReviewSourceTag } from "../_components/review-source";
+import { postLightFor } from "@/shared/ui/post-light";
 
 type Messages = (typeof MESSAGES)["ja"];
 type BackgroundOption = { id: string; label: string; src: string; position: string };
@@ -43,6 +45,8 @@ export function Composer({
   const [formatRules, setFormatRules] = useState<string[]>([]);
   // The post this draft belongs to, once the server has it: its review outcome is shown.
   const [post, setPost] = useState<OwnPost | null>(revising);
+  // Counts posts the server accepted in this composer; each one plays the light once (new key).
+  const [delivered, setDelivered] = useState(0);
   const counterId = useId();
   const usage = pointUsage(body, limitPoints);
   const empty = usage.usedUnits === 0;
@@ -64,6 +68,7 @@ export function Composer({
         const parsed = createPostResponseSchema.safeParse(json);
         if (!parsed.success) throw new Error("response");
         setPost(parsed.data.post);
+        if (postLightFor(parsed.data.post.status)) setDelivered((count) => count + 1);
         if (parsed.data.post.status === "rejected") setBody(parsed.data.post.body);
         return;
       }
@@ -118,6 +123,14 @@ export function Composer({
   if (post && post.status !== "rejected") {
     return (
       <div className="flex flex-col items-center gap-4 text-center">
+        {/* A fixed zone for the light above the outcome, so it never covers the words and nothing moves. */}
+        <div aria-hidden="true" className="relative h-12 w-full">
+          {delivered > 0 ? (
+            <span className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+              <PostSentLight key={delivered} />
+            </span>
+          ) : null}
+        </div>
         <ReviewOutcome post={post} messages={messages} ruleLabels={ruleLabels} onChange={setPost} />
         <button type="button" onClick={startOver} className="rounded-full border border-emerald-700 px-5 py-2 text-sm text-emerald-800">
           {messages.postNew}

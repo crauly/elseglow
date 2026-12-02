@@ -63,7 +63,15 @@ export function PostActions({ postId, messages }: { postId: string; messages: Me
           ))}
         </div>
       </fieldset>
-      {lit > 0 ? <ThanksGlow key={lit} /> : null}
+      {/* The light has its own small zone above the notice, so it never covers the words. It appears
+          together with the notice of an accepted thank-you, so it moves nothing that was already shown. */}
+      {lit > 0 ? (
+        <div aria-hidden="true" className="relative h-10 w-full">
+          <span className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+            <ThanksGlow key={lit} />
+          </span>
+        </div>
+      ) : null}
       {notice ? (
         <p role={notice.tone === "error" ? "alert" : "status"} className={`text-center text-sm ${notice.tone === "error" ? "text-rose-700" : "text-stone-700"}`}>
           {notice.text}
