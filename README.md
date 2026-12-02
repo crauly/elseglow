@@ -108,6 +108,6 @@ The design source is `docs/Elseglow_設計正本.md`, and the provided assets ar
 
 ## Open items (owner decisions)
 
-- The app is deployed at https://elseglow.vercel.app. Its production settings are kept in the hosting and database accounts, not in this repository: whether the Gemini providers are configured and who the first moderator is are operator steps (see "AI review and translation with Gemini" and `docs/database.md`). With the providers unset, posts stay unpublished and translations show the original. Nothing is published by mistake.
+- The app is deployed at https://elseglow.vercel.app. Its production settings are kept in the hosting and database accounts, not in this repository: whether the Gemini providers are configured and who the first moderator is are operator steps (see "AI review and translation with Gemini" and `docs/database.md`). With the providers unset, no post is published without a completed review, and translations show the original.
 - A paid AI tier would be needed before real users, with a target of USD 5 per month. It is not set up.
 - The open-source license is not chosen yet.
