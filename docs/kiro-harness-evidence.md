@@ -766,3 +766,29 @@ Changes (e840fce): English and clearer account screens (`account-panel.tsx`, `me
 User decision: the language switch label "日本語" and the brand subtitle "ひと灯り" shown on English screens follow the existing design and are not treated as missing translations.
 
 Not verified (the user checks after the merge): iOS device safe-area rendering and the on-screen keyboard. Also not verified: every English error message individually. Observed outside this diff: at 320 px the header's language button wraps to two lines. The development server's issue badge overlaps the navigation in screenshots (development only).
+
+Update (2026-11-20): `elseglow-reviewer` reviewed 6f57dd4 and returned APPROVED (no blockers; 4 MINOR findings on this evidence and on loading states). Codex Code Review: no findings. Merged as #56 (79da5a0) through `merge-pr.mjs`. The two evidence MINOR findings above (e840fce reference, "no Kiro review yet") are corrected by this note.
+
+## 2026-11-20 to 2026-12-02: user experience, samples and lights (#57-#63)
+
+Kiro features used in every PR below:
+- Kiro IDE session as the builder, following the project steering (`project.md`, `architecture.md`, `coding-standards.md`, `workflow.md`, and `delivery-cycle.md` loaded on demand).
+- `agent://elseglow-reviewer` as the independent read-only reviewer. Its verdict was recorded with `scripts/workflow/pr-thread.mjs kiro-verdict`.
+- The delivery scripts `push-branch.mjs` and `merge-pr.mjs` (the merge gate).
+- Codex Code Review and the CI check `validate` on GitHub.
+
+Browser checks used the Playwright MCP from the web-ui-verification power when it was connected (#56). When it was not, they used headless Edge driven over CDP from scripts under `.kiro/workflow-output/` (not committed), against a local dev server and the disposable local PostgreSQL (127.0.0.1:54329). They never ran against the shared or production database.
+
+| PR (merged) | Change | Verification | Kiro review |
+|---|---|---|---|
+| #57 (2026-11-21, cb3ca99) | Samples always mixed into the random feed; schema checks appended samples (language of body and translation) | `npm test` 412 passed; seed integration test 12 passed; local render with one published post plus 8 samples | Pass 1 CHANGES_REQUESTED (the seed test capped entries at 10); fixed; delta APPROVED |
+| #58 (2026-11-21, 473b4f0) | 50 samples from the user appended (58 total, 29 ja / 29 en) | Sample unit tests 16 passed; first CI failed on the seed test (it expected every post in one 10-post batch), test corrected, seed integration test 12 passed | APPROVED (6 translation-fidelity MINOR); delta APPROVED |
+| #59 (2026-11-21, 39bc98d) | 12 sample texts reworded (fidelity, purpose fit), delegated by the user | Sample unit tests 16 passed | APPROVED (nuance MINOR only) |
+| #60 (2026-11-22, ad34f58) | Account guidance, passphrase show/hide, backup self-check note, return to the post after sign-in (`/?read=<id>`, validated), reading pause, thank-you light, sample note | `npm test` 425 passed; `posts-db` integration 35 passed; 23 browser checks at 390 px | APPROVED (4 MINOR) |
+| #61 (2026-11-22, e2b0c01) | Review source tags (AI decision / AI estimate / moderator / format), public `/rules` from the active rule version, read-only `/guide`, wording for unfinished reviews | `npm test` 425 passed; `rules` and `moderation-service` integration 32 passed (incl. no configured provider stays reviewing); 31 browser checks at 320 px with the AI provider unset | APPROVED (2 MINOR) |
+| #62 (2026-11-23, c38ab12) | Post card typography per language, replaceable thank-you light slot (`THANKS_GLOW_ASSET`, null), state texts, guide group semantics | Text contrast measured on all 6 backgrounds (12.6:1 or more) before the change; `npm test` 425 passed; 19 browser checks; missing-asset fallback checked with an uncommitted edit | APPROVED (MINOR only) |
+| #63 (2026-12-02, bd29847) | Three SVG/CSS lights: thanks drop (204 only), post delivered (accepted reviewing/held/published only), ambient breathing loop | `npm test` 426 passed; `npm run build` succeeded; 17 browser checks (triggers, reduced motion, seamless loop keyframes, no layout shift); captures viewed | APPROVED (1 MINOR: the light SVGs extend past their zones) |
+
+Also checked without a PR: horizontal overflow on 6 pages at 320, 360, 390, 768 and 1280 px, in ja and en, logged out, as a user and as an admin (180 combinations, no overflow; bottom navigation inside the column).
+
+Not verified: real iOS and Android devices (safe area, on-screen keyboard, animation rendering); the production deployment's provider settings and first moderator (operator accounts, outside the repository).
