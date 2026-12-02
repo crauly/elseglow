@@ -5,13 +5,20 @@ import type { Language } from "@/shared/posts/api";
 import { BRAND } from "@/shared/brand";
 import { shioriAvailable } from "@/shared/shiori/entries";
 import { DocumentLanguage, LanguageSelector } from "./language-selector";
+import { AmbientLight } from "./light-effects";
 
 /** Brand hierarchy: Elseglow as the heading, ひと灯り smaller beneath, then the subtitle. */
 export function BrandHeader({ compact = false }: { compact?: boolean }) {
   return (
     <header className="px-5 pt-6 pb-3 text-center">
       <p className="text-2xl font-semibold tracking-wide text-stone-800">{BRAND.name}</p>
-      <p className="text-sm text-stone-600">{BRAND.japaneseName}</p>
+      {/* The always-on light sits beside ひと灯り, outside the text flow, so nothing moves. */}
+      <p className="text-sm text-stone-600">
+        <span className="relative inline-block">
+          <AmbientLight className="absolute top-1/2 -left-4 -translate-y-1/2" />
+          {BRAND.japaneseName}
+        </span>
+      </p>
       {compact ? null : <p className="mt-1 text-xs text-stone-500">{BRAND.subtitle}</p>}
     </header>
   );

@@ -34,13 +34,45 @@ body {
   }
 }
 
-/* A small light that comes on once after thanks were sent (hidden with reduced motion). */
+/*
+ * Light effects (decorative, CSS and SVG only). Timings:
+ * - thanks: a warm drop falls and soft rings spread, once (1.9s).
+ * - post: a small light is born and its warmth spreads and settles, once (2.4s), with no rising motion.
+ * - ambient: a slow breath; 0% and 100% are identical, so the loop has no seam.
+ * With reduced motion the components hide the one-shot lights and keep the ambient light still.
+ */
 @theme {
-  --animate-lamp-glow: lamp-glow 1600ms ease-out both;
-  @keyframes lamp-glow {
-    0% { opacity: 0; transform: scale(0.6); }
-    35% { opacity: 1; transform: scale(1); }
-    100% { opacity: 0; transform: scale(1.5); }
+  --animate-thanks-drop: thanks-drop 1900ms cubic-bezier(0.33, 0, 0.2, 1) both;
+  --animate-thanks-ripple: thanks-ripple 1900ms ease-out both;
+  --animate-post-core: post-core 2400ms ease-out both;
+  --animate-post-warmth: post-warmth 2400ms ease-out both;
+  --animate-ambient-breath: ambient-breath 5200ms ease-in-out infinite;
+  @keyframes thanks-drop {
+    0% { opacity: 0; transform: translateY(-22px) scale(0.7); }
+    15% { opacity: 1; }
+    38% { opacity: 1; transform: translateY(0) scale(1); }
+    60% { opacity: 0.9; transform: translateY(0) scale(0.85); }
+    100% { opacity: 0; transform: translateY(0) scale(0.6); }
+  }
+  @keyframes thanks-ripple {
+    0%, 36% { opacity: 0; transform: scale(0.2); }
+    46% { opacity: 0.7; }
+    100% { opacity: 0; transform: scale(1); }
+  }
+  @keyframes post-core {
+    0% { opacity: 0; transform: scale(0.2); }
+    30% { opacity: 1; transform: scale(1.05); }
+    55% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0.9); }
+  }
+  @keyframes post-warmth {
+    0%, 15% { opacity: 0; transform: scale(0.3); }
+    50% { opacity: 0.55; transform: scale(0.85); }
+    100% { opacity: 0; transform: scale(1.25); }
+  }
+  @keyframes ambient-breath {
+    0%, 100% { opacity: 0.55; transform: scale(0.88); }
+    50% { opacity: 0.95; transform: scale(1.06); }
   }
 }
 
