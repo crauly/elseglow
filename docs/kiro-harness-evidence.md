@@ -794,3 +794,7 @@ Records on GitHub, checked on 2026-12-02 with `gh pr view <N> --json mergeCommit
 Also checked without a PR: horizontal overflow on 6 pages at 320, 360, 390, 768 and 1280 px, in ja and en, logged out, as a user and as an admin (180 combinations, no overflow; bottom navigation inside the column).
 
 Not verified: real iOS and Android devices (safe area, on-screen keyboard, animation rendering); the production deployment's provider settings and first moderator (operator accounts, outside the repository).
+
+## License for the Kiroween submission (2026-12-05)
+
+User request: add an OSI license so the repository meets the Kiroween requirement and GitHub shows it in the About box. The user left the choice to the agent; MIT was chosen (permissive, OSI approved, recognized by GitHub). `LICENSE` holds the standard MIT text, and the README states that the license covers the source code only. Checked: `npm test` 426 passed. After the merge, the About box is checked with `gh repo view crauly/elseglow --json licenseInfo`.
